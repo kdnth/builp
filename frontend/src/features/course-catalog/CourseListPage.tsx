@@ -59,12 +59,14 @@ function CourseCard({
   showSaveButton,
   onTagClick,
   onDeleted,
+  onSavedChange,
 }: {
   course: CourseSummary
   currentUserId: string | undefined
   showSaveButton: boolean
   onTagClick: (tag: string) => void
   onDeleted: () => void
+  onSavedChange?: () => void
 }) {
   const isOwner = course.owner_user_id === currentUserId
   const { completedLessonIds, resetProgress } = useCourseProgress(course.id)
@@ -94,6 +96,7 @@ function CourseCard({
         await saveCourse(course.id)
         setSaved(true)
       }
+      onSavedChange?.()
     } catch (err) {
       setUnsaveConfirmOpen(false)
       setIssues([
@@ -344,6 +347,65 @@ const courseListTourSteps: TourStep[] = [
 ]
 
 const PAGE_SIZE = 24
+const MORE_COURSES_SHOWN = 6
+
+/** Everyone else's courses, on the home page. Without this, a new account
+ * opens to an empty page and has to find Explore in the menu. */
+function MoreCourses({
+  q,
+  tag,
+  courseType,
+  currentUserId,
+  onTagClick,
+  onSaved,
+}: {
+  q: string
+  tag: string | undefined
+  courseType: CourseType | undefined
+  currentUserId: string | undefined
+  onTagClick: (tag: string) => void
+  onSaved: () => void
+}) {
+  const { courses, refetch } = useCourses({
+    q,
+    tag,
+    courseType,
+    limit: PAGE_SIZE,
+  })
+  // `saved` covers the ones they made as well.
+  const others = courses
+    .filter((course) => !course.saved)
+    .slice(0, MORE_COURSES_SHOWN)
+
+  if (others.length === 0) return null
+
+  return (
+    <Stack gap="md" mt="md">
+      <Group justify="space-between" align="baseline">
+        <Title order={2}>More courses</Title>
+        <Anchor component={Link} to="/explore">
+          See all
+        </Anchor>
+      </Group>
+      <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
+        {others.map((course) => (
+          <CourseCard
+            key={course.id}
+            course={course}
+            currentUserId={currentUserId}
+            showSaveButton
+            onTagClick={onTagClick}
+            onDeleted={refetch}
+            onSavedChange={() => {
+              void refetch()
+              onSaved()
+            }}
+          />
+        ))}
+      </SimpleGrid>
+    </Stack>
+  )
+}
 
 export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
   const [searchInput, setSearchInput] = useState('')
@@ -460,7 +522,7 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
         </Group>
 
         <div data-tour="course-grid">
-          {loading && (
+          {loading && courses.length === 0 && (
             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
               {Array.from({ length: 6 }, (_, idx) => (
                 <CourseCardSkeleton key={idx} />
@@ -477,12 +539,12 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
               {q || tag || courseType !== 'all'
                 ? 'Nothing matches that. Try a different search.'
                 : scope === 'mine'
-                  ? 'No courses yet. Make your first one, or find one in Explore.'
+                  ? "You haven't made or saved any courses yet. Make your first one, or save one you like."
                   : 'No courses here yet.'}
             </Text>
           )}
 
-          {!loading && !error && courses.length > 0 && (
+          {!error && courses.length > 0 && (
             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
               {courses.map((course) => (
                 <CourseCard
@@ -503,6 +565,17 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
           <Group justify="center">
             <Pagination value={page} onChange={setPage} total={pageCount} />
           </Group>
+        )}
+
+        {scope === 'mine' && userId && (
+          <MoreCourses
+            q={q}
+            tag={tag ?? undefined}
+            courseType={courseType === 'all' ? undefined : courseType}
+            currentUserId={userId}
+            onTagClick={setTag}
+            onSaved={() => void refetch()}
+          />
         )}
       </Stack>
     </Container>
