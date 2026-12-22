@@ -152,84 +152,106 @@ export function classifyAuthError(error: unknown): AuthErrorCategory {
   return 'unknown'
 }
 
+const WAIT = "That's a lot of tries. Give it a few minutes, then try again."
+const OFFLINE =
+  "We couldn't reach the server. Check your connection and try again."
+
+/** The user reads a plain sentence. The real cause goes to the console. */
+function logAuthError(error: unknown) {
+  console.error('Auth error:', readStatus(error), readCode(error), error)
+}
+
 export function signInErrorMessage(error: unknown): string {
+  logAuthError(error)
   const category = classifyAuthError(error)
   if (category === 'invalid_credentials') {
-    return 'Email or password is incorrect.'
+    return "That email and password don't match. Try again."
   }
   if (category === 'email_unverified') {
-    return 'Please verify your email before signing in.'
+    return 'You still need to confirm your email. We sent you a code when you signed up.'
   }
   if (category === 'rate_limited') {
-    return 'Too many sign-in attempts. Please wait and try again.'
+    return WAIT
   }
   if (category === 'service_unavailable') {
-    return 'Sign-in is temporarily unavailable. Check your connection and try again.'
+    return OFFLINE
   }
-  return 'Could not sign in right now. Please try again.'
+  return "We couldn't sign you in. Try again in a moment."
 }
 
 export function signUpErrorMessage(error: unknown): string {
+  logAuthError(error)
   const code = readCode(error)
   if (code && WEAK_PASSWORD_CODES.has(code)) {
-    return 'Password does not meet security requirements.'
+    return 'Pick a stronger password. It needs at least 8 characters.'
   }
   const category = classifyAuthError(error)
   if (category === 'rate_limited') {
-    return 'Too many sign-up attempts. Please wait and try again.'
+    return WAIT
   }
   if (category === 'service_unavailable') {
-    return 'Sign-up is temporarily unavailable. Check your connection and try again.'
+    return OFFLINE
   }
-  return 'Could not create your account right now. Please try again.'
+  return "We couldn't create your account. Try again in a moment."
 }
 
 export function verificationErrorMessage(error: unknown): string {
+  logAuthError(error)
   const code = readCode(error)
   if (
     (code && INVALID_TOKEN_CODES.has(code)) ||
     messageIncludes(error, ['otp', 'token', 'invalid', 'expired'])
   ) {
-    return 'That verification code or link is invalid or expired. Request a new one.'
+    return "That code didn't work. Check it, or send yourself a new one."
   }
   const category = classifyAuthError(error)
   if (category === 'rate_limited') {
-    return 'Too many verification attempts. Please wait and try again.'
+    return WAIT
   }
   if (category === 'service_unavailable') {
-    return 'Email verification is temporarily unavailable. Please try again.'
+    return OFFLINE
   }
-  return 'Could not verify your email. Please try again.'
+  return "We couldn't confirm your email. Try again in a moment."
 }
 
 export function passwordResetRequestErrorMessage(error: unknown): string {
+  logAuthError(error)
   const category = classifyAuthError(error)
   if (category === 'rate_limited') {
-    return 'Too many reset requests. Please wait before trying again.'
+    return WAIT
   }
   if (category === 'service_unavailable') {
-    return 'Password reset is temporarily unavailable. Check your connection and try again.'
+    return OFFLINE
   }
-  return 'Could not start password reset right now. Please try again.'
+  return "We couldn't send that email. Try again in a moment."
 }
 
 export function passwordResetErrorMessage(error: unknown): string {
+  logAuthError(error)
   const code = readCode(error)
   if (
     (code && INVALID_TOKEN_CODES.has(code)) ||
     messageIncludes(error, ['token', 'invalid', 'expired'])
   ) {
-    return 'This reset link is invalid or expired. Request a new one.'
+    return 'This link has expired. Ask for a new one below.'
   }
   if (code && WEAK_PASSWORD_CODES.has(code)) {
-    return 'Password does not meet security requirements.'
+    return 'Pick a stronger password. It needs at least 8 characters.'
   }
   const category = classifyAuthError(error)
   if (category === 'rate_limited') {
-    return 'Too many reset attempts. Please wait and try again.'
+    return WAIT
   }
   if (category === 'service_unavailable') {
-    return 'Password reset is temporarily unavailable. Check your connection and try again.'
+    return OFFLINE
   }
-  return 'Could not reset your password. Please try again.'
+  return "We couldn't change your password. Try again in a moment."
+}
+
+export function sendCodeErrorMessage(error: unknown): string {
+  logAuthError(error)
+  const category = classifyAuthError(error)
+  if (category === 'rate_limited') return WAIT
+  if (category === 'service_unavailable') return OFFLINE
+  return "We couldn't send that code. Try again in a moment."
 }

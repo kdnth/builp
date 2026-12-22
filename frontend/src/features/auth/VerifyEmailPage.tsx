@@ -13,7 +13,10 @@ import {
 } from '@mantine/core'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { authClient, refreshSession } from '../../lib/auth'
-import { verificationErrorMessage } from '../../lib/authErrors'
+import {
+  sendCodeErrorMessage,
+  verificationErrorMessage,
+} from '../../lib/authErrors'
 
 export default function VerifyEmailPage() {
   const navigate = useNavigate()
@@ -27,13 +30,13 @@ export default function VerifyEmailPage() {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(() => {
     if (queryError === 'invalid_token') {
-      return 'That verification link is invalid or expired. Request a new one.'
+      return 'That link has expired. Send yourself a new code below.'
     }
     return null
   })
   const [notice, setNotice] = useState<string | null>(() => {
     if (fromSignUp) {
-      return 'Check your email for a verification code, then enter it below.'
+      return "You're almost in. Check your email for a code."
     }
     return null
   })
@@ -52,7 +55,7 @@ export default function VerifyEmailPage() {
     async function verifyFromToken(verificationTokenValue: string) {
       setVerifyingLink(true)
       setError(null)
-      setNotice('Finishing email verification...')
+      setNotice('Checking your link...')
       try {
         const result = await authClient.verifyEmail({
           query: { token: verificationTokenValue },
@@ -103,7 +106,7 @@ export default function VerifyEmailPage() {
     const normalizedEmail = email.trim()
     const normalizedCode = code.trim()
     if (!normalizedEmail || !normalizedCode) {
-      setError('Enter your email and verification code.')
+      setError('Enter your email and the code we sent you.')
       return
     }
 
@@ -137,32 +140,28 @@ export default function VerifyEmailPage() {
     setNotice(null)
     const normalizedEmail = email.trim()
     if (!normalizedEmail) {
-      setError('Enter your email so we know where to send verification.')
+      setError('Enter your email so we know where to send the code.')
       return
     }
 
     setResending(true)
     try {
-      const origin = window.location.origin
-      const callbackURL = `${origin}/verify-email?email=${encodeURIComponent(normalizedEmail)}`
-      const linkResult = await authClient.sendVerificationEmail({
+      // Always a code, never a link. Neon's shared email provider can't send
+      // links, and asking for one can look like it worked.
+      const result = await authClient.emailOtp.sendVerificationOtp({
         email: normalizedEmail,
-        callbackURL,
+        type: 'email-verification',
       })
-      if (linkResult.error) {
-        const otpResult = await authClient.emailOtp.sendVerificationOtp({
-          email: normalizedEmail,
-          type: 'email-verification',
-        })
-        if (otpResult.error) {
-          setError(verificationErrorMessage(otpResult.error))
-          return
-        }
+      if (result.error) {
+        setError(sendCodeErrorMessage(result.error))
+        return
       }
 
-      setNotice('Verification message sent. Check your inbox for a code or link.')
+      setNotice(
+        'We sent you a new code. It can take a minute to show up, so check spam too.',
+      )
     } catch (caughtError) {
-      setError(verificationErrorMessage(caughtError))
+      setError(sendCodeErrorMessage(caughtError))
     } finally {
       setResending(false)
     }
@@ -173,15 +172,14 @@ export default function VerifyEmailPage() {
       <Paper withBorder radius="md" p="lg">
         <form onSubmit={handleVerifyCode}>
           <Stack gap="md">
-            <Title order={2}>Verify your email</Title>
+            <Title order={2}>Check your email</Title>
             <Text size="sm" c="dimmed">
-              Enter the verification code sent to your email. If your project is
-              configured for verification links, you can also verify by clicking the
-              link in your inbox.
+              We emailed you a code. Enter it here to finish setting up your
+              account. If it's not in your inbox, check spam.
             </Text>
             {verifyingLink && (
               <Alert color="blue" radius="md">
-                Processing verification link...
+                Hang on while we check your link...
               </Alert>
             )}
             {notice && (
@@ -206,13 +204,17 @@ export default function VerifyEmailPage() {
               required
             />
             <TextInput
-              label="Verification code"
+              label="Code"
               value={code}
               onChange={(event) => setCode(event.currentTarget.value)}
               required
             />
-            <Button type="submit" loading={verifyingCode} disabled={verifyingLink}>
-              Verify email
+            <Button
+              type="submit"
+              loading={verifyingCode}
+              disabled={verifyingLink}
+            >
+              Confirm my email
             </Button>
             <Button
               type="button"
@@ -221,10 +223,10 @@ export default function VerifyEmailPage() {
               onClick={handleResend}
               disabled={verifyingLink}
             >
-              Resend verification
+              Send a new code
             </Button>
             <Text size="sm" c="dimmed">
-              Already verified?{' '}
+              Already confirmed?{' '}
               <Anchor component={Link} to="/sign-in">
                 Sign in
               </Anchor>

@@ -31,7 +31,7 @@ export default function ForgotPasswordPage() {
 
     const normalizedEmail = email.trim()
     if (!normalizedEmail) {
-      setError('Enter your account email.')
+      setError('Enter the email you signed up with.')
       return
     }
 
@@ -51,14 +51,14 @@ export default function ForgotPasswordPage() {
         // Keep behavior consistent for unknown/nonexistent emails to reduce
         // account enumeration opportunities.
         setNotice(
-          'If an account exists for that email, we sent a password reset link.',
+          "If there's an account for that email, a reset link is on its way.",
         )
         return
       }
 
       // Keep response wording consistent to avoid leaking account existence.
       setNotice(
-        'If an account exists for that email, we sent a password reset link.',
+        "If there's an account for that email, a reset link is on its way.",
       )
     } catch (caughtError) {
       setError(passwordResetRequestErrorMessage(caughtError))
@@ -72,9 +72,10 @@ export default function ForgotPasswordPage() {
       <Paper withBorder radius="md" p="lg">
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
-            <Title order={2}>Forgot password</Title>
+            <Title order={2}>Forgot your password?</Title>
             <Text size="sm" c="dimmed">
-              Enter your email and we will send a reset link.
+              It happens. Enter your email and we'll send you a link to set a
+              new one.
             </Text>
             {notice && (
               <Alert color="green" radius="md">
@@ -98,10 +99,10 @@ export default function ForgotPasswordPage() {
               required
             />
             <Button type="submit" loading={submitting}>
-              Send reset link
+              Email me a link
             </Button>
             <Text size="sm" c="dimmed">
-              Remembered your password?{' '}
+              Remembered it?{' '}
               <Anchor component={Link} to="/sign-in">
                 Sign in
               </Anchor>

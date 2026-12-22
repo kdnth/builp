@@ -34,9 +34,7 @@ export default function ResetPasswordPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(
-    hasTokenIssue
-      ? 'This reset link is invalid or expired. Request a new password reset email.'
-      : null,
+    hasTokenIssue ? 'This link has expired. Ask for a new one below.' : null,
   )
   const [submitting, setSubmitting] = useState(false)
 
@@ -45,12 +43,12 @@ export default function ResetPasswordPage() {
     setError(null)
 
     if (!token || hasTokenIssue) {
-      setError('This reset link is invalid or expired. Request a new one.')
+      setError('This link has expired. Ask for a new one below.')
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.')
+      setError("Those passwords don't match.")
       return
     }
 
@@ -94,11 +92,7 @@ export default function ResetPasswordPage() {
                 {error}
               </Alert>
             )}
-            {!token && (
-              <Text size="sm" c="dimmed">
-                Request a fresh reset link to continue.
-              </Text>
-            )}
+
             <PasswordInput
               label="New password"
               value={newPassword}
@@ -108,20 +102,22 @@ export default function ResetPasswordPage() {
               disabled={hasTokenIssue}
             />
             <PasswordInput
-              label="Confirm new password"
+              label="New password again"
               value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.currentTarget.value)}
+              onChange={(event) =>
+                setConfirmPassword(event.currentTarget.value)
+              }
               minLength={8}
               required
               disabled={hasTokenIssue}
             />
             <Button type="submit" loading={submitting} disabled={hasTokenIssue}>
-              Reset password
+              Save new password
             </Button>
             <Text size="sm" c="dimmed">
-              Need a new link?{' '}
+              Link not working?{' '}
               <Anchor component={Link} to="/forgot-password">
-                Request reset email
+                Get a new one
               </Anchor>
             </Text>
           </Stack>

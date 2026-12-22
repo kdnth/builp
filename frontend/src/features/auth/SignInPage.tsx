@@ -39,7 +39,9 @@ export default function SignInPage() {
     try {
       const result = await authClient.signIn.email({ email, password })
       if (result.error) {
-        setNeedsVerification(classifyAuthError(result.error) === 'email_unverified')
+        setNeedsVerification(
+          classifyAuthError(result.error) === 'email_unverified',
+        )
         setError(signInErrorMessage(result.error))
         return
       }
@@ -57,15 +59,15 @@ export default function SignInPage() {
       <Paper withBorder radius="md" p="lg">
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
-            <Title order={2}>Sign in</Title>
+            <Title order={2}>Welcome back</Title>
             {showVerifiedMessage && (
               <Alert color="green" radius="md">
-                Your email is verified. You can sign in now.
+                You're all set. Sign in to get started.
               </Alert>
             )}
             {showPasswordResetMessage && (
               <Alert color="green" radius="md">
-                Password updated. Sign in with your new password.
+                Your password is changed. Sign in with the new one.
               </Alert>
             )}
             <TextInput
@@ -92,9 +94,9 @@ export default function SignInPage() {
             )}
             {needsVerification && (
               <Text size="sm" c="dimmed">
-                Need to verify your email?{' '}
+                Have your code?{' '}
                 <Anchor component={Link} to={verifyEmailHref}>
-                  Enter your verification code
+                  Enter it here
                 </Anchor>
               </Text>
             )}
@@ -108,9 +110,9 @@ export default function SignInPage() {
               Sign in
             </Button>
             <Text size="sm" c="dimmed">
-              No account yet?{' '}
+              New here?{' '}
               <Anchor component={Link} to="/sign-up">
-                Sign up
+                Create an account
               </Anchor>
             </Text>
           </Stack>

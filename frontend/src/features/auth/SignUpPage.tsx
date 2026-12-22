@@ -41,7 +41,9 @@ export default function SignUpPage() {
         return
       }
       if (!result.data?.token || !result.data.user.emailVerified) {
-        navigate(`/verify-email?email=${encodeURIComponent(email)}&fromSignUp=1`)
+        navigate(
+          `/verify-email?email=${encodeURIComponent(email)}&fromSignUp=1`,
+        )
         return
       }
       await refreshSession()
@@ -58,7 +60,7 @@ export default function SignUpPage() {
       <Paper withBorder radius="md" p="lg">
         <form onSubmit={handleSubmit}>
           <Stack gap="md">
-            <Title order={2}>Sign up</Title>
+            <Title order={2}>Create your account</Title>
             <TextInput
               label="Name"
               value={name}
@@ -74,21 +76,29 @@ export default function SignUpPage() {
             />
             <PasswordInput
               label="Password"
+              description="At least 8 characters"
               value={password}
               onChange={(e) => setPassword(e.currentTarget.value)}
               minLength={8}
               required
             />
             {error && (
-              <Alert color="red" icon={<WarningCircleIcon weight="fill" />} radius="md">
+              <Alert
+                color="red"
+                icon={<WarningCircleIcon weight="fill" />}
+                radius="md"
+              >
                 {error}
               </Alert>
             )}
             <Button type="submit" loading={submitting}>
-              Sign up
+              Create account
             </Button>
             <Text size="sm" c="dimmed">
-              Already have an account? <Anchor component={Link} to="/sign-in">Sign in</Anchor>
+              Already have an account?{' '}
+              <Anchor component={Link} to="/sign-in">
+                Sign in
+              </Anchor>
             </Text>
           </Stack>
         </form>
