@@ -33,7 +33,7 @@ export function useCourse(courseId: string | undefined) {
           setError(
             err instanceof ApiError
               ? err.message
-              : 'Could not load this course. Check your connection.',
+              : "We couldn't load this course. Check your connection and try again.",
           )
         }
         setLoading(false)

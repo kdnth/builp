@@ -84,7 +84,7 @@ export default function FillBlankComponent({
     <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap={'md'}>
         <ActivityHeader
-          title="Fill in the Blank"
+          title="Fill in the blank"
           status={status}
           onRedo={handleRedo}
         />
@@ -140,11 +140,15 @@ export default function FillBlankComponent({
                 : undefined,
             }}
           >
-            {passed ? 'Correct!' : revealed ? 'Answer Revealed' : 'Submit'}
+            {passed
+              ? 'Correct!'
+              : revealed
+                ? 'Answer shown'
+                : 'Check my answer'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
-              Show Answer
+              Show me the answer
             </Button>
           )}
         </Group>

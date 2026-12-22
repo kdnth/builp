@@ -134,7 +134,7 @@ function CourseEditor({ course }: { course: CourseDetail }) {
   }
 
   function discard() {
-    if (!window.confirm('Discard every change since the last save?')) return
+    if (!window.confirm('Undo everything since your last save?')) return
     clearStoredDraft(course.id)
     swapDraft(saved)
   }
@@ -155,12 +155,15 @@ function CourseEditor({ course }: { course: CourseDetail }) {
       setSaved(next)
       // Keep anything typed while the save was on its way.
       setDraft((current) => (current === draft ? next : current))
-      notifications.show({ color: 'green', message: 'Course saved.' })
+      notifications.show({
+        color: 'green',
+        message: 'Saved. Your changes are live.',
+      })
     } catch (err) {
       setSaveError(
         err instanceof ApiError
           ? err.message
-          : 'Could not save your changes. Check your connection and try again.',
+          : "We couldn't save your changes. Check your connection and try again.",
       )
       window.scrollTo({ top: 0 })
     } finally {
@@ -195,11 +198,11 @@ function CourseEditor({ course }: { course: CourseDetail }) {
             color="yellow"
             radius="md"
             icon={<ClockCounterClockwiseIcon />}
-            title="You have unsaved changes from earlier"
+            title="You left some changes unsaved last time"
           >
             <Group gap="xs">
               <Button size="xs" onClick={() => swapDraft(unsavedFromEarlier)}>
-                Restore them
+                Bring them back
               </Button>
               <Button
                 size="xs"
@@ -209,7 +212,7 @@ function CourseEditor({ course }: { course: CourseDetail }) {
                   setUnsavedFromEarlier(null)
                 }}
               >
-                Discard them
+                Throw them away
               </Button>
             </Group>
           </Alert>
@@ -220,7 +223,7 @@ function CourseEditor({ course }: { course: CourseDetail }) {
             color="red"
             radius="md"
             icon={<WarningCircleIcon weight="fill" />}
-            title={saveError ? 'Not saved' : 'Fix these, then save again'}
+            title={saveError ? "That didn't save" : 'A few things to fix first'}
           >
             {saveError ?? (
               <List size="sm" spacing={4}>
@@ -272,7 +275,7 @@ function CourseEditor({ course }: { course: CourseDetail }) {
         >
           <Group justify="space-between" gap="xs">
             <Text size="sm" c="dimmed">
-              {dirty ? 'Unsaved changes' : 'All changes saved'}
+              {dirty ? 'Not saved yet' : 'All saved'}
             </Text>
             <Group gap="xs">
               <Button

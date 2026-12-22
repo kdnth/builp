@@ -57,26 +57,25 @@ def _friendly_error(exc: Exception, *, own_key: bool) -> str:
     if isinstance(exc, anthropic.APIStatusError):
         if "credit balance" in str(exc).lower():
             return (
-                "Your Anthropic account is out of credits. Add credits, then try again."
+                "Your Anthropic account is out of credits. Add some, then try again."
                 if own_key
-                else "Course generation is unavailable right now. Try again later."
+                else "We can't make courses right now. Try again later."
             )
         if exc.status_code in (401, 403):
             return (
-                "Anthropic did not accept your API key. Check the key and try again."
+                "That API key didn't work. Check it and try again."
                 if own_key
-                else "Course generation is unavailable right now. Try again later."
+                else "We can't make courses right now. Try again later."
             )
         if exc.status_code == 429 or exc.status_code >= 500:
-            return "The AI service is busy right now. Try again in a few minutes."
+            return "Things are busy right now. Try again in a few minutes."
     if isinstance(exc, anthropic.APIConnectionError):
-        return "Could not reach the AI service. Try again in a few minutes."
-    if isinstance(exc, TokenBudgetExceeded):
         return (
-            "This course grew past the size limit for one request. Try fewer "
-            "units or lessons."
+            "We couldn't reach the AI that writes courses. Try again in a few minutes."
         )
-    return "Something went wrong while writing this course. Try again."
+    if isinstance(exc, TokenBudgetExceeded):
+        return "This course got too big to finish. Try fewer units or lessons."
+    return "We hit a problem while writing your course. Try again."
 
 
 def _fail(

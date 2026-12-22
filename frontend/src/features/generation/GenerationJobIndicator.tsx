@@ -23,7 +23,7 @@ export default function GenerationJobIndicator() {
           variant="light"
           size="xs"
           leftSection={<Loader size={12} />}
-          aria-label={`Generating ${job.topic}: ${progressLabel(job)}`}
+          aria-label={`Making ${job.topic}: ${progressLabel(job)}`}
         >
           {shortProgressLabel(job)}
         </Button>
@@ -35,7 +35,7 @@ export default function GenerationJobIndicator() {
     <Menu position="bottom-end" width={260}>
       <Menu.Target>
         <Button variant="light" size="xs" leftSection={<Loader size={12} />}>
-          {active.length} generating
+          {active.length} courses on the way
         </Button>
       </Menu.Target>
       <Menu.Dropdown>

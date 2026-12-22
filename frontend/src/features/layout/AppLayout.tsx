@@ -44,7 +44,7 @@ function ColorSchemeToggle() {
       onClick={toggleColorScheme}
       variant="default"
       size="lg"
-      aria-label="Toggle color scheme"
+      aria-label="Switch between light and dark"
     >
       {computedColorScheme === 'dark' ? (
         <SunIcon size={18} />
@@ -77,7 +77,7 @@ export default function AppLayout() {
               onClick={toggle}
               hiddenFrom="sm"
               size="sm"
-              aria-label="Toggle navigation"
+              aria-label="Menu"
             />
             <Anchor
               component={Link}

@@ -82,7 +82,7 @@ export default function CategorizeComponent({
     <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap="md">
         <ActivityHeader
-          title="Sort Into Groups"
+          title="Sort these into groups"
           status={status}
           onRedo={handleRedo}
         />
@@ -129,12 +129,12 @@ export default function CategorizeComponent({
             {passed
               ? 'Correct!'
               : revealed
-                ? 'Answer Revealed'
-                : 'Check Groups'}
+                ? 'Answer shown'
+                : 'Check my groups'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
-              Show Answer
+              Show me the answer
             </Button>
           )}
         </Group>

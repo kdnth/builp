@@ -93,11 +93,11 @@ export default function LessonComponent({
 
   function getViewTypeString(view: LessonView) {
     if (isWrittenLesson(view)) {
-      return 'Written Lesson'
+      return 'Reading'
     } else if (isCodePractice(view)) {
-      return 'Code Practice'
+      return 'Coding'
     } else {
-      return 'Interactive Practice'
+      return 'Practice'
     }
   }
 
@@ -109,7 +109,7 @@ export default function LessonComponent({
         <Text size="sm" c="dimmed">
           {active < pageCount
             ? `Step ${active + 1} of ${pageCount}: ${pages[active].title}`
-            : 'Lesson complete'}
+            : 'Lesson done'}
         </Text>
       )}
       <Stepper
@@ -146,8 +146,8 @@ export default function LessonComponent({
                 status="correct"
                 message={
                   finishesCourse
-                    ? "You've completed the course! Great work."
-                    : 'Lesson complete! Nice work.'
+                    ? "That's the whole course. You did it!"
+                    : "That's this lesson done. Nice work!"
                 }
               />
               {nextAction && (
@@ -170,7 +170,7 @@ export default function LessonComponent({
       </Stepper>
       {!isReady(currentPage) && (
         <Text size="sm" c="dimmed" ta="right">
-          Finish every activity on this page to go on.
+          Finish everything on this page to keep going.
         </Text>
       )}
       <Group justify="flex-end">

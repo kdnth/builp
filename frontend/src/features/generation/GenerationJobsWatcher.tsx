@@ -44,15 +44,15 @@ function look(job: GenerationJob): FinishedLook {
     return {
       color: 'yellow',
       icon: <SignpostIcon weight="fill" size={20} />,
-      title: 'This topic is not a fit',
+      title: "We can't make that course",
       linkText: 'See why',
     }
   }
   return {
     color: 'red',
     icon: <WarningCircleIcon weight="fill" size={20} />,
-    title: 'Course generation failed',
-    linkText: 'See what went wrong',
+    title: "Your course didn't work out",
+    linkText: 'See what happened',
   }
 }
 

@@ -127,7 +127,7 @@ def test_attempts_without_a_course_are_capped(client, db_session, status, cap):
     response = _create(client)
 
     assert response.status_code == 429
-    assert "paused" in response.json()["detail"]
+    assert "taking a break" in response.json()["detail"]
 
 
 def test_a_course_made_with_an_own_key_leaves_the_credit(client, db_session):

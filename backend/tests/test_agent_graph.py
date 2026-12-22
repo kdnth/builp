@@ -86,7 +86,7 @@ def test_one_failed_lesson_does_not_lose_the_course():
 
     placeholder = course.units[0].lessons[1]
     assert placeholder.title == "Lesson 1.2"
-    assert "could not be generated" in placeholder.pages[0].written.markdown
+    assert "We couldn't write this lesson" in placeholder.pages[0].written.markdown
     assert [m.passed for m in reporter.metrics].count(False) == 1
 
 

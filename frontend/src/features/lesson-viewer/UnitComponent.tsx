@@ -75,10 +75,10 @@ export default function UnitComponent({
 
   const nextAction = isLastLessonInUnit
     ? nextUnit
-      ? { label: `Next Unit: ${nextUnit.title}`, onClick: goToNextUnit }
+      ? { label: `Next unit: ${nextUnit.title}`, onClick: goToNextUnit }
       : null
     : {
-        label: `Next Lesson: ${unit.lessons[activeLessonIndex + 1].title}`,
+        label: `Next lesson: ${unit.lessons[activeLessonIndex + 1].title}`,
         onClick: goToNextLesson,
       }
 

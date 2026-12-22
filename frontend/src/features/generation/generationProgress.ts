@@ -1,23 +1,23 @@
 import type { GenerationJob, GenerationStage } from '../../lib/api'
 
 const REFUSAL_CATEGORY_LABELS: Record<string, string> = {
-  operational_harm: 'Instructions that could cause harm',
-  individual_medical_advice: 'Individual medical advice',
-  individual_legal_advice: 'Individual legal advice',
-  individual_financial_advice: 'Individual financial advice',
+  operational_harm: 'Could cause harm',
+  individual_medical_advice: 'Personal medical advice',
+  individual_legal_advice: 'Personal legal advice',
+  individual_financial_advice: 'Personal financial advice',
   sexual_content: 'Sexual content',
   hate_or_harassment: 'Hate or harassment',
 }
 
 export function refusalCategoryLabel(category: string | null) {
-  if (!category || category === 'none') return 'Not a fit'
-  return REFUSAL_CATEGORY_LABELS[category] ?? 'Not a fit'
+  if (!category || category === 'none') return "Can't make this one"
+  return REFUSAL_CATEGORY_LABELS[category] ?? "Can't make this one"
 }
 
 const STAGE_LABELS: Record<GenerationStage, string> = {
   screening: 'Checking the topic',
   outline: 'Planning the course',
-  units: 'Outlining units',
+  units: 'Planning the units',
   lessons: 'Writing lessons',
   assembling: 'Putting it together',
 }
@@ -25,7 +25,7 @@ const STAGE_LABELS: Record<GenerationStage, string> = {
 const SHORT_STAGE_LABELS: Record<GenerationStage, string> = {
   screening: 'Checking',
   outline: 'Planning',
-  units: 'Outlining',
+  units: 'Planning',
   lessons: 'Writing',
   assembling: 'Finishing',
 }
@@ -43,17 +43,17 @@ function lessonCounts(job: GenerationJob) {
 }
 
 export function progressLabel(job: GenerationJob) {
-  if (job.status === 'pending') return 'Queued'
+  if (job.status === 'pending') return 'Waiting to start'
   if (job.status === 'succeeded') return 'Done'
-  if (job.status === 'failed') return 'Failed'
-  if (job.status === 'refused') return 'Not a fit'
+  if (job.status === 'failed') return "Didn't work"
+  if (job.status === 'refused') return "Can't make this one"
   return job.stage ? STAGE_LABELS[job.stage] : 'Starting'
 }
 
 export function shortProgressLabel(job: GenerationJob) {
   const counts = lessonCounts(job)
   if (counts) return `${counts.done}/${counts.total} lessons`
-  if (job.status === 'pending') return 'Queued'
+  if (job.status === 'pending') return 'Waiting to start'
   return job.stage ? SHORT_STAGE_LABELS[job.stage] : 'Starting'
 }
 

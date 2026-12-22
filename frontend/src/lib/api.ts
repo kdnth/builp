@@ -132,28 +132,28 @@ export async function listCourses(params?: {
   if (params?.offset != null) query.set('offset', String(params.offset))
   const suffix = query.toString() ? `?${query.toString()}` : ''
   const response = await authorizedFetch(`/api/courses${suffix}`)
-  return parseOrThrow(response, 'Could not load courses.')
+  return parseOrThrow(response, "We couldn't load the courses.")
 }
 
 export async function saveCourse(courseId: string): Promise<void> {
   const response = await authorizedFetch(`/api/courses/${courseId}/save`, {
     method: 'POST',
   })
-  return parseVoidOrThrow(response, 'Could not save this course.')
+  return parseVoidOrThrow(response, "We couldn't save this course.")
 }
 
 export async function unsaveCourse(courseId: string): Promise<void> {
   const response = await authorizedFetch(`/api/courses/${courseId}/save`, {
     method: 'DELETE',
   })
-  return parseVoidOrThrow(response, 'Could not unsave this course.')
+  return parseVoidOrThrow(response, "We couldn't remove this course.")
 }
 
 export async function getCourseFromApi(
   courseId: string,
 ): Promise<CourseDetail> {
   const response = await authorizedFetch(`/api/courses/${courseId}`)
-  return parseOrThrow(response, 'Could not load this course.')
+  return parseOrThrow(response, "We couldn't load this course.")
 }
 
 export async function createCourseOnApi(course: Course): Promise<CourseDetail> {
@@ -161,7 +161,7 @@ export async function createCourseOnApi(course: Course): Promise<CourseDetail> {
     method: 'POST',
     body: JSON.stringify(course),
   })
-  return parseOrThrow(response, 'Could not upload this course.')
+  return parseOrThrow(response, "We couldn't upload this course.")
 }
 
 export async function updateCourse(
@@ -172,7 +172,7 @@ export async function updateCourse(
     method: 'PUT',
     body: JSON.stringify(course),
   })
-  return parseOrThrow(response, 'Could not save your changes.')
+  return parseOrThrow(response, "We couldn't save your changes.")
 }
 
 export async function updateCourseTags(
@@ -183,14 +183,14 @@ export async function updateCourseTags(
     method: 'PATCH',
     body: JSON.stringify({ tags }),
   })
-  return parseOrThrow(response, 'Could not update tags.')
+  return parseOrThrow(response, "We couldn't save your tags.")
 }
 
 export async function deleteCourse(courseId: string): Promise<void> {
   const response = await authorizedFetch(`/api/courses/${courseId}`, {
     method: 'DELETE',
   })
-  return parseVoidOrThrow(response, 'Could not delete this course.')
+  return parseVoidOrThrow(response, "We couldn't delete this course.")
 }
 
 // --- Progress ----------------------------------------------------------
@@ -202,7 +202,7 @@ export interface ProgressResponse {
 
 export async function getProgress(courseId: string): Promise<ProgressResponse> {
   const response = await authorizedFetch(`/api/courses/${courseId}/progress`)
-  return parseOrThrow(response, 'Could not load progress.')
+  return parseOrThrow(response, "We couldn't load your progress.")
 }
 
 export async function completeLesson(
@@ -213,7 +213,7 @@ export async function completeLesson(
     `/api/courses/${courseId}/progress/lessons/${lessonId}/complete`,
     { method: 'POST' },
   )
-  await parseOrThrow(response, 'Could not save progress.')
+  await parseOrThrow(response, "We couldn't save your progress.")
 }
 
 // --- Course generation ---------------------------------------------------
@@ -287,15 +287,15 @@ export async function createGenerationJob(
     method: 'POST',
     body: JSON.stringify(input),
   })
-  return parseOrThrow(response, 'Could not start course generation.')
+  return parseOrThrow(response, "We couldn't start your course.")
 }
 
 export async function listGenerationJobs(): Promise<GenerationJob[]> {
   const response = await authorizedFetch('/api/generation-jobs')
-  return parseOrThrow(response, 'Could not load generation jobs.')
+  return parseOrThrow(response, "We couldn't check on your courses.")
 }
 
 export async function getGenerationJob(jobId: string): Promise<GenerationJob> {
   const response = await authorizedFetch(`/api/generation-jobs/${jobId}`)
-  return parseOrThrow(response, 'Could not load generation job.')
+  return parseOrThrow(response, "We couldn't check on your course.")
 }

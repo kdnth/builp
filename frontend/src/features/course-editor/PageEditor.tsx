@@ -63,7 +63,7 @@ function WrittenEditor({ value, onChange }: EditorProps<WrittenLesson>) {
       {mode === 'write' ? (
         <Textarea
           label="Text"
-          description="Markdown: **bold**, # heading, - list, tables, and code blocks."
+          description="For formatting, type **bold**, # heading, or - list. Preview shows how it looks."
           autosize
           minRows={8}
           maxRows={24}

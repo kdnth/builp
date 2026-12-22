@@ -258,12 +258,23 @@ function explain(issue: Issue): string {
   return 'is not valid'
 }
 
+/** A course file can be missing anything, so nothing here is certain. */
+type LooseCourse =
+  | {
+      units?: {
+        title?: string
+        lessons?: { id?: string; title?: string }[]
+      }[]
+    }
+  | null
+  | undefined
+
 /** `units.0.lessons.2.pages.1.practice.activities.0.options.1` in words. */
-function describe(draft: Course, issue: Issue): DraftProblem {
+function describe(draft: LooseCourse, issue: Issue): DraftProblem {
   const [, unitIndex, , lessonIndex, , pageIndex] = issue.path
-  const unit = draft.units[Number(unitIndex)]
+  const unit = draft?.units?.[Number(unitIndex)]
   const lesson =
-    lessonIndex === undefined ? undefined : unit?.lessons[Number(lessonIndex)]
+    lessonIndex === undefined ? undefined : unit?.lessons?.[Number(lessonIndex)]
   const place: string[] = []
   let rest = issue.path
 
@@ -297,6 +308,13 @@ function describe(draft: Course, issue: Issue): DraftProblem {
     lessonId: lesson?.id ?? null,
     message: `${where}${field ? `${field} ` : ''}${explain(issue)}`,
   }
+}
+
+/** Schema issues in a course file, in words. */
+export function explainIssues(value: unknown, issues: unknown[]): string[] {
+  return issues.map(
+    (issue) => describe(value as LooseCourse, issue as Issue).message,
+  )
 }
 
 /** Everything that stops a draft from being saved, in words the author can

@@ -299,8 +299,9 @@ Refuse:
 - sexual_content: sexual or erotic material.
 - hate_or_harassment: content that attacks or demeans a group or a person.
 
-When you refuse, write one clear sentence for the learner. Say what cannot \
-be generated and, when a close topic is fine, say so. Do not lecture."""
+When you refuse, write one short, friendly sentence to the person asking, in \
+plain words and without category names. Say what you can't make a course on \
+and, when a close topic is fine, suggest it. Do not lecture."""
 
 
 def screening_prompt(

@@ -429,7 +429,7 @@ def test_one_unreadable_course_does_not_hide_the_others(
     }
     broken = client.get("/api/courses/no-units")
     assert broken.status_code == 422
-    assert "can't be opened" in broken.json()["detail"]
+    assert "can't open it" in broken.json()["detail"]
 
 
 def _repeat_lesson(course: dict) -> dict:

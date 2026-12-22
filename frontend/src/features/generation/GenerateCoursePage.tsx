@@ -41,15 +41,15 @@ interface Placeholders {
 const PLACEHOLDERS: Record<string, Placeholders> = {
   javascript: {
     topic: 'JavaScript array methods (map, filter, reduce)',
-    audience: 'Developers who know basic JS but not functional array methods',
+    audience: 'People who know basic JavaScript but not these yet',
   },
   python: {
     topic: 'Python dictionaries and list comprehensions',
-    audience: 'Beginners who know Python variables, loops, and functions',
+    audience: 'Beginners who know variables, loops, and functions',
   },
   general: {
     topic: 'How supply and demand set prices',
-    audience: 'Students with no economics background',
+    audience: "Someone who's never taken economics",
   },
 }
 
@@ -133,7 +133,7 @@ export default function GenerateCoursePage() {
       setError(
         err instanceof ApiError
           ? err.message
-          : 'Could not start course generation. Try again.',
+          : "We couldn't start your course. Try again.",
       )
     } finally {
       setSubmitting(false)
@@ -145,9 +145,10 @@ export default function GenerateCoursePage() {
       <Container size="xs" py="xl">
         <Paper withBorder radius="md" p="lg">
           <Stack gap="md">
-            <Title order={2}>Generate a course</Title>
+            <Title order={2}>Make a course</Title>
             <Text c="dimmed" size="sm">
-              Sign in to generate a course with AI.
+              Sign in, tell us what you want to learn, and AI will write you a
+              course.
             </Text>
             <Button component={Link} to="/sign-in">
               Sign in
@@ -172,16 +173,16 @@ export default function GenerateCoursePage() {
               <Anchor component={Link} to="/" size="sm">
                 ← My courses
               </Anchor>
-              <Title order={2}>Generate a course</Title>
+              <Title order={2}>Make a course</Title>
               <Text c="dimmed" size="sm">
-                Describe a topic and audience. This writes a full course:
-                lessons, practice, and interactive activities. It takes a minute
-                or two.
+                Tell us what you want to learn. AI writes the lessons and
+                practice for you, and you can edit anything after. It takes a
+                minute or two.
               </Text>
             </Stack>
             <Stack gap={4}>
               <Text size="sm" fw={500}>
-                Course type
+                What kind of course?
               </Text>
               <SegmentedControl
                 value={courseType}
@@ -218,14 +219,14 @@ export default function GenerateCoursePage() {
             ) : (
               <Select
                 label="Code practice"
-                description="Some subjects, such as statistics, are easier to practice with code."
+                description="Handy for subjects like statistics."
                 value={language}
                 onChange={(value) =>
                   setLanguage((value as CodePracticeChoice) ?? 'auto')
                 }
                 allowDeselect={false}
                 data={[
-                  { label: 'Let the model decide', value: 'auto' },
+                  { label: 'Decide for me', value: 'auto' },
                   { label: 'No code practice', value: 'none' },
                   { label: 'Python', value: 'python' },
                   { label: 'JavaScript', value: 'javascript' },
@@ -233,22 +234,22 @@ export default function GenerateCoursePage() {
               />
             )}
             <TextInput
-              label="Topic"
+              label="What should it teach?"
               placeholder={placeholders.topic}
               value={topic}
               onChange={(e) => setTopic(e.currentTarget.value)}
               required
             />
             <TextInput
-              label="Audience"
+              label="Who is it for?"
               placeholder={placeholders.audience}
               value={audience}
               onChange={(e) => setAudience(e.currentTarget.value)}
               required
             />
             <Radio.Group
-              label="Generation mode"
-              description="Choose the daily free credit path or bring your own Anthropic API key."
+              label="Free course or your own key?"
+              description="You get one free course every 24 hours."
               value={generationMode}
               onChange={(value) => {
                 const nextMode = value as GenerationMode
@@ -259,30 +260,24 @@ export default function GenerateCoursePage() {
               }}
             >
               <Stack gap={8} mt={6}>
-                <Radio
-                  value="free_credit"
-                  label="Use my free credit (one course every 24 hours)."
-                />
+                <Radio value="free_credit" label="Use my free course" />
                 <Radio
                   value="provider_api_key"
-                  label="Use my own Anthropic API key (no daily limit)."
+                  label="Use my own Anthropic API key, with no daily limit"
                 />
               </Stack>
             </Radio.Group>
             {generationMode === 'provider_api_key' && (
               <PasswordInput
                 label="Anthropic API key"
+                description="We use it to make this course, then forget it. We never save it. Anthropic will bill you for what it uses."
                 placeholder="Paste your key"
                 value={providerApiKey}
                 onChange={(e) => setProviderApiKey(e.currentTarget.value)}
                 required
               />
             )}
-            <Alert radius="md" color="blue">
-              If you use your own API key, it is held in memory for this
-              generation request only and is never written to the database or
-              logs.
-            </Alert>
+
             <Anchor
               component="button"
               type="button"
@@ -307,8 +302,7 @@ export default function GenerateCoursePage() {
                   ]}
                 />
                 <Textarea
-                  label="Learning goals"
-                  description="What should a learner be able to do at the end?"
+                  label="What should you be able to do by the end?"
                   placeholder="Read a supply and demand chart and explain a price change"
                   autosize
                   minRows={2}
@@ -318,23 +312,23 @@ export default function GenerateCoursePage() {
                 />
                 <Stack gap={4}>
                   <Text size="sm" fw={500}>
-                    Reading style
+                    How do you like to read?
                   </Text>
                   <SegmentedControl
                     value={readingStyle}
                     onChange={(value) => setReadingStyle(value as ReadingStyle)}
                     data={[
-                      { label: 'One long read', value: 'single' },
+                      { label: 'All at once', value: 'single' },
                       {
-                        label: 'Quick checks while reading',
+                        label: 'With quick questions',
                         value: 'interleaved',
                       },
                     ]}
                   />
                 </Stack>
                 <Textarea
-                  label="Anything to include or avoid"
-                  placeholder="Use UK spelling. Skip the maths derivations."
+                  label="Anything to add or skip?"
+                  placeholder="Use cooking examples. Skip the history."
                   autosize
                   minRows={2}
                   maxLength={1000}
@@ -375,9 +369,7 @@ export default function GenerateCoursePage() {
               loading={submitting}
               leftSection={<MagicWandIcon size={16} />}
             >
-              {generationMode === 'free_credit'
-                ? 'Generate with free credit'
-                : 'Generate with my API key'}
+              Make my course
             </Button>
           </Stack>
         </form>

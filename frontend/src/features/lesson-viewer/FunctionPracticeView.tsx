@@ -98,7 +98,7 @@ export default function FunctionPracticeView({
           extra={
             <>
               <Badge color="grape" variant="light">
-                Function Practice
+                Write a function
               </Badge>
               <Badge color="gray" variant="light">
                 {isPython ? 'Python' : 'JavaScript'}
@@ -142,15 +142,13 @@ export default function FunctionPracticeView({
         )}
         <ActivityAlert status={status} message={message} />
         {runnerFailed && (
-          <Alert
-            color="red"
-            radius="md"
-            title="The code runner is not available"
-          >
+          <Alert color="red" radius="md" title="Your code can't run right now">
             <Stack gap="xs" align="flex-start">
-              <Text size="sm">{runnerState.error}</Text>
+              <Text size="sm">
+                Something didn't load. Check your connection and try again.
+              </Text>
               <Button size="xs" variant="light" color="red" onClick={retry}>
-                Retry
+                Try again
               </Button>
             </Stack>
           </Alert>
@@ -175,12 +173,12 @@ export default function FunctionPracticeView({
             }}
           >
             {passed
-              ? 'All Tests Passed!'
+              ? 'It works!'
               : runnerStarting
                 ? runnerState.restarting
                   ? 'Restarting Python...'
-                  : 'Loading Python...'
-                : 'Run Tests'}
+                  : 'Getting Python ready...'
+                : 'Try it'}
           </Button>
         </Group>
       </Stack>

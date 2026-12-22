@@ -46,8 +46,8 @@ export function useCourseProgress(courseId: string) {
         notifications.show({
           id: 'progress-load-failed',
           color: 'red',
-          title: 'Could not load your progress',
-          message: 'It is still saved. Reload the page to see it.',
+          title: "We couldn't load your progress",
+          message: "Don't worry, it's still saved. Reload the page to see it.",
         })
       })
       .finally(() => {
@@ -77,7 +77,7 @@ export function useCourseProgress(courseId: string) {
         notifications.show({
           id,
           color: 'red',
-          title: 'Could not save your progress',
+          title: "We couldn't save your progress",
           message: 'Check your connection, then tap here to try again.',
           autoClose: false,
           style: { cursor: 'pointer' },

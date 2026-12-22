@@ -19,7 +19,7 @@ export function userMessage(
   body: unknown,
   fallbackMessage: string,
 ): string {
-  if (status === 401) return 'Sign in again to continue.'
+  if (status === 401) return "You've been signed out. Sign in to keep going."
   if (status < 500 && body && typeof body === 'object' && 'detail' in body) {
     const { detail } = body
     if (typeof detail === 'string' && detail.trim()) return detail

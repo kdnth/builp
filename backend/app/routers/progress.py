@@ -17,7 +17,8 @@ def _ensure_course_exists(db: Session, course_id: str) -> CourseModel:
     row = db.get(CourseModel, course_id)
     if row is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="We can't find that course. It may have been deleted.",
         )
     return row
 
@@ -74,13 +75,13 @@ def complete_lesson(
     if not is_course_saved_by(db, course, user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Save this course to My Courses before you make progress on it.",
+            detail="Save this course to My Courses first.",
         )
 
     if lesson_id not in _lesson_ids(course):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="This lesson is not in the course.",
+            detail="That lesson isn't in this course anymore.",
         )
 
     row = _find_completion(db, user.id, course_id, lesson_id)

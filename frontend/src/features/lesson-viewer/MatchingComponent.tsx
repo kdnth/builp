@@ -149,14 +149,14 @@ export default function MatchingComponent({
     <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap={'md'}>
         <ActivityHeader
-          title="Match Terms"
+          title="Match them up"
           status={status}
           onRedo={handleRedo}
         />
         <Text>
           {activity.description != null
             ? activity.description
-            : 'Match related terms'}
+            : 'Tap one on each side to pair them.'}
         </Text>
 
         <Grid gap="sm">
@@ -201,7 +201,7 @@ export default function MatchingComponent({
         {!isComplete && attempts >= maxAttempts && (
           <Group gap="xs">
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
-              Show Answer
+              Show me the answer
             </Button>
           </Group>
         )}

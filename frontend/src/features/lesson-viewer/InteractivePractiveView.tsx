@@ -1,4 +1,4 @@
-import { Alert, Badge, Group, Paper, Stack, Text, Title } from '@mantine/core'
+import { Alert, Badge, Group, Paper, Stack, Title } from '@mantine/core'
 import { CheckCircleIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useState } from 'react'
 import type { InteractivePractice } from '../../types/interactivePractice'
@@ -55,9 +55,6 @@ export default function InteractivePracticeView({
             {completedCount}/{total}
           </Badge>
         </Group>
-        <Text c="dimmed" size="sm">
-          Interactive Practice
-        </Text>
         <Group gap="xs">
           {view.activities.map((activity) => (
             <Badge key={activity.id} color="teal" variant="light">
@@ -71,7 +68,7 @@ export default function InteractivePracticeView({
             icon={<CheckCircleIcon weight="fill" />}
             radius="md"
           >
-            Nice work! You've completed all the activities in this practice.
+            Nice work! You finished them all.
           </Alert>
         )}
         <Stack gap={'md'} align="stretch" justify="center">

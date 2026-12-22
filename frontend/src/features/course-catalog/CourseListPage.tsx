@@ -97,9 +97,7 @@ function CourseCard({
     } catch (err) {
       setUnsaveConfirmOpen(false)
       setIssues([
-        err instanceof ApiError
-          ? err.message
-          : 'Could not update saved status.',
+        err instanceof ApiError ? err.message : "That didn't save. Try again.",
       ])
     } finally {
       setSaveWorking(false)
@@ -119,7 +117,9 @@ function CourseCard({
       onDeleted()
     } catch (err) {
       setIssues([
-        err instanceof ApiError ? err.message : 'Could not delete this course.',
+        err instanceof ApiError
+          ? err.message
+          : "We couldn't delete this course. Try again.",
       ])
     } finally {
       setWorking(false)
@@ -171,7 +171,7 @@ function CourseCard({
         {(showSaveButton || isOwner) && (
           <Group justify="end" gap="xs">
             {showSaveButton && isOwner && (
-              <Tooltip label="You own this course">
+              <Tooltip label="You made this one">
                 <ActionIcon variant="transparent" color="gray" disabled>
                   <BookmarkSimpleIcon size={20} weight="fill" />
                 </ActionIcon>
@@ -181,7 +181,9 @@ function CourseCard({
               <ActionIcon
                 variant="transparent"
                 color="gray"
-                aria-label={saved ? 'Remove' : 'Save'}
+                aria-label={
+                  saved ? 'Remove from My Courses' : 'Save to My Courses'
+                }
                 onClick={() =>
                   saved ? setUnsaveConfirmOpen(true) : void handleToggleSave()
                 }
@@ -196,7 +198,7 @@ function CourseCard({
             {isOwner && (
               <ActionIcon
                 variant="transparent"
-                aria-label="Delete Course"
+                aria-label="Delete course"
                 onClick={() => setDeleteStep('confirm')}
                 color="gray"
               >
@@ -231,12 +233,13 @@ function CourseCard({
       <Modal
         opened={deleteStep === 'confirm'}
         onClose={() => setDeleteStep('closed')}
-        title="Delete course?"
+        title="Delete this course?"
         centered
       >
         <Stack gap="md">
           <Text size="sm">
-            Are you sure you want to delete "{course.title}"?
+            "{course.title}" will be gone for everyone, including anyone who
+            saved it.
           </Text>
           <Group justify="end">
             <Button variant="default" onClick={() => setDeleteStep('closed')}>
@@ -255,13 +258,13 @@ function CourseCard({
       <Modal
         opened={deleteStep === 'download-prompt'}
         onClose={() => setDeleteStep('closed')}
-        title="Download before deleting?"
+        title="Want to keep a copy?"
         centered
       >
         <Stack gap="md">
           <Text size="sm">
-            You will not be able to restore this course from the app. Would you
-            like to download the course as a JSON file to upload later?
+            Once it's deleted, we can't get it back. You can download it first
+            and upload it again later.
           </Text>
           <Group justify="end">
             <Button
@@ -276,7 +279,7 @@ function CourseCard({
               loading={working}
               onClick={() => handleDelete({ download: false })}
             >
-              Delete without downloading
+              Just delete it
             </Button>
             <Button
               color="red"
@@ -314,31 +317,29 @@ const COURSE_LIST_TOUR_ID = 'course-list'
 const courseListTourSteps: TourStep[] = [
   {
     target: '[data-tour="course-grid"]',
-    title: 'Look through your courses',
-    content: 'This page contains all courses saved to your account.',
+    title: 'Your courses live here',
+    content: 'Everything you make or save shows up on this page.',
   },
   {
     target: '[data-tour="course-detail"]',
-    title: 'View course details',
-    content: 'Click on a course to see your progress and its details',
+    title: 'Open a course',
+    content: "Tap one to see its lessons and how far you've gotten.",
   },
   {
     target: '[data-tour="search-course-list"]',
-    title: 'Search courses',
-    content:
-      'Use this search bar to search for specific courses by title. You can also click on course tags to filter the list for that tag.',
+    title: 'Find a course',
+    content: 'Search by title, or tap a tag to see everything like it.',
   },
   {
     target: '[data-tour="course-upload"]',
-    title: 'Upload Course JSON',
-    content:
-      'Have your own course JSON file? Upload it here. This is a good option if you want to create your own courses without using the onboard generator - just make sure to use the schema!',
+    title: 'Bring your own',
+    content: 'Already have a course file? Add it here.',
   },
   {
     target: '[data-tour="course-generate"]',
-    title: 'Generate Course',
+    title: 'Make a new one',
     content:
-      'Use this button to generate a course based on a topic, audience, and a selected number of units and lessons. Generate once a day for free, or bring your own Anthropic API key.',
+      "Tell us what you want to learn and we'll write the course. You get a free one every day.",
   },
 ]
 
@@ -396,7 +397,7 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
                   to="/courses/generate"
                   leftSection={<MagicWandIcon size={16} />}
                 >
-                  Generate Course
+                  Make a course
                 </Button>
                 <Button
                   data-tour="course-upload"
@@ -405,7 +406,7 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
                   variant="default"
                   leftSection={<UploadIcon size={16} />}
                 >
-                  Upload Course
+                  Upload
                 </Button>
                 <ActionIcon
                   variant="light"
@@ -473,9 +474,11 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
 
           {!loading && !error && courses.length === 0 && (
             <Text c="dimmed" size="sm">
-              {scope === 'mine'
-                ? 'No courses found. Upload or generate one to get started.'
-                : 'No courses found.'}
+              {q || tag || courseType !== 'all'
+                ? 'Nothing matches that. Try a different search.'
+                : scope === 'mine'
+                  ? 'No courses yet. Make your first one, or find one in Explore.'
+                  : 'No courses here yet.'}
             </Text>
           )}
 

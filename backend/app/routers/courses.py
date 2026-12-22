@@ -79,7 +79,7 @@ def read_course(row: CourseModel) -> Course:
         logger.error("Stored course %s cannot be read: %s", row.id, exc)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="This course's data is damaged and can't be opened.",
+            detail="Something's wrong with this course, and we can't open it.",
         ) from exc
 
 
@@ -169,7 +169,8 @@ def get_course(
     row = db.get(CourseModel, course_id)
     if row is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="We can't find that course. It may have been deleted.",
         )
     saved = current_user is not None and is_course_saved_by(db, row, current_user.id)
     return _detail(row, read_course(row), saved=saved)
@@ -215,12 +216,13 @@ def update_course(
     row = db.get(CourseModel, course_id)
     if row is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="We can't find that course. It may have been deleted.",
         )
     if row.owner_user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the course's author can edit it.",
+            detail="Only the person who made this course can edit it.",
         )
 
     course = _prepare_for_storage(course)
@@ -243,12 +245,13 @@ def update_course_tags(
     row = db.get(CourseModel, course_id)
     if row is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="We can't find that course. It may have been deleted.",
         )
     if row.owner_user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the course's author can change its tags.",
+            detail="Only the person who made this course can change its tags.",
         )
 
     row.tags = sorted({t.strip() for t in payload.tags if t.strip()})
@@ -266,12 +269,13 @@ def save_course(
     row = db.get(CourseModel, course_id)
     if row is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="We can't find that course. It may have been deleted.",
         )
     if row.owner_user_id == user.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You already own this course.",
+            detail="You made this course, so it's already in My Courses.",
         )
 
     existing = db.scalar(
@@ -295,12 +299,13 @@ def unsave_course(
     row = db.get(CourseModel, course_id)
     if row is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="We can't find that course. It may have been deleted.",
         )
     if row.owner_user_id == user.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Authors can't unsave their own courses. Delete it instead.",
+            detail="You made this course. To get rid of it, delete it instead.",
         )
 
     existing = db.scalar(
@@ -333,7 +338,7 @@ def delete_course(
     if row.owner_user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the course's owner can delete a course.",
+            detail="Only the person who made this course can delete it.",
         )
 
     db.delete(row)

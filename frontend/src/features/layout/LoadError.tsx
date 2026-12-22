@@ -13,7 +13,7 @@ export default function LoadError({ message, onRetry }: LoadErrorProps) {
         color="red"
         icon={<WarningCircleIcon weight="fill" />}
         radius="md"
-        title="Something went wrong"
+        title="Well, that didn't work"
       >
         <Stack gap="sm" align="flex-start">
           <Text size="sm">{message}</Text>

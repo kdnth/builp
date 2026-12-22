@@ -149,7 +149,7 @@ def test_stale_running_job_is_marked_failed(client, db_session):
 
     stale = client.get("/api/generation-jobs/stale").json()
     assert stale["status"] == "failed"
-    assert "server restarted" in stale["error"]
+    assert "stopped partway" in stale["error"]
 
     listed = {
         job["id"]: job["status"] for job in client.get("/api/generation-jobs").json()

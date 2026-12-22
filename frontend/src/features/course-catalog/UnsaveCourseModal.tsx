@@ -23,7 +23,7 @@ export default function UnsaveCourseModal({
     >
       <Stack gap="md">
         <Text size="sm">
-          Are you sure you want to remove "{courseTitle}" from My Courses?
+          "{courseTitle}" will leave My Courses. You can save it again any time.
         </Text>
         <Alert
           color="red"
@@ -31,15 +31,14 @@ export default function UnsaveCourseModal({
           radius="md"
           icon={<WarningIcon size={20} weight="fill" />}
         >
-          All of your progress in this course will be lost. You cannot undo
-          this.
+          You'll lose your progress in it, and we can't bring that back.
         </Alert>
         <Group justify="end">
           <Button variant="default" disabled={working} onClick={onCancel}>
             Cancel
           </Button>
           <Button color="red" loading={working} onClick={onConfirm}>
-            Remove and lose progress
+            Remove it
           </Button>
         </Group>
       </Stack>

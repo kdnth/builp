@@ -61,7 +61,10 @@ function serializeOutput(value: unknown): RawTestResult {
     const json = JSON.stringify(value)
     return json === undefined ? {} : { outputJson: json }
   } catch {
-    return { error: 'Return value is not JSON serializable' }
+    return {
+      error:
+        "Your function returned something we can't check. Try returning a number, text, a list, or an object.",
+    }
   }
 }
 

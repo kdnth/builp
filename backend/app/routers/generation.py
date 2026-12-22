@@ -31,9 +31,7 @@ _RECENT_JOBS_WINDOW = timedelta(hours=24)
 _RECENT_JOBS_LIMIT = 20
 
 _STALE_JOB_AFTER = timedelta(minutes=15)
-_STALE_JOB_ERROR = (
-    "Generation stopped unexpectedly, probably because the server restarted. Try again."
-)
+_STALE_JOB_ERROR = "Your course stopped partway through. Try again."
 
 
 def _fail_stale_jobs(*, db: Session, user: AuthenticatedUser) -> None:
@@ -77,9 +75,9 @@ def _enforce_free_credit_rate_limit(*, db: Session, user: AuthenticatedUser) -> 
     used = next((job for job in recent if job.status in _CREDIT_STATUSES), None)
     if used is not None:
         message = (
-            "You've already generated a course in the last 24 hours."
+            "You've used today's free course."
             if used.status == "succeeded"
-            else "You already have a course being generated."
+            else "You already have a course on the way."
         )
         blocking_job = used
     else:
@@ -93,8 +91,8 @@ def _enforce_free_credit_rate_limit(*, db: Session, user: AuthenticatedUser) -> 
         if blocking_job is None:
             return
         message = (
-            "Several attempts in the last 24 hours did not make a course, so "
-            "free generation is paused. Your credit was not used."
+            "The last few tries didn't work, so we're taking a break. You "
+            "still have your free course."
         )
 
     created_at = blocking_job.created_at
@@ -216,6 +214,6 @@ def get_generation_job(
     job = db.get(GenerationJob, job_id)
     if job is None or job.owner_user_id != user.id:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Generation job not found."
+            status_code=status.HTTP_404_NOT_FOUND, detail="We can't find that course."
         )
     return job

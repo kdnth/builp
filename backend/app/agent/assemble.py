@@ -166,8 +166,8 @@ def placeholder_lesson(planned: gen.PlannedLesson) -> course_schema.Lesson:
                     title=title,
                     markdown=(
                         f"**Goal:** {planned.goal}\n\n"
-                        "This lesson could not be generated. The course's "
-                        "author can write it with **Edit course**."
+                        "We couldn't write this lesson. If this is your course, tap "
+                        "**Edit course** to add it."
                     ),
                 ),
             )

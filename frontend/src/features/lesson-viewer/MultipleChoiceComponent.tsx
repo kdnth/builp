@@ -91,11 +91,7 @@ export default function MultipleChoiceComponent({
   return (
     <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap={'md'} justify="center">
-        <ActivityHeader
-          title="Multiple Choice"
-          status={status}
-          onRedo={handleRedo}
-        />
+        <ActivityHeader title="Pick one" status={status} onRedo={handleRedo} />
         {activity.passage && (
           <Paper
             withBorder
@@ -183,11 +179,15 @@ export default function MultipleChoiceComponent({
                 : undefined,
             }}
           >
-            {passed ? 'Correct!' : revealed ? 'Answer Revealed' : 'Submit'}
+            {passed
+              ? 'Correct!'
+              : revealed
+                ? 'Answer shown'
+                : 'Check my answer'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
-              Show Answer
+              Show me the answer
             </Button>
           )}
         </Group>

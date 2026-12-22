@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { courseSchema } from '../../schemas/course'
 import type { Course } from '../../types/course'
 import {
   ADDABLE_ACTIVITIES,
+  explainIssues,
   findProblems,
   moveItem,
   newActivity,
@@ -201,5 +203,22 @@ describe('moveItem', () => {
     expect(moveItem(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c'])
     expect(moveItem(['a', 'b'], 0, -1)).toEqual(['a', 'b'])
     expect(moveItem(['a', 'b'], 1, 1)).toEqual(['a', 'b'])
+  })
+})
+
+describe('explainIssues', () => {
+  it.each([
+    ['null', null],
+    ['a list', []],
+    ['an empty object', {}],
+    ['units that are not a list', { title: 'T', units: 3 }],
+    ['a unit without lessons', { id: 'c', title: 'T', units: [{ id: 'u' }] }],
+    ['a null lesson', { units: [{ title: 'U', lessons: [null] }] }],
+  ])('describes a file that is %s without crashing', (_name, value) => {
+    const result = courseSchema.safeParse(value)
+    const problems = explainIssues(value, result.error?.issues ?? [])
+
+    expect(problems.length).toBeGreaterThan(0)
+    expect(problems.join()).not.toMatch(/undefined|expected|received/i)
   })
 })

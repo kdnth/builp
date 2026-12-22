@@ -24,7 +24,7 @@ export default function ComponentPracticeView({
         <Group justify="space-between">
           <Title order={3}>{view.title}</Title>
           <Badge color="grape" variant="light">
-            Component Practice
+            Build it
           </Badge>
         </Group>
         <Sandpack

@@ -128,7 +128,7 @@ def test_an_answer_that_stays_unreadable_fails_with_a_readable_message(api, db, 
     job = _run_job(db)
 
     assert job.status == "failed"
-    assert job.error == "Something went wrong while writing this course. Try again."
+    assert job.error == "We hit a problem while writing your course. Try again."
     assert job.metrics["error"]["type"] == "UnreadableOutput"
     assert job.metrics["error"]["stage"] == "outline"
     assert "valid CoursePlan" in job.metrics["error"]["message"]
@@ -204,8 +204,8 @@ def test_a_refused_schema_falls_back_to_tool_calling(api, db):
 @pytest.mark.parametrize(
     ("status", "own_key", "message"),
     [
-        (401, True, "did not accept your API key"),
-        (401, False, "unavailable right now"),
+        (401, True, "API key didn't work"),
+        (401, False, "can't make courses right now"),
         (529, False, "busy right now"),
         (429, True, "busy right now"),
     ],

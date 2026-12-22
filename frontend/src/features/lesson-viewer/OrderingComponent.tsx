@@ -82,7 +82,7 @@ export default function OrderingComponent({
     <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap="md">
         <ActivityHeader
-          title="Put in Order"
+          title="Put these in order"
           status={status}
           onRedo={handleRedo}
         />
@@ -146,11 +146,11 @@ export default function OrderingComponent({
             onClick={handleSubmit}
             color={passed ? 'green' : revealed ? 'yellow' : undefined}
           >
-            {passed ? 'Correct!' : revealed ? 'Answer Revealed' : 'Check Order'}
+            {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check my order'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
-              Show Answer
+              Show me the answer
             </Button>
           )}
         </Group>

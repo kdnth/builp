@@ -18,21 +18,19 @@ import {
 const features = [
   {
     icon: CodeIcon,
-    title: 'Run real code',
-    description:
-      'Practice functions and components with live tests and a live preview.',
+    title: 'Write real code',
+    description: 'Code right in the lesson and find out if it works.',
   },
   {
     icon: ListChecksIcon,
-    title: 'Interactive practice',
+    title: 'Practice as you read',
     description:
-      'Matching, multiple choice, ordering, and more, checked as you go.',
+      "Match, sort, and answer questions while it's all still fresh.",
   },
   {
     icon: ChartLineUpIcon,
-    title: 'Track your progress',
-    description:
-      'Lessons unlock in order, so you always know where you left off.',
+    title: 'Pick up where you left off',
+    description: 'Finish a lesson and the next one opens. We keep your place.',
   },
 ]
 
@@ -45,8 +43,8 @@ export default function LandingPage() {
             Take courses, your way
           </Title>
           <Text size="lg" c="dimmed" maw={520}>
-            builp is a hands-on way to learn to new concepts. Build courses with
-            written lessons, runnable code and interactive practice.
+            Tell builp what you want to learn and it makes you a course. Read a
+            little, try it yourself, and keep going.
           </Text>
           <Group mt="md">
             <Button component={Link} to="/sign-up" size="md">

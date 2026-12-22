@@ -60,16 +60,20 @@ function TagEditor({
 }) {
   const [draft, setDraft] = useState(tags)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const dirty =
     JSON.stringify([...draft].sort()) !== JSON.stringify([...tags].sort())
 
   async function handleSave() {
     setSaving(true)
+    setError(null)
     try {
       const result = await updateCourseTags(courseId, draft)
       onSaved(result.tags)
       setDraft(result.tags)
     } catch {
+      setError("Those tags didn't save. Try again.")
+    } finally {
       setSaving(false)
     }
   }
@@ -79,6 +83,7 @@ function TagEditor({
       <TagsInput
         label="Tags"
         placeholder="Add a tag"
+        error={error}
         value={draft}
         onChange={setDraft}
         style={{ flex: 1 }}
@@ -96,25 +101,24 @@ const COURSE_TREE_TOUR_ID = 'course-tree'
 const courseTreeTourSteps: TourStep[] = [
   {
     target: '[data-tour="course-progress"]',
-    title: 'Track your progress',
-    content: 'This bar fills in as you complete lessons across the course.',
+    title: "See how far you've gotten",
+    content: 'This fills up as you finish lessons.',
   },
   {
     target: '[data-tour="course-tags"]',
-    title: 'Organize with tags',
-    content: 'Add tags to help you find this course again from the catalog.',
+    title: 'Tags',
+    content: 'Tags make a course easier to find later.',
   },
   {
     target: '[data-tour="course-units"]',
-    title: 'Work through units in order',
-    content:
-      'Units unlock as you finish the ones before them. Locked units show a lock icon.',
+    title: 'Start at the top',
+    content: 'Finish a unit and the next one opens up.',
   },
   {
     target: '[data-tour="course-download"]',
-    title: 'Take it offline',
+    title: 'Keep a copy',
     content:
-      'Download the full course as JSON any time you want your own copy. To change your course, use Edit course.',
+      'Download the course file any time. You can upload it again later.',
   },
 ]
 
@@ -148,7 +152,9 @@ export default function CourseTreePage() {
       setCourse({ ...course, saved: true })
     } catch (err) {
       setSaveError(
-        err instanceof ApiError ? err.message : 'Could not save this course.',
+        err instanceof ApiError
+          ? err.message
+          : "We couldn't save this course. Try again.",
       )
     } finally {
       setSavingCourse(false)
@@ -165,7 +171,9 @@ export default function CourseTreePage() {
       setCourse({ ...course, saved: false })
     } catch (err) {
       setSaveError(
-        err instanceof ApiError ? err.message : 'Could not unsave this course.',
+        err instanceof ApiError
+          ? err.message
+          : "We couldn't remove this course. Try again.",
       )
     } finally {
       setSavingCourse(false)
@@ -230,7 +238,7 @@ export default function CourseTreePage() {
                 variant="default"
                 onClick={() => downloadCourseJson(course)}
               >
-                Download JSON
+                Download
               </Button>
               <ActionIcon
                 variant="light"
@@ -280,8 +288,8 @@ export default function CourseTreePage() {
             <Stack gap="sm" align="flex-start">
               <Text size="sm">
                 {isSignedIn
-                  ? 'Save the course to view lessons and track your progress.'
-                  : 'Sign in and save the course to view lessons and track your progress.'}
+                  ? "We'll add it to My Courses and keep your place."
+                  : "You'll need an account so we can keep your place."}
               </Text>
               {isSignedIn ? (
                 <Button
@@ -339,7 +347,7 @@ export default function CourseTreePage() {
               ? `${unit.lessons.length} lesson${unit.lessons.length === 1 ? '' : 's'}`
               : unlocked
                 ? `${completedInUnit}/${unit.lessons.length} lessons complete`
-                : 'Complete prerequisites to start unit'
+                : 'Finish the unit before this to open it'
             const leftSection = complete ? (
               <CheckCircleIcon
                 size={20}

@@ -64,7 +64,7 @@ export default function NumericComponent({
     <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap="md">
         <ActivityHeader
-          title="Work It Out"
+          title="Work it out"
           status={status}
           onRedo={handleRedo}
         />
@@ -103,12 +103,12 @@ export default function NumericComponent({
             {passed
               ? 'Correct!'
               : revealed
-                ? 'Answer Revealed'
-                : 'Check Answer'}
+                ? 'Answer shown'
+                : 'Check my answer'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
-              Show Answer
+              Show me the answer
             </Button>
           )}
         </Group>

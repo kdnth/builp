@@ -45,7 +45,9 @@ export function useCourses(params?: {
       setTotal(result.total)
     } catch {
       if (requestId.current !== thisRequest) return
-      setError('Could not load courses.')
+      setError(
+        "We couldn't load your courses. Check your connection and try again.",
+      )
     } finally {
       if (requestId.current === thisRequest) setLoading(false)
     }

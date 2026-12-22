@@ -49,7 +49,7 @@ export default function ConsolePanel({
             <Box key={groupIdx}>
               <Text size="xs" c="dimmed" ff="monospace">
                 {group.testIndex === null
-                  ? 'Top-level code'
+                  ? 'Outside your function'
                   : labelForTest(group.testIndex)}
               </Text>
               {group.entries.map((entry, entryIdx) => (

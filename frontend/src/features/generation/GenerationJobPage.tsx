@@ -53,7 +53,9 @@ export default function GenerationJobPage() {
 
         if (latest.status === 'succeeded') {
           if (!latest.course_id) {
-            setError('The course finished generating but has no id. Try again.')
+            setError(
+              "We couldn't open your course. Look for it in My Courses, or try again.",
+            )
             return
           }
           // The course already exists in the shared catalog as soon as the
@@ -66,7 +68,7 @@ export default function GenerationJobPage() {
         setError(
           err instanceof ApiError
             ? err.message
-            : 'Could not check generation status.',
+            : 'We lost track of your course. Reload the page to check on it.',
         )
       }
     }
@@ -86,7 +88,7 @@ export default function GenerationJobPage() {
           color="red"
           icon={<WarningCircleIcon weight="fill" />}
           radius="md"
-          title="Something went wrong"
+          title="Well, that didn't work"
         >
           {error}
         </Alert>
@@ -103,16 +105,15 @@ export default function GenerationJobPage() {
               <SignpostIcon size={30} weight="fill" />
             </ThemeIcon>
             <Stack gap={6} align="center">
-              <Title order={2}>This topic is not a fit</Title>
+              <Title order={2}>We can't make this one</Title>
               <Badge color="yellow" variant="light">
                 {refusalCategoryLabel(job.refusal_category)}
               </Badge>
             </Stack>
             <Text size="sm">{job.refusal_reason}</Text>
             <Text c="dimmed" size="sm">
-              Courses that study a subject are fine, including hard ones. What
-              this cannot do is give advice for your own case, or explain how to
-              cause harm.
+              Learning about tough subjects is fine. We just can't give advice
+              about your own situation or explain how to hurt someone.
             </Text>
             <Group justify="center" gap="sm">
               <Button
@@ -120,7 +121,7 @@ export default function GenerationJobPage() {
                   navigate('/courses/generate', { state: { job } })
                 }
               >
-                Edit this request
+                Change my topic
               </Button>
               <Button component={Link} to="/" variant="default">
                 Back to courses
@@ -137,7 +138,7 @@ export default function GenerationJobPage() {
       <Container size="xs" py="xl">
         <Paper withBorder radius="md" p="lg">
           <Stack gap="md">
-            <Title order={2}>Generation failed</Title>
+            <Title order={2}>That one didn't work</Title>
             <Alert
               color="red"
               icon={<WarningCircleIcon weight="fill" />}
@@ -148,13 +149,14 @@ export default function GenerationJobPage() {
                   {job.error ?? 'Something went wrong. Try again.'}
                 </Text>
                 {job.uses_free_credit && (
-                  <Text size="sm">Your free credit was not used.</Text>
+                  <Text size="sm">
+                    You still have your free course for today.
+                  </Text>
                 )}
               </Stack>
             </Alert>
             <Text size="xs" c="dimmed">
-              If this keeps happening, report it with reference{' '}
-              {job.id.slice(0, 8)}.
+              Still stuck? Let us know and mention {job.id.slice(0, 8)}.
             </Text>
             <Button component={Link} to="/courses/generate">
               Try again
@@ -176,13 +178,13 @@ export default function GenerationJobPage() {
             {job ? `${progressLabel(job)}...` : 'Starting...'}
           </Title>
           <Text c="dimmed" size="sm">
-            {job?.topic ?? 'Setting things up...'}
+            {job?.topic ?? 'Getting ready...'}
           </Text>
           <Stack gap={6} w="100%">
             <Progress
               value={job ? progressPercent(job) : 0}
               animated
-              aria-label="Generation progress"
+              aria-label="Course progress"
             />
             {lessonText && (
               <Text size="sm" c="dimmed">
@@ -191,9 +193,8 @@ export default function GenerationJobPage() {
             )}
           </Stack>
           <Text c="dimmed" size="xs">
-            This usually takes a minute or two. You can leave this page: the
-            header shows progress, and a notification appears when the course is
-            ready.
+            This takes a minute or two. Feel free to look around. We'll tell you
+            when it's ready.
           </Text>
         </Stack>
       </Paper>
