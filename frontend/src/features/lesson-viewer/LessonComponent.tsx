@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import type { Lesson } from '../../types/lesson'
 import {
   Box,
@@ -29,34 +29,39 @@ interface LessonNextAction {
 
 interface LessonComponentProps {
   lesson: Lesson
+  alreadyComplete?: boolean
   onComplete?: () => void
   nextAction?: LessonNextAction | null
-  isFinalLesson?: boolean
+  finishesCourse?: boolean
 }
 
 export default function LessonComponent({
   lesson,
+  alreadyComplete = false,
   onComplete,
   nextAction,
-  isFinalLesson,
+  finishesCourse,
 }: LessonComponentProps) {
   const pages: LessonView[] = lessonPages(lesson)
   const pageCount = pages.length
   const [active, setActive] = useState(0)
+  const topRef = useRef<HTMLDivElement>(null)
   const [practiceCompletion, setPracticeCompletion] = useState<
     Record<string, boolean>
   >({})
-  const nextStep = () =>
-    setActive((current) => (current < pageCount ? current + 1 : current))
-  const prevStep = () =>
-    setActive((current) => (current > 0 ? current - 1 : current))
+  function goTo(index: number) {
+    setActive(Math.min(Math.max(index, 0), pageCount))
+    // The buttons are at the bottom, and the next page is read from the top.
+    topRef.current?.scrollIntoView({ block: 'start' })
+  }
 
   const handlePracticeComplete = useCallback(
     (practiceId: string, allComplete: boolean) => {
+      // A finished practice stays finished. It reports "not complete" again
+      // when the learner goes back to it, because its answers start empty.
+      if (!allComplete) return
       setPracticeCompletion((prev) =>
-        prev[practiceId] === allComplete
-          ? prev
-          : { ...prev, [practiceId]: allComplete },
+        prev[practiceId] ? prev : { ...prev, [practiceId]: true },
       )
     },
     [],
@@ -70,10 +75,21 @@ export default function LessonComponent({
 
   const compact = useMediaQuery('(max-width: 48em)') ?? false
   const currentPage = pages[active]
-  const currentPageReady =
-    currentPage === undefined ||
-    !isInteractivePractice(currentPage) ||
-    practiceCompletion[currentPage.id] === true
+  const isLastPage = active === pageCount - 1
+
+  function isReady(page: LessonView | undefined) {
+    return (
+      alreadyComplete ||
+      page === undefined ||
+      !isInteractivePractice(page) ||
+      practiceCompletion[page.id] === true
+    )
+  }
+
+  // Without this, clicking a later step skips the practices before it.
+  function canOpen(index: number) {
+    return index <= active || pages.slice(0, index).every(isReady)
+  }
 
   function getViewTypeString(view: LessonView) {
     if (isWrittenLesson(view)) {
@@ -86,8 +102,9 @@ export default function LessonComponent({
   }
 
   return (
-    <Stack gap="md" m={8} p={4}>
-      <Title order={1}>{lesson.title}</Title>
+    // Clears the fixed header when scrolled to.
+    <Stack gap="md" ref={topRef} style={{ scrollMarginTop: 80 }}>
+      <Title order={2}>{lesson.title}</Title>
       {compact && (
         <Text size="sm" c="dimmed">
           {active < pageCount
@@ -97,15 +114,16 @@ export default function LessonComponent({
       )}
       <Stepper
         active={active}
-        onStepClick={setActive}
+        onStepClick={(index) => canOpen(index) && goTo(index)}
         // Step labels stack into a tall wall of text on a phone.
         styles={compact ? { steps: { display: 'none' } } : undefined}
       >
-        {pages.map((page) => (
+        {pages.map((page, index) => (
           <Stepper.Step
             key={page.id}
             label={page.title}
             description={getViewTypeString(page)}
+            allowStepSelect={canOpen(index)}
           >
             <Box key={page.id} mt="md">
               <LessonViewRenderer
@@ -116,12 +134,18 @@ export default function LessonComponent({
           </Stepper.Step>
         ))}
         <Stepper.Completed>
-          <Paper withBorder radius="md" p="lg" mt="md" shadow="sm">
+          <Paper
+            withBorder
+            radius="md"
+            p={{ base: 'sm', sm: 'lg' }}
+            mt="md"
+            shadow="sm"
+          >
             <Stack gap="md">
               <ActivityAlert
                 status="correct"
                 message={
-                  isFinalLesson
+                  finishesCourse
                     ? "You've completed the course! Great work."
                     : 'Lesson complete! Nice work.'
                 }
@@ -130,6 +154,10 @@ export default function LessonComponent({
                 <Group justify="flex-end">
                   <Button
                     onClick={nextAction.onClick}
+                    h="auto"
+                    mih={36}
+                    py={6}
+                    styles={{ label: { whiteSpace: 'normal' } }}
                     rightSection={<ArrowRightIcon size={16} />}
                   >
                     {nextAction.label}
@@ -140,15 +168,24 @@ export default function LessonComponent({
           </Paper>
         </Stepper.Completed>
       </Stepper>
+      {!isReady(currentPage) && (
+        <Text size="sm" c="dimmed" ta="right">
+          Finish every activity on this page to go on.
+        </Text>
+      )}
       <Group justify="flex-end">
-        <Button variant="default" onClick={prevStep} disabled={active === 0}>
+        <Button
+          variant="default"
+          onClick={() => goTo(active - 1)}
+          disabled={active === 0}
+        >
           Back
         </Button>
         <Button
-          onClick={nextStep}
-          disabled={active === pageCount || !currentPageReady}
+          onClick={() => goTo(active + 1)}
+          disabled={active === pageCount || !isReady(currentPage)}
         >
-          Next
+          {isLastPage ? 'Finish lesson' : 'Next'}
         </Button>
       </Group>
     </Stack>

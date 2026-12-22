@@ -86,7 +86,7 @@ export default function GenerationJobPage() {
           color="red"
           icon={<WarningCircleIcon weight="fill" />}
           radius="md"
-          title="Error"
+          title="Something went wrong"
         >
           {error}
         </Alert>
@@ -143,8 +143,19 @@ export default function GenerationJobPage() {
               icon={<WarningCircleIcon weight="fill" />}
               radius="md"
             >
-              {job.error ?? 'Unknown error.'}
+              <Stack gap="xs">
+                <Text size="sm">
+                  {job.error ?? 'Something went wrong. Try again.'}
+                </Text>
+                {job.uses_free_credit && (
+                  <Text size="sm">Your free credit was not used.</Text>
+                )}
+              </Stack>
             </Alert>
+            <Text size="xs" c="dimmed">
+              If this keeps happening, report it with reference{' '}
+              {job.id.slice(0, 8)}.
+            </Text>
             <Button component={Link} to="/courses/generate">
               Try again
             </Button>

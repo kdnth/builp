@@ -6,7 +6,6 @@ import {
   Badge,
   Button,
   Card,
-  Code,
   Container,
   Group,
   List,
@@ -48,6 +47,7 @@ import { useCourses } from '../../hooks/useCourses'
 import { useCourseProgress } from '../../hooks/useCourseProgress'
 import { useAuthSession } from '../../lib/auth'
 import { hasCompletedTour, useTour, type TourStep } from '../tour/TourContext'
+import LoadError from '../layout/LoadError'
 import UnsaveCourseModal from './UnsaveCourseModal'
 import type { CourseType } from '../../types/course'
 
@@ -68,8 +68,8 @@ function CourseCard({
 }) {
   const isOwner = course.owner_user_id === currentUserId
   const { completedLessonIds, resetProgress } = useCourseProgress(course.id)
-  const completed = completedLessonIds.size
   const total = course.lesson_count
+  const completed = Math.min(completedLessonIds.size, total)
   const percent = total === 0 ? 0 : Math.round((completed / total) * 100)
   const [issues, setIssues] = useState<string[] | null>(null)
   const [deleteStep, setDeleteStep] = useState<DeleteStep>('closed')
@@ -135,8 +135,11 @@ function CourseCard({
           underline="never"
           c="inherit"
         >
-          <Group gap="xs">
-            <GraduationCapIcon size={20} />
+          <Group gap="xs" wrap="nowrap" align="flex-start">
+            <GraduationCapIcon
+              size={20}
+              style={{ flexShrink: 0, marginTop: 4 }}
+            />
             <Title order={4}>{course.title}</Title>
           </Group>
         </Anchor>
@@ -210,9 +213,7 @@ function CourseCard({
           >
             <List size="sm" spacing={4}>
               {issues.map((issue, idx) => (
-                <List.Item key={idx}>
-                  <Code>{issue}</Code>
-                </List.Item>
+                <List.Item key={idx}>{issue}</List.Item>
               ))}
             </List>
           </Alert>
@@ -351,7 +352,7 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
   const [page, setPage] = useState(1)
   const session = useAuthSession()
   const userId = session.data?.user.id
-  const { courses, total, loading, refetch } = useCourses({
+  const { courses, total, loading, error, refetch } = useCourses({
     q,
     tag: tag ?? undefined,
     courseType: courseType === 'all' ? undefined : courseType,
@@ -428,7 +429,7 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
             value={searchInput}
             onChange={(e) => setSearchInput(e.currentTarget.value)}
             leftSection={<MagnifyingGlassIcon size={16} />}
-            style={{ flex: 1 }}
+            style={{ flex: '1 1 240px' }}
           />
           <SegmentedControl
             value={courseType}
@@ -466,7 +467,11 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
             </SimpleGrid>
           )}
 
-          {!loading && courses.length === 0 && (
+          {!loading && error && (
+            <LoadError message={error} onRetry={() => void refetch()} />
+          )}
+
+          {!loading && !error && courses.length === 0 && (
             <Text c="dimmed" size="sm">
               {scope === 'mine'
                 ? 'No courses found. Upload or generate one to get started.'
@@ -474,7 +479,7 @@ export function CourseCatalog({ scope }: { scope: 'mine' | 'explore' }) {
             </Text>
           )}
 
-          {!loading && courses.length > 0 && (
+          {!loading && !error && courses.length > 0 && (
             <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }}>
               {courses.map((course) => (
                 <CourseCard

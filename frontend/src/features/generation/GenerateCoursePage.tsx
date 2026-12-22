@@ -261,11 +261,11 @@ export default function GenerateCoursePage() {
               <Stack gap={8} mt={6}>
                 <Radio
                   value="free_credit"
-                  label="Use my one free generation credit (rate-limited to once every 24 hours)."
+                  label="Use my free credit (one course every 24 hours)."
                 />
                 <Radio
                   value="provider_api_key"
-                  label="Use my own Anthropic API key (bypasses the daily free-credit limit)."
+                  label="Use my own Anthropic API key (no daily limit)."
                 />
               </Stack>
             </Radio.Group>

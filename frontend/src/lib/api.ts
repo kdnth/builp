@@ -1,6 +1,9 @@
 import type { Course, CourseType } from '../types/course'
 import type { CodeLanguage } from '../types/codeLanguage'
+import { ApiError, userMessage } from './apiError'
 import { getJWTToken } from './auth'
+
+export { ApiError }
 
 const RAW_API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
 
@@ -26,7 +29,12 @@ async function authorizedFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  const token = await getJWTToken()
+  // Courses are public. A failed token lookup means "not signed in" here, so
+  // it must not stop the catalog from loading.
+  const token = await getJWTToken().catch((err: unknown) => {
+    console.error('Could not get an auth token.', err)
+    return null
+  })
   const headers = new Headers(init.headers)
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
@@ -37,112 +45,9 @@ async function authorizedFetch(
   return fetch(buildApiUrl(path), { ...init, headers })
 }
 
-export class ApiError extends Error {
-  status: number
-
-  constructor(status: number, message: string) {
-    super(message)
-    this.status = status
-  }
-}
-
-function detailEntryMessage(detail: unknown): string | null {
-  if (!detail || typeof detail !== 'object') {
-    return null
-  }
-  const record = detail as Record<string, unknown>
-  const msg = typeof record.msg === 'string' ? record.msg.trim() : ''
-  if (!msg) {
-    return null
-  }
-
-  if (Array.isArray(record.loc)) {
-    const fieldPath = record.loc
-      .filter((segment) => typeof segment === 'string')
-      .join('.')
-      .trim()
-    if (fieldPath) {
-      return `${fieldPath}: ${msg}`
-    }
-  }
-  return msg
-}
-
-function extractApiErrorMessage(body: unknown): string | null {
-  if (!body || typeof body !== 'object') {
-    return null
-  }
-  const record = body as Record<string, unknown>
-
-  const detail = record.detail
-  if (typeof detail === 'string' && detail.trim()) {
-    return detail
-  }
-
-  if (Array.isArray(detail)) {
-    for (const entry of detail) {
-      if (typeof entry === 'string' && entry.trim()) {
-        return entry
-      }
-      const parsed = detailEntryMessage(entry)
-      if (parsed) {
-        return parsed
-      }
-    }
-  }
-
-  if (detail && typeof detail === 'object') {
-    const detailRecord = detail as Record<string, unknown>
-    if (
-      typeof detailRecord.message === 'string' &&
-      detailRecord.message.trim()
-    ) {
-      return detailRecord.message
-    }
-    if (typeof detailRecord.error === 'string' && detailRecord.error.trim()) {
-      return detailRecord.error
-    }
-  }
-
-  if (typeof record.message === 'string' && record.message.trim()) {
-    return record.message
-  }
-  return null
-}
-
-function tryParseJson(value: string): unknown | null {
+function tryParseJson(value: string): unknown {
   try {
     return JSON.parse(value) as unknown
-  } catch {
-    return null
-  }
-}
-
-function extractPlainTextError(bodyText: string): string | null {
-  const trimmed = bodyText.trim()
-  if (!trimmed) {
-    return null
-  }
-
-  const plainText = trimmed
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  if (!plainText) {
-    return null
-  }
-  return plainText.slice(0, 240)
-}
-
-function responsePath(response: Response): string | null {
-  if (!response.url) {
-    return null
-  }
-  try {
-    return new URL(response.url).pathname
   } catch {
     return null
   }
@@ -156,19 +61,13 @@ async function ensureOk(
     return
   }
   const bodyText = await response.text().catch(() => '')
-  const body = bodyText ? tryParseJson(bodyText) : null
-  const plainTextError = body ? null : extractPlainTextError(bodyText)
-  const path = responsePath(response)
-  const pathHint = path ? ` at ${path}` : ''
-  const apiHint =
-    !API_URL && response.status === 404
-      ? ' Set VITE_API_URL if frontend and backend are on different hosts.'
-      : ''
-  const detail =
-    extractApiErrorMessage(body) ??
-    plainTextError ??
-    `${fallbackMessage} (HTTP ${response.status}${pathHint}).`
-  throw new ApiError(response.status, `${detail}${apiHint}`)
+  console.error(
+    `API error ${response.status} from ${response.url}: ${bodyText.slice(0, 2000)}`,
+  )
+  throw new ApiError(
+    response.status,
+    userMessage(response.status, tryParseJson(bodyText), fallbackMessage),
+  )
 }
 
 async function parseOrThrow<T>(
@@ -265,6 +164,17 @@ export async function createCourseOnApi(course: Course): Promise<CourseDetail> {
   return parseOrThrow(response, 'Could not upload this course.')
 }
 
+export async function updateCourse(
+  courseId: string,
+  course: Course,
+): Promise<CourseDetail> {
+  const response = await authorizedFetch(`/api/courses/${courseId}`, {
+    method: 'PUT',
+    body: JSON.stringify(course),
+  })
+  return parseOrThrow(response, 'Could not save your changes.')
+}
+
 export async function updateCourseTags(
   courseId: string,
   tags: string[],
@@ -310,6 +220,7 @@ export async function completeLesson(
 
 export type GenerationJobStatus =
   'pending' | 'running' | 'succeeded' | 'failed' | 'refused'
+// The API can still send 'units' for a job made before December 2026.
 export type GenerationStage =
   'screening' | 'outline' | 'units' | 'lessons' | 'assembling'
 export type CodePracticeChoice = CodeLanguage | 'none' | 'auto'
@@ -332,6 +243,7 @@ export interface GenerationJob {
   stage: GenerationStage | null
   lessons_total: number | null
   lessons_completed: number
+  uses_free_credit: boolean
   course_id: string | null
   error: string | null
   refusal_category: string | null

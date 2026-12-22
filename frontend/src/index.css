@@ -6,3 +6,19 @@
   margin: 0;
   display: inline;
 }
+
+/* On a phone, a wide table, formula, or code block scrolls by itself. The
+   page never does. */
+.lesson-markdown {
+  overflow-wrap: anywhere;
+}
+.lesson-markdown pre,
+.lesson-markdown table,
+.lesson-markdown .katex-display {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.lesson-markdown table {
+  display: block;
+  overflow-wrap: normal;
+}

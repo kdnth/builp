@@ -146,7 +146,7 @@ export default function MatchingComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p="lg">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap={'md'}>
         <ActivityHeader
           title="Match Terms"
@@ -159,8 +159,8 @@ export default function MatchingComponent({
             : 'Match related terms'}
         </Text>
 
-        <Grid>
-          <Grid.Col span={4}>
+        <Grid gap="sm">
+          <Grid.Col span={5}>
             <Stack gap={'sm'}>
               {termTiles.map((t) => (
                 <MatchingTile
@@ -176,7 +176,7 @@ export default function MatchingComponent({
               ))}
             </Stack>
           </Grid.Col>
-          <Grid.Col span={4}>
+          <Grid.Col span={7}>
             <Stack gap={'sm'}>
               {definitionTiles.map((t) => (
                 <MatchingTile

@@ -47,9 +47,9 @@ export default function InteractivePracticeView({
   }, [readyToProceed, view.id, onAllActivitiesComplete])
 
   return (
-    <Paper withBorder radius="md" p="lg" shadow="sm">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }} shadow="sm">
       <Stack gap="sm">
-        <Group justify="between">
+        <Group justify="space-between">
           <Title order={3}>{view.title}</Title>
           <Badge color={allComplete ? 'green' : 'gray'} variant="light">
             {completedCount}/{total}

@@ -1,7 +1,13 @@
 import '@mantine/core/styles.css'
 import '@mantine/notifications/styles.css'
 import { createTheme, MantineProvider, virtualColor } from '@mantine/core'
-import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+} from 'react-router-dom'
 import AppLayout from './features/layout/AppLayout'
 import { CourseProgressProvider } from './hooks/CourseProgressContext'
 import HomeRoute from './features/marketing/HomeRoute'
@@ -20,7 +26,13 @@ import { TourProvider } from './features/tour/TourContext'
 
 const theme = createTheme({
   fontFamily: 'Jost, sans-serif',
-  headings: { fontFamily: 'Jost, sans-serif' },
+  headings: {
+    fontFamily: 'Jost, sans-serif',
+    sizes: {
+      h1: { fontSize: 'clamp(1.6rem, 6vw, 2.125rem)' },
+      h2: { fontSize: 'clamp(1.35rem, 5vw, 1.625rem)' },
+    },
+  },
   primaryColor: 'primary',
   primaryShade: { light: 9, dark: 7 },
   defaultRadius: 'md',

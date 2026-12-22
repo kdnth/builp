@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+// Mirrors backend/app/schemas/course.py. Change both together. The refine()
+// rules match course_problems() there.
+
 const testCaseSchema = z.object({
   input: z.array(z.unknown()),
   expectedOutput: z.unknown(),
@@ -36,8 +39,8 @@ const codePracticeSchema = z.discriminatedUnion('type', [
 
 const matchingPairSchema = z.object({
   id: z.string().min(1),
-  term: z.string().min(1).max(60),
-  definition: z.string().min(1).max(150),
+  term: z.string().min(1),
+  definition: z.string().min(1),
 })
 
 const matchingActivitySchema = z.object({
@@ -53,26 +56,37 @@ const blankSchema = z.object({
   accepted: z.array(z.string().min(1)).min(1),
 })
 
-const fillBlankActivitySchema = z.object({
-  type: z.literal('fillBlank'),
-  id: z.string().min(1),
-  description: z.string().nullish(),
-  explanation: z.string().nullish(),
-  text: z.string().min(1),
-  blanks: z.array(blankSchema).min(1),
-})
+const fillBlankActivitySchema = z
+  .object({
+    type: z.literal('fillBlank'),
+    id: z.string().min(1),
+    description: z.string().nullish(),
+    explanation: z.string().nullish(),
+    text: z.string().min(1),
+    blanks: z.array(blankSchema).min(1),
+  })
+  .refine(
+    (activity) =>
+      activity.text.split('{{blank}}').length - 1 === activity.blanks.length,
+    { path: ['blanks'], message: 'needs one answer for each {{blank}}' },
+  )
 
-const multipleChoiceActivitySchema = z.object({
-  type: z.literal('multipleChoice'),
-  id: z.string().min(1),
-  description: z.string().nullish(),
-  explanation: z.string().nullish(),
-  passage: z.string().nullish(),
-  question: z.string().min(1),
-  options: z.array(z.string().min(1)).min(2),
-  optionExplanations: z.array(z.string()).nullish(),
-  correctIndex: z.number().int().min(0),
-})
+const multipleChoiceActivitySchema = z
+  .object({
+    type: z.literal('multipleChoice'),
+    id: z.string().min(1),
+    description: z.string().nullish(),
+    explanation: z.string().nullish(),
+    passage: z.string().nullish(),
+    question: z.string().min(1),
+    options: z.array(z.string().min(1)).min(2),
+    optionExplanations: z.array(z.string()).nullish(),
+    correctIndex: z.number().int().min(0),
+  })
+  .refine((activity) => activity.correctIndex < activity.options.length, {
+    path: ['correctIndex'],
+    message: 'must point at one of the options',
+  })
 
 const orderingActivitySchema = z.object({
   type: z.literal('ordering'),
@@ -83,23 +97,31 @@ const orderingActivitySchema = z.object({
   items: z.array(z.string().min(1)).min(3).max(8),
 })
 
-const categorizeActivitySchema = z.object({
-  type: z.literal('categorize'),
-  id: z.string().min(1),
-  description: z.string().nullish(),
-  explanation: z.string().nullish(),
-  categories: z.array(z.string().min(1)).min(2).max(4),
-  items: z
-    .array(
-      z.object({
-        id: z.string().min(1),
-        text: z.string().min(1),
-        category: z.string().min(1),
-      }),
-    )
-    .min(3)
-    .max(8),
-})
+const categorizeActivitySchema = z
+  .object({
+    type: z.literal('categorize'),
+    id: z.string().min(1),
+    description: z.string().nullish(),
+    explanation: z.string().nullish(),
+    categories: z.array(z.string().min(1)).min(2).max(4),
+    items: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          text: z.string().min(1),
+          category: z.string().min(1),
+        }),
+      )
+      .min(3)
+      .max(8),
+  })
+  .refine(
+    (activity) =>
+      activity.items.every((item) =>
+        activity.categories.includes(item.category),
+      ),
+    { path: ['items'], message: 'every item needs one of the groups' },
+  )
 
 const numericActivitySchema = z.object({
   type: z.literal('numeric'),
@@ -140,8 +162,9 @@ const lessonSchema = z
   .object({
     id: z.string().min(1),
     title: z.string().min(1),
-    pages: z.array(lessonPageSchema).min(1).optional(),
-    writtenLesson: writtenLessonSchema.optional(),
+    // The API sends null for a field that is not set.
+    pages: z.array(lessonPageSchema).min(1).nullish(),
+    writtenLesson: writtenLessonSchema.nullish(),
     codePractices: z.array(codePracticeSchema).default([]),
     interactivePractices: z.array(interactivePracticeSchema).default([]),
   })

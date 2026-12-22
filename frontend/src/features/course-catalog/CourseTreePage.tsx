@@ -23,6 +23,7 @@ import {
   CheckCircleIcon,
   CircleIcon,
   LockIcon,
+  PencilSimpleIcon,
   QuestionIcon,
   TagIcon,
 } from '@phosphor-icons/react'
@@ -35,6 +36,7 @@ import {
   unsaveCourse,
   updateCourseTags,
 } from '../../lib/api'
+import LoadError from '../layout/LoadError'
 import UnsaveCourseModal from './UnsaveCourseModal'
 import { downloadCourseJson } from '../../lib/downloadCourseJson'
 import { hasCompletedTour, useTour } from '../tour/TourContext'
@@ -112,15 +114,20 @@ const courseTreeTourSteps: TourStep[] = [
     target: '[data-tour="course-download"]',
     title: 'Take it offline',
     content:
-      'Download the full course as JSON any time you want a local copy to edit or reupload.',
+      'Download the full course as JSON any time you want your own copy. To change your course, use Edit course.',
   },
 ]
 
 export default function CourseTreePage() {
   const { courseId } = useParams<{ courseId: string }>()
-  const { course, setCourse, loading, notFound } = useCourse(courseId)
+  const { course, setCourse, loading, notFound, error, refetch } =
+    useCourse(courseId)
   const session = useAuthSession()
-  const { completedLessonIds, resetProgress } = useCourseProgressContext()
+  const {
+    completedLessonIds,
+    resetProgress,
+    loading: progressLoading,
+  } = useCourseProgressContext()
   const { start } = useTour()
   const [savingCourse, setSavingCourse] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -170,7 +177,11 @@ export default function CourseTreePage() {
     return <Navigate to="/" replace />
   }
 
-  if (loading || !course) {
+  if (error) {
+    return <LoadError message={error} onRetry={refetch} />
+  }
+
+  if (loading || !course || progressLoading) {
     return (
       <Center py={80}>
         <Loader />
@@ -203,12 +214,23 @@ export default function CourseTreePage() {
                   <BookmarkSimpleIcon size={16} weight="fill" />
                 </Button>
               )}
+              {isOwner && (
+                <Button
+                  component={Link}
+                  to={`/courses/${course.id}/edit`}
+                  size="sm"
+                  leftSection={<PencilSimpleIcon size={16} />}
+                >
+                  Edit course
+                </Button>
+              )}
               <Button
                 data-tour="course-download"
                 size="sm"
+                variant="default"
                 onClick={() => downloadCourseJson(course)}
               >
-                Download course JSON
+                Download JSON
               </Button>
               <ActionIcon
                 variant="light"
@@ -350,14 +372,14 @@ export default function CourseTreePage() {
                     leftSection={leftSection}
                   />
                 )}
-                <Stack gap={4} pl={54} pr="md" pb="sm">
+                <Stack gap={4} pl={{ base: 'md', sm: 54 }} pr="md" pb="sm">
                   {unit.lessons.map((lesson) => {
                     const lessonComplete = isLessonComplete(
                       completedLessonIds,
                       lesson.id,
                     )
                     return (
-                      <Group key={lesson.id} gap="xs">
+                      <Group key={lesson.id} gap="xs" wrap="nowrap">
                         {lessonComplete ? (
                           <CheckCircleIcon
                             size={14}

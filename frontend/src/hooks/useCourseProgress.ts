@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { completeLesson, getProgress } from '../lib/api'
+import { notifications } from '@mantine/notifications'
+import { ApiError, completeLesson, getProgress } from '../lib/api'
 import { useAuthSession } from '../lib/auth'
+import { retry } from '../helpers/retry'
 
 export function useCourseProgress(courseId: string) {
   const session = useAuthSession()
@@ -9,36 +11,47 @@ export function useCourseProgress(courseId: string) {
   const [completedLessonIds, setCompletedLessonIds] = useState<Set<string>>(
     () => new Set(),
   )
+  // Which course the ids above were loaded for. Until it matches, "no
+  // lessons complete" means "not known yet", and nothing should be locked or
+  // redirected because of it.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const loading = session.isPending || (isSignedIn && loadedFor !== courseId)
 
-  // Lessons whose completion call has already been sent (or is in flight),
-  // so a repeat call for the same lesson is a no-op instead of a second
-  // network request. The backend already treats completing an
-  // already-complete lesson as a no-op too, but a caller firing this
-  // effect more than once for the same transition (a parent re-render
-  // handing LessonComponent a fresh onComplete closure while its
-  // active === pageCount condition is still true, for one real case seen
-  // here) would otherwise send two requests to the same URL at once, and
-  // one losing that race gets reported by the browser as a CORS failure
-  // even though the real cause is just a redundant duplicate call.
+  // Lessons whose completion is stored or on its way, so a second call for
+  // the same lesson does not send a second request.
   const syncedLessonIds = useRef<Set<string>>(new Set())
 
   useEffect(() => {
-    if (!isSignedIn) {
-      setCompletedLessonIds(new Set())
-      syncedLessonIds.current = new Set()
-      return
-    }
+    setCompletedLessonIds(new Set())
+    syncedLessonIds.current = new Set()
+    setLoadedFor(null)
+    if (!isSignedIn) return
 
     let cancelled = false
-    getProgress(courseId)
+    retry(() => getProgress(courseId))
       .then((result) => {
         if (cancelled) return
-        const ids = new Set(result.completed_lesson_ids)
-        setCompletedLessonIds(ids)
-        syncedLessonIds.current = new Set(ids)
+        // Merge: a lesson finished while this was loading is already in the
+        // set, and may not be in the response.
+        setCompletedLessonIds(
+          (prev) => new Set([...prev, ...result.completed_lesson_ids]),
+        )
+        for (const id of result.completed_lesson_ids) {
+          syncedLessonIds.current.add(id)
+        }
       })
-      .catch(() => {
-        if (!cancelled) setCompletedLessonIds(new Set())
+      .catch((err: unknown) => {
+        // A 4xx is about the course (deleted, damaged). Its page says so.
+        if (cancelled || (err instanceof ApiError && err.status < 500)) return
+        notifications.show({
+          id: 'progress-load-failed',
+          color: 'red',
+          title: 'Could not load your progress',
+          message: 'It is still saved. Reload the page to see it.',
+        })
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedFor(courseId)
       })
 
     return () => {
@@ -50,30 +63,49 @@ export function useCourseProgress(courseId: string) {
     (lessonId: string) => {
       if (!isSignedIn) return
 
-      // Optimistic: reflect it immediately, sync in the background. A
-      // transient failure here just means this one lesson looks
-      // uncompleted again next load, not a broken UI right now.
-      setCompletedLessonIds((prev) => {
-        if (prev.has(lessonId)) return prev
-        const next = new Set(prev)
-        next.add(lessonId)
-        return next
-      })
+      // Show it right away and save it in the background.
+      setCompletedLessonIds((prev) =>
+        prev.has(lessonId) ? prev : new Set([...prev, lessonId]),
+      )
 
       if (syncedLessonIds.current.has(lessonId)) return
       syncedLessonIds.current.add(lessonId)
-      void completeLesson(courseId, lessonId).catch(() => {
-        // let a later call retry, since this one never actually landed
-        syncedLessonIds.current.delete(lessonId)
+      const synced = syncedLessonIds.current
+      void retry(() => completeLesson(courseId, lessonId)).catch(() => {
+        synced.delete(lessonId)
+        const id = `progress-save-failed-${lessonId}`
+        notifications.show({
+          id,
+          color: 'red',
+          title: 'Could not save your progress',
+          message: 'Check your connection, then tap here to try again.',
+          autoClose: false,
+          style: { cursor: 'pointer' },
+          onClick: () => {
+            notifications.hide(id)
+            markLessonCompleteRef.current(lessonId)
+          },
+        })
       })
     },
     [courseId, isSignedIn],
   )
+
+  const markLessonCompleteRef = useRef(markLessonComplete)
+  useEffect(() => {
+    markLessonCompleteRef.current = markLessonComplete
+  }, [markLessonComplete])
 
   const resetProgress = useCallback(() => {
     setCompletedLessonIds(new Set())
     syncedLessonIds.current = new Set()
   }, [])
 
-  return { completedLessonIds, markLessonComplete, resetProgress, isSignedIn }
+  return {
+    completedLessonIds,
+    markLessonComplete,
+    resetProgress,
+    isSignedIn,
+    loading,
+  }
 }

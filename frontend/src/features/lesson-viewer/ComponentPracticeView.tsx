@@ -19,9 +19,9 @@ export default function ComponentPracticeView({
   view,
 }: ComponentPracticeViewProps) {
   return (
-    <Paper withBorder radius="md" p="lg" shadow="sm">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }} shadow="sm">
       <Stack gap="sm">
-        <Group justify="space-between" wrap="nowrap">
+        <Group justify="space-between">
           <Title order={3}>{view.title}</Title>
           <Badge color="grape" variant="light">
             Component Practice

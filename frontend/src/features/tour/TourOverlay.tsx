@@ -50,6 +50,7 @@ export default function TourOverlay() {
 
   if (!tour || !step) return null
 
+  const cardWidth = Math.min(CARD_WIDTH, window.innerWidth - 32)
   const isFirst = tour.stepIndex === 0
   const isLast = tour.stepIndex === tour.steps.length - 1
 
@@ -57,7 +58,7 @@ export default function TourOverlay() {
     ? (() => {
         const left = Math.min(
           Math.max(rect.left, 16),
-          window.innerWidth - CARD_WIDTH - 16,
+          window.innerWidth - cardWidth - 16,
         )
         const belowTop = rect.bottom + SPOTLIGHT_PADDING + CARD_GAP
         const fitsBelow = belowTop + CARD_ESTIMATED_HEIGHT < window.innerHeight
@@ -67,14 +68,14 @@ export default function TourOverlay() {
               rect.top - SPOTLIGHT_PADDING - CARD_GAP - CARD_ESTIMATED_HEIGHT,
               16,
             )
-        return { position: 'fixed', left, top, width: CARD_WIDTH, zIndex: 1001 }
+        return { position: 'fixed', left, top, width: cardWidth, zIndex: 1001 }
       })()
     : {
         position: 'fixed',
         left: '50%',
         top: '50%',
         transform: 'translate(-50%, -50%)',
-        width: CARD_WIDTH,
+        width: cardWidth,
         zIndex: 1001,
       }
 

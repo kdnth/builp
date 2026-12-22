@@ -31,7 +31,7 @@ export default function ActivityHeader({
           : undefined
 
   return (
-    <Group justify="between">
+    <Group justify="space-between">
       <Title order={titleOrder}>{title}</Title>
       <Group gap="xs">
         {extra}

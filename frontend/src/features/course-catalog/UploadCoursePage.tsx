@@ -157,13 +157,7 @@ export default function UploadCoursePage() {
             radius="md"
             title="Upload failed"
           >
-            <Text size="sm">
-              Your file passed validation, but uploading it to the server
-              failed:
-            </Text>
-            <Code block mt={4}>
-              {uploadError}
-            </Code>
+            <Text size="sm">{uploadError}</Text>
           </Alert>
         )}
       </Stack>

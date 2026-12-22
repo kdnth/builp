@@ -79,7 +79,7 @@ export default function OrderingComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p="lg">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap="md">
         <ActivityHeader
           title="Put in Order"
@@ -87,7 +87,7 @@ export default function OrderingComponent({
           onRedo={handleRedo}
         />
         {activity.description && (
-          <Text size="sm" c="dimmed">
+          <Text component="div" size="sm" c="dimmed">
             <LessonMarkdown inline>{activity.description}</LessonMarkdown>
           </Text>
         )}
@@ -109,7 +109,7 @@ export default function OrderingComponent({
               <Text size="sm" c="dimmed" w={18} ta="center">
                 {position + 1}
               </Text>
-              <Text size="sm" style={{ flex: 1 }}>
+              <Text component="div" size="sm" style={{ flex: 1 }}>
                 <LessonMarkdown inline>
                   {activity.items[itemIndex]}
                 </LessonMarkdown>

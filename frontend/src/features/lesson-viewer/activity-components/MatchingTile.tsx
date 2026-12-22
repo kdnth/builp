@@ -12,9 +12,12 @@ interface MatchingTileProps {
 
 const tileLabelStyle: React.CSSProperties = {
   minWidth: 0,
-  overflow: 'auto',
-  whiteSpace: 'wrap',
-  textAlign: 'center',
+  height: 'auto',
+  overflow: 'visible',
+  overflowWrap: 'anywhere',
+  whiteSpace: 'normal',
+  lineHeight: 1.35,
+  textAlign: 'left',
 }
 
 export default function MatchingTile({
@@ -31,7 +34,10 @@ export default function MatchingTile({
       value={id}
       title={label}
       fullWidth
-      h={44}
+      h="auto"
+      mih={44}
+      px="sm"
+      py={8}
       justify="flex-start"
       styles={{ inner: { minWidth: 0 }, label: tileLabelStyle }}
       onClick={onClick}

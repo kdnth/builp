@@ -8,7 +8,7 @@ interface WrittenLessonViewProps {
 
 export default function WrittenLessonView({ view }: WrittenLessonViewProps) {
   return (
-    <Paper withBorder radius="md" p="lg" shadow="sm">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }} shadow="sm">
       <LessonMarkdown>{view.markdown}</LessonMarkdown>
     </Paper>
   )

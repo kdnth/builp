@@ -61,7 +61,7 @@ export default function NumericComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p="lg">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap="md">
         <ActivityHeader
           title="Work It Out"
@@ -69,11 +69,11 @@ export default function NumericComponent({
           onRedo={handleRedo}
         />
         {activity.description && (
-          <Text size="sm" c="dimmed">
+          <Text component="div" size="sm" c="dimmed">
             <LessonMarkdown inline>{activity.description}</LessonMarkdown>
           </Text>
         )}
-        <Text>
+        <Text component="div">
           <LessonMarkdown inline>{activity.question}</LessonMarkdown>
         </Text>
         <NumberInput
@@ -86,7 +86,7 @@ export default function NumericComponent({
           disabled={resolved}
           placeholder="Your answer"
           suffix={activity.unit ? ` ${activity.unit}` : undefined}
-          w={220}
+          w={{ base: '100%', sm: 220 }}
           aria-label="Your answer"
         />
         <ActivityAlert status={status} message={message} />

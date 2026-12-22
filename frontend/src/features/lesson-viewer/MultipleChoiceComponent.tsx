@@ -50,8 +50,9 @@ export default function MultipleChoiceComponent({
     )
   }
 
-  // as of right now nothing stops people from writing MCQ with >=8 questions
-  const questionLabels = ['A', 'B', 'C', 'D', 'E', 'F', 'G']
+  const questionLabels = activity.options.map((_, idx) =>
+    String.fromCharCode(65 + idx),
+  )
 
   function handleSubmit() {
     const isCorrect =
@@ -88,7 +89,7 @@ export default function MultipleChoiceComponent({
           : undefined
 
   return (
-    <Paper withBorder radius="md" p="lg">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap={'md'} justify="center">
         <ActivityHeader
           title="Multiple Choice"
@@ -105,7 +106,7 @@ export default function MultipleChoiceComponent({
             <LessonMarkdown>{activity.passage}</LessonMarkdown>
           </Paper>
         )}
-        <Text>
+        <Text component="div">
           <LessonMarkdown inline>{activity.question}</LessonMarkdown>
         </Text>
         <ChipGroup value={value} onChange={setValue}>
@@ -120,17 +121,23 @@ export default function MultipleChoiceComponent({
                 color={chipColor}
                 disabled={resolved}
                 styles={{
-                  label: resolved
-                    ? {
-                        cursor: 'default',
-                        backgroundColor: isSelected
-                          ? `var(--mantine-color-${passed ? 'green' : 'yellow'}-filled)`
-                          : 'transparent',
-                        color: isSelected
-                          ? 'var(--mantine-color-white)'
-                          : 'var(--mantine-color-text)',
-                      }
-                    : undefined,
+                  // Options can be whole sentences, so they wrap.
+                  label: {
+                    height: 'auto',
+                    minHeight: 32,
+                    paddingBlock: 6,
+                    lineHeight: 1.4,
+                    whiteSpace: 'normal',
+                    ...(resolved && {
+                      cursor: 'default',
+                      backgroundColor: isSelected
+                        ? `var(--mantine-color-${passed ? 'green' : 'yellow'}-filled)`
+                        : 'transparent',
+                      color: isSelected
+                        ? 'var(--mantine-color-white)'
+                        : 'var(--mantine-color-text)',
+                    }),
+                  },
                 }}
               >
                 {questionLabels[idx]}.{' '}

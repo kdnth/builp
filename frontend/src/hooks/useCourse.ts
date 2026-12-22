@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getCourseFromApi, type CourseDetail } from '../lib/api'
+import { ApiError, getCourseFromApi, type CourseDetail } from '../lib/api'
 
 export function useCourse(courseId: string | undefined) {
   const [course, setCourse] = useState<CourseDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => {
     if (!courseId) {
@@ -16,6 +17,7 @@ export function useCourse(courseId: string | undefined) {
     let cancelled = false
     setLoading(true)
     setNotFound(false)
+    setError(null)
 
     getCourseFromApi(courseId)
       .then((result) => {
@@ -23,9 +25,17 @@ export function useCourse(courseId: string | undefined) {
         setCourse(result)
         setLoading(false)
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (cancelled) return
-        setNotFound(true)
+        if (err instanceof ApiError && err.status === 404) {
+          setNotFound(true)
+        } else {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : 'Could not load this course. Check your connection.',
+          )
+        }
         setLoading(false)
       })
 
@@ -36,5 +46,5 @@ export function useCourse(courseId: string | undefined) {
 
   useEffect(() => load(), [load])
 
-  return { course, setCourse, loading, notFound, refetch: load }
+  return { course, setCourse, loading, notFound, error, refetch: load }
 }

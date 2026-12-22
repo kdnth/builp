@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
+    "test": "vitest run",
     "format": "prettier --write .",
     "preview": "vite preview"
   },
@@ -52,6 +53,7 @@
     "react-router-dom": "^7.18.3",
     "remark-gfm": "^4.0.1",
     "typescript": "~6.0.2",
-    "vite": "^8.2.2"
+    "vite": "^8.2.2",
+    "vitest": "^4.1.12"
   }
 }

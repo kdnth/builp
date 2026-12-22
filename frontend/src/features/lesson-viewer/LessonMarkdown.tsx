@@ -92,6 +92,11 @@ function Blockquote({ children }: { children?: ReactNode }) {
   )
 }
 
+// Inline markdown sits inside labels and headings, where a <p> is not allowed.
+const inlineComponents: ComponentProps<typeof Markdown>['components'] = {
+  p: ({ children }) => <span>{children}</span>,
+}
+
 interface LessonMarkdownProps {
   children: string
   inline?: boolean
@@ -106,7 +111,7 @@ export default function LessonMarkdown({
     <Markdown
       remarkPlugins={[remarkGfm, [remarkMath, mathOptions]]}
       rehypePlugins={rehypePlugins}
-      components={inline ? undefined : { blockquote: Blockquote }}
+      components={inline ? inlineComponents : { blockquote: Blockquote }}
     >
       {children}
     </Markdown>
@@ -115,5 +120,5 @@ export default function LessonMarkdown({
   if (inline) {
     return <span className="lesson-markdown-inline">{markdown}</span>
   }
-  return <Typography>{markdown}</Typography>
+  return <Typography className="lesson-markdown">{markdown}</Typography>
 }

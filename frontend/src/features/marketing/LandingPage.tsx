@@ -26,7 +26,7 @@ const features = [
     icon: ListChecksIcon,
     title: 'Interactive practice',
     description:
-      'Fill-in-the-blank, matching, and multiple choice, checked as you go.',
+      'Matching, multiple choice, ordering, and more, checked as you go.',
   },
   {
     icon: ChartLineUpIcon,

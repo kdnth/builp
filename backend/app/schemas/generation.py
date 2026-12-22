@@ -73,6 +73,7 @@ class GenerationJobResponse(BaseModel):
     stage: GenerationStage | None
     lessons_total: int | None
     lessons_completed: int
+    uses_free_credit: bool
     course_id: str | None
     error: str | None
     refusal_category: str | None

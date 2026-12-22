@@ -1,4 +1,4 @@
-import { Button, Group, Paper, Select, Stack, Text } from '@mantine/core'
+import { Button, Flex, Group, Paper, Select, Stack, Text } from '@mantine/core'
 import { useEffect, useMemo, useState } from 'react'
 import {
   failedMessages,
@@ -79,7 +79,7 @@ export default function CategorizeComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p="lg">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap="md">
         <ActivityHeader
           title="Sort Into Groups"
@@ -87,18 +87,23 @@ export default function CategorizeComponent({
           onRedo={handleRedo}
         />
         {activity.description && (
-          <Text size="sm" c="dimmed">
+          <Text component="div" size="sm" c="dimmed">
             <LessonMarkdown inline>{activity.description}</LessonMarkdown>
           </Text>
         )}
         <Stack gap="xs">
           {items.map((item) => (
-            <Group key={item.id} gap="sm" wrap="nowrap" align="center">
-              <Text size="sm" style={{ flex: 1 }}>
+            <Flex
+              key={item.id}
+              gap={{ base: 4, sm: 'sm' }}
+              direction={{ base: 'column', sm: 'row' }}
+              align={{ base: 'stretch', sm: 'center' }}
+            >
+              <Text component="div" size="sm" style={{ flex: 1 }}>
                 <LessonMarkdown inline>{item.text}</LessonMarkdown>
               </Text>
               <Select
-                w={180}
+                w={{ base: '100%', sm: 180 }}
                 placeholder="Pick a group"
                 value={answers[item.id] ?? null}
                 onChange={(value) => handleChange(item.id, value)}
@@ -107,7 +112,7 @@ export default function CategorizeComponent({
                 error={results && !results[item.id] ? true : undefined}
                 aria-label={`Group for ${item.text}`}
               />
-            </Group>
+            </Flex>
           ))}
         </Stack>
         <ActivityAlert status={status} message={message} />

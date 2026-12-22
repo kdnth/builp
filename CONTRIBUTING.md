@@ -21,6 +21,7 @@ Frontend:
 cd frontend
 npx tsc -b --noEmit
 npm run lint
+npm test
 ```
 
 Both must pass clean.

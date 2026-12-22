@@ -88,7 +88,7 @@ export default function FunctionPracticeView({
   }
 
   return (
-    <Paper withBorder radius="md" p="lg" shadow="sm">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }} shadow="sm">
       <Stack gap="sm">
         <ActivityHeader
           title={view.title}

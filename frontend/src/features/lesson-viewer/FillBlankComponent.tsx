@@ -81,7 +81,7 @@ export default function FillBlankComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p="lg">
+    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
       <Stack gap={'md'}>
         <ActivityHeader
           title="Fill in the Blank"
@@ -95,7 +95,7 @@ export default function FillBlankComponent({
         </Text>
         <Group gap={'xs'}>
           {textParts.map((p, idx) => (
-            <Group key={idx} gap={'xs'}>
+            <Group key={idx} gap={'xs'} maw="100%">
               <Text>{p}</Text>
               {idx < blanks.length && (
                 <TextInput
