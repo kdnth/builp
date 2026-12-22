@@ -1,112 +1,109 @@
-from app.agent.schemas import GeneratedTestCase, LessonContent
+"""Reading model output. Each shape here is one a model really sends."""
 
-_TYPE_KEYS = {"type", "anyOf", "oneOf", "allOf"}
+import json
 
+import pytest
+from anthropic import transform_schema
+from pydantic import ValidationError
 
-def _resolve_ref(node: dict, defs: dict[str, object]) -> dict:
-    ref = node.get("$ref")
-    if not isinstance(ref, str):
-        return node
-    name = ref.rsplit("/", 1)[-1]
-    resolved = defs.get(name)
-    if not isinstance(resolved, dict):
-        return node
-    extra = {key: value for key, value in node.items() if key != "$ref"}
-    merged = {**resolved, **extra}
-    return _resolve_ref(merged, defs)
+from app.agent.schemas import CoursePlan, LessonContent
+from tests.fake_anthropic import code_practice_answer, lesson_answer, plan_answer
 
-
-def _collect_untyped_schema_paths(
-    schema: object,
-    path: tuple[str, ...] = (),
-    defs: dict[str, object] | None = None,
-) -> list[str]:
-    """Find property/items schemas that OpenAI would reject for missing type."""
-    paths: list[str] = []
-    if not isinstance(schema, dict):
-        if isinstance(schema, list):
-            for index, value in enumerate(schema):
-                paths.extend(
-                    _collect_untyped_schema_paths(value, (*path, str(index)), defs)
-                )
-        return paths
-
-    active_defs = defs if defs is not None else schema.get("$defs", {})
-    if not isinstance(active_defs, dict):
-        active_defs = {}
-
-    properties = schema.get("properties")
-    if isinstance(properties, dict):
-        for name, value in properties.items():
-            if isinstance(value, dict):
-                resolved = _resolve_ref(value, active_defs)
-                if not _TYPE_KEYS.intersection(resolved):
-                    paths.append(".".join((*path, "properties", name)))
-                paths.extend(
-                    _collect_untyped_schema_paths(
-                        resolved, (*path, "properties", name), active_defs
-                    )
-                )
-
-    items = schema.get("items")
-    if isinstance(items, dict):
-        resolved_items = _resolve_ref(items, active_defs)
-        if not _TYPE_KEYS.intersection(resolved_items):
-            paths.append(".".join((*path, "items")))
-        paths.extend(
-            _collect_untyped_schema_paths(resolved_items, (*path, "items"), active_defs)
-        )
-
-    for key in ("anyOf", "oneOf", "allOf"):
-        variants = schema.get(key)
-        if isinstance(variants, list):
-            for index, value in enumerate(variants):
-                paths.extend(
-                    _collect_untyped_schema_paths(
-                        value, (*path, key, str(index)), active_defs
-                    )
-                )
-
-    defs_node = schema.get("$defs")
-    if path == () and isinstance(defs_node, dict):
-        for name, value in defs_node.items():
-            paths.extend(
-                _collect_untyped_schema_paths(value, ("$defs", name), active_defs)
-            )
-
-    return paths
+QUESTION = {
+    "type": "multipleChoice",
+    "question": "2 + 2?",
+    "options": ["3", "4"],
+    "correct_index": 1,
+}
 
 
-def test_generated_test_case_schema_uses_json_encoded_strings():
-    schema = LessonContent.model_json_schema()
-    generated_test_case = schema["$defs"]["GeneratedTestCase"]["properties"]
-
-    assert generated_test_case["input"]["type"] == "array"
-    assert generated_test_case["input"]["items"]["type"] == "string"
-    assert generated_test_case["expected_output"]["type"] == "string"
-    assert "JsonValue" not in schema.get("$defs", {})
+def _section(activities: object) -> dict:
+    return {"title": "S", "markdown": "Text.", "activities": activities}
 
 
-def test_lesson_content_schema_properties_and_items_have_types():
-    schema = LessonContent.model_json_schema()
-
-    # OpenAI structured output rejects property/items nodes with no `type`
-    # (including `$ref` to an empty JsonValue definition).
-    assert _collect_untyped_schema_paths(schema) == []
-
-
-def test_generated_test_case_accepts_native_json_values():
-    case = GeneratedTestCase(input=[1, "hello", True], expected_output=None)
-    assert case.input == [1, "hello", True]
-    assert case.expected_output is None
-
-
-def test_generated_test_case_parses_json_encoded_strings():
-    case = GeneratedTestCase.model_validate(
-        {
-            "input": ["1", '"hello"', "true", "[1, 2]"],
-            "expected_output": '{"ok": true}',
-        }
+def _read_activities(activities: object) -> list:
+    content = LessonContent.model_validate(
+        lesson_answer(sections=[_section(activities)])
     )
-    assert case.input == [1, "hello", True, [1, 2]]
-    assert case.expected_output == {"ok": True}
+    return content.sections[0].activities
+
+
+def test_nested_lists_sent_as_json_strings_are_decoded():
+    answer = lesson_answer(sections=json.dumps([_section(json.dumps([QUESTION]))]))
+
+    content = LessonContent.model_validate(answer)
+
+    assert content.sections[0].activities[0].question == "2 + 2?"
+
+
+def test_plan_units_sent_as_a_json_string_are_decoded():
+    answer = plan_answer(2, 2)
+    answer["units"] = json.dumps(answer["units"])
+
+    assert len(CoursePlan.model_validate(answer).units) == 2
+
+
+def test_an_unreadable_activity_does_not_reject_the_lesson():
+    broken = {"type": "ordering", "basis": "size", "items": ["only one"]}
+
+    assert len(_read_activities([broken, QUESTION, "nonsense", None])) == 1
+
+
+def test_a_missing_activity_type_is_worked_out_from_its_fields():
+    untyped = {key: value for key, value in QUESTION.items() if key != "type"}
+
+    assert _read_activities([untyped])[0].type == "multipleChoice"
+
+
+def test_fill_in_the_blank_is_not_generated():
+    fill_blank = {
+        "type": "fillBlank",
+        "text": "{{blank}}",
+        "blanks": [{"accepted": ["x"]}],
+    }
+
+    assert _read_activities([fill_blank]) == []
+    assert "fillBlank" not in json.dumps(LessonContent.model_json_schema())
+
+
+def test_an_unreadable_code_practice_does_not_reject_the_lesson():
+    content = LessonContent.model_validate(
+        lesson_answer(code_practice={"title": "No tests"})
+    )
+
+    assert content.code_practice is None
+
+
+def test_test_case_values_are_decoded_from_json():
+    practice = code_practice_answer()
+    practice["test_suite"] = [
+        {"input": ["[1, 2]", '"hi"', "null"], "expected_output": '{"a": true}'}
+    ]
+
+    content = LessonContent.model_validate(lesson_answer(code_practice=practice))
+
+    case = content.code_practice.test_suite[0]
+    assert case.input == [[1, 2], "hi", None]
+    assert case.expected_output == {"a": True}
+
+
+def test_an_unknown_lesson_profile_falls_back():
+    answer = plan_answer(1, 1)
+    answer["units"][0]["lessons"][0]["profile"] = "poetic"
+
+    assert CoursePlan.model_validate(answer).units[0].lessons[0].profile == "conceptual"
+
+
+def test_a_lesson_without_sections_is_still_rejected():
+    with pytest.raises(ValidationError):
+        LessonContent.model_validate(lesson_answer(sections=[]))
+
+
+@pytest.mark.parametrize("schema", [CoursePlan, LessonContent])
+def test_schemas_only_use_what_structured_outputs_accepts(schema):
+    """The API refuses oneOf, and an `allOf` or open object with it."""
+    sent = json.dumps(transform_schema(schema))
+
+    assert '"oneOf"' not in sent
+    assert '"allOf"' not in sent
+    assert '"additionalProperties": true' not in sent

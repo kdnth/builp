@@ -1,6 +1,8 @@
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
+from sqlalchemy import update
 from sqlalchemy.orm import sessionmaker
 
 from app.agent.run import run_generation_job
@@ -91,19 +93,66 @@ def test_a_refused_job_does_not_use_the_daily_credit(client, db_session):
     assert second.status_code == 201
 
 
-def test_a_failed_job_still_uses_the_daily_credit(client, db_session):
+def _create(client, status=None, db_session=None, **payload):
     with patch("app.routers.generation.run_generation_job"):
-        first = client.post(
-            "/api/generation-jobs", json={"topic": "x", "audience": "y"}
+        response = client.post(
+            "/api/generation-jobs", json={"topic": "x", "audience": "y", **payload}
         )
-        db_session.get(GenerationJob, first.json()["id"]).status = "failed"
+    if status is not None:
+        db_session.get(GenerationJob, response.json()["id"]).status = status
         db_session.commit()
+    return response
 
-        second = client.post(
-            "/api/generation-jobs", json={"topic": "x2", "audience": "y2"}
-        )
 
-    assert second.status_code == 429
+def test_a_failed_job_gives_the_daily_credit_back(client, db_session):
+    _create(client, "failed", db_session)
+
+    assert _create(client).status_code == 201
+
+
+def test_a_finished_course_uses_the_daily_credit(client, db_session):
+    _create(client, "succeeded", db_session)
+
+    response = _create(client)
+
+    assert response.status_code == 429
+    assert "in about 24 hours" in response.json()["detail"]
+
+
+@pytest.mark.parametrize(("status", "cap"), [("failed", 3), ("refused", 10)])
+def test_attempts_without_a_course_are_capped(client, db_session, status, cap):
+    for _ in range(cap):
+        assert _create(client, status, db_session).status_code == 201
+
+    response = _create(client)
+
+    assert response.status_code == 429
+    assert "paused" in response.json()["detail"]
+
+
+def test_a_course_made_with_an_own_key_leaves_the_credit(client, db_session):
+    _create(
+        client,
+        "succeeded",
+        db_session,
+        generation_mode="provider_api_key",
+        provider="anthropic",
+        provider_api_key="sk-user",
+    )
+
+    assert _create(client).status_code == 201
+
+
+def test_a_job_lost_to_a_restart_does_not_hold_the_credit(client, db_session):
+    job_id = _create(client, "running", db_session).json()["id"]
+    db_session.execute(
+        update(GenerationJob)
+        .where(GenerationJob.id == job_id)
+        .values(updated_at=datetime.now(UTC) - timedelta(minutes=20))
+    )
+    db_session.commit()
+
+    assert _create(client).status_code == 201
 
 
 def test_refusal_fields_are_returned_by_the_api(client, db_session):

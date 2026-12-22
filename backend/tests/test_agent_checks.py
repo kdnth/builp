@@ -1,21 +1,12 @@
+import pytest
+
 from app.agent.checks import (
-    check_fill_blank_consistency,
+    activity_problem,
     check_function_practice_consistency,
-    check_lesson_content,
-    check_lesson_content_split,
-    check_multiple_choice_consistency,
-    check_outline_lesson_count,
-    check_overview_unit_count,
+    clean_lesson_content,
 )
-from app.agent.schemas import (
-    GeneratedFillBlankActivity,
-    GeneratedFunctionPractice,
-    GeneratedMultipleChoiceActivity,
-    GeneratedTestCase,
-    UnitOutline,
-    UnitSummary,
-)
-from tests.factories import make_lesson_content, make_lesson_summary, make_overview
+from app.agent.schemas import GeneratedFunctionPractice, GeneratedTestCase
+from tests.factories import make_lesson_content
 
 
 def _practice(reference_solution: str, cases: list[tuple[list[object], object]]):
@@ -157,155 +148,6 @@ def test_consistency_check_does_not_expose_server_environment(monkeypatch):
     assert check_function_practice_consistency(practice, language="python") is None
 
 
-def test_check_lesson_content_uses_the_requested_language():
-    content = make_lesson_content(
-        markdown="# hi",
-        code_practice=_python_practice(
-            "def add(a, b):\n    return a + b", [([1, 2], 3), ([5, 5], 10)]
-        ),
-        activities=[],
-    )
-    assert check_lesson_content(content, language="python") == []
-    assert len(check_lesson_content(content, language="javascript")) == 1
-
-
-def test_fill_blank_consistency_ok():
-    activity = GeneratedFillBlankActivity(
-        text="{{blank}} is a {{blank}} language.",
-        blanks=[{"accepted": ["Python"]}, {"accepted": ["scripting"]}],
-    )
-    assert check_fill_blank_consistency(activity) is None
-
-
-def test_fill_blank_consistency_catches_mismatch():
-    activity = GeneratedFillBlankActivity(
-        text="{{blank}} is a {{blank}} language.",
-        blanks=[{"accepted": ["Python"]}],
-    )
-    problem = check_fill_blank_consistency(activity)
-    assert problem is not None
-    assert "2" in problem and "1" in problem
-
-
-def test_multiple_choice_consistency_ok():
-    activity = GeneratedMultipleChoiceActivity(
-        question="2 + 2?", options=["3", "4"], correct_index=1
-    )
-    assert check_multiple_choice_consistency(activity) is None
-
-
-def test_multiple_choice_consistency_catches_out_of_range():
-    activity = GeneratedMultipleChoiceActivity(
-        question="2 + 2?", options=["3", "4"], correct_index=5
-    )
-    assert check_multiple_choice_consistency(activity) is not None
-
-
-def test_check_lesson_content_aggregates_all_problems():
-    content = make_lesson_content(
-        markdown="# hi",
-        code_practice=_practice(
-            "function add(a, b) { return a + b }", [([1, 2], 999), ([5, 5], 10)]
-        ),
-        activities=[
-            GeneratedMultipleChoiceActivity(
-                question="2 + 2?", options=["3", "4"], correct_index=5
-            ),
-        ],
-    )
-    problems = check_lesson_content(content, language="javascript")
-    assert len(problems) == 2
-
-
-def test_check_lesson_content_split_buckets_code_practice_as_structural():
-    content = make_lesson_content(
-        markdown="# hi",
-        code_practice=_practice(
-            "function add(a, b) { return a + b }", [([1, 2], 999), ([5, 5], 10)]
-        ),
-        activities=[],
-    )
-    result = check_lesson_content_split(content, language="javascript")
-    assert len(result.structural) == 1
-    assert result.activity == []
-    assert result.combined == result.structural
-
-
-def test_check_lesson_content_split_buckets_activity_problems_as_activity():
-    content = make_lesson_content(
-        markdown="# hi",
-        code_practice=None,
-        activities=[
-            GeneratedMultipleChoiceActivity(
-                question="2 + 2?", options=["3", "4"], correct_index=5
-            ),
-        ],
-    )
-    result = check_lesson_content_split(content, language="javascript")
-    assert result.structural == []
-    assert len(result.activity) == 1
-    assert result.combined == result.activity
-
-
-def test_check_lesson_content_empty_when_clean():
-    content = make_lesson_content(
-        markdown="# hi",
-        code_practice=None,
-        activities=[
-            GeneratedMultipleChoiceActivity(
-                question="2 + 2?", options=["3", "4"], correct_index=1
-            ),
-        ],
-    )
-    assert check_lesson_content(content, language="javascript") == []
-
-
-def _overview(num_units: int):
-    return make_overview(
-        units=[
-            UnitSummary(title=f"Unit {i + 1}", goal="Goal.") for i in range(num_units)
-        ],
-    )
-
-
-def test_outline_lessons_must_use_a_profile_from_the_brief():
-    from app.agent.checks import check_outline_lessons
-    from tests.factories import make_brief, make_outline
-
-    brief = make_brief(lesson_profiles=["narrative"])
-    outline = make_outline(profile="quantitative")
-
-    problems = check_outline_lessons(outline, brief)
-    assert len(problems) == 1
-    assert "quantitative" in problems[0] and "narrative" in problems[0]
-
-
-def test_outline_cannot_ask_for_code_when_the_course_has_none():
-    from app.agent.checks import check_outline_lessons
-    from tests.factories import make_brief, make_outline
-
-    brief = make_brief(lesson_profiles=["narrative"], code_practice_policy="none")
-    outline = make_outline(profile="narrative", include_code_practice=True)
-
-    problems = check_outline_lessons(outline, brief)
-    assert len(problems) == 1
-    assert "no code practice" in problems[0]
-
-
-def test_lesson_with_an_unwanted_code_practice_is_rejected():
-    content = make_lesson_content(
-        markdown="# hi",
-        code_practice=_practice(
-            "function add(a, b) { return a + b }", [([1, 2], 3), ([5, 5], 10)]
-        ),
-        activities=[],
-    )
-
-    problems = check_lesson_content(content, language="none")
-    assert len(problems) == 1
-    assert "asked" in problems[0]
-
-
 def test_a_missing_runtime_fails_instead_of_passing_silently():
     from app.agent.checks import _run_check_script
 
@@ -314,29 +156,93 @@ def test_a_missing_runtime_fails_instead_of_passing_silently():
     assert "not installed on the server" in problem
 
 
-def test_overview_unit_count_matches():
-    assert check_overview_unit_count(_overview(3), expected=3) == []
+MULTIPLE_CHOICE = {
+    "type": "multipleChoice",
+    "question": "2 + 2?",
+    "options": ["3", "4"],
+    "correct_index": 1,
+}
+MATCHING = {
+    "type": "matching",
+    "pairs": [{"term": "a", "definition": "1"}, {"term": "b", "definition": "2"}],
+}
+ORDERING = {"type": "ordering", "basis": "size", "items": ["1", "2", "3"]}
+CATEGORIZE = {
+    "type": "categorize",
+    "categories": ["even", "odd"],
+    "items": [
+        {"text": "1", "category": "odd"},
+        {"text": "2", "category": "even"},
+        {"text": "3", "category": "odd"},
+    ],
+}
+NUMERIC = {
+    "type": "numeric",
+    "question": "10% of 50?",
+    "answer": 5,
+    "answer_expression": "50 * 0.1",
+}
 
 
-def test_overview_unit_count_mismatch():
-    problems = check_overview_unit_count(_overview(5), expected=1)
-    assert len(problems) == 1
-    assert "5" in problems[0] and "1" in problems[0]
+def _activity(base: dict, **overrides):
+    content = make_lesson_content(activities=[{**base, **overrides}])
+    return content.sections[0].activities[0]
 
 
-def _outline(num_lessons: int) -> UnitOutline:
-    return UnitOutline(
-        lessons=[
-            make_lesson_summary(title=f"Lesson {i + 1}") for i in range(num_lessons)
-        ]
+@pytest.mark.parametrize(
+    "base", [MULTIPLE_CHOICE, MATCHING, ORDERING, CATEGORIZE, NUMERIC]
+)
+def test_a_good_activity_has_no_problem(base):
+    assert activity_problem(_activity(base)) is None
+
+
+@pytest.mark.parametrize(
+    ("base", "overrides", "problem"),
+    [
+        (MULTIPLE_CHOICE, {"correct_index": 2}, "out of range"),
+        (MULTIPLE_CHOICE, {"options": ["Four", "four "]}, "options are the same"),
+        (MULTIPLE_CHOICE, {"options": ["4", " "]}, "option is empty"),
+        (
+            MATCHING,
+            {
+                "pairs": [
+                    {"term": "a", "definition": "1"},
+                    {"term": "A", "definition": "2"},
+                ]
+            },
+            "terms are the same",
+        ),
+        (ORDERING, {"items": ["1", "2", "2"]}, "items are the same"),
+        (CATEGORIZE, {"categories": ["even", "prime"]}, "do not match"),
+        (CATEGORIZE, {"categories": ["even", "odd", "zero"]}, "do not match"),
+        (NUMERIC, {"answer": 6}, "computes 5.0"),
+        (NUMERIC, {"answer_expression": "open('x')"}, "failed"),
+    ],
+)
+def test_an_activity_that_cannot_work_is_named(base, overrides, problem):
+    assert problem in activity_problem(_activity(base, **overrides))
+
+
+def test_a_broken_activity_is_dropped_and_the_lesson_is_kept():
+    content = make_lesson_content(
+        activities=[MULTIPLE_CHOICE, {**MULTIPLE_CHOICE, "correct_index": 9}, ORDERING]
     )
 
+    cleaned, dropped = clean_lesson_content(content)
 
-def test_outline_lesson_count_matches():
-    assert check_outline_lesson_count(_outline(2), expected=2) == []
+    assert [a.type for a in cleaned.sections[0].activities] == [
+        "multipleChoice",
+        "ordering",
+    ]
+    assert dropped == ["multipleChoice: correct_index is out of range"]
 
 
-def test_outline_lesson_count_mismatch():
-    problems = check_outline_lesson_count(_outline(4), expected=1)
-    assert len(problems) == 1
-    assert "4" in problems[0] and "1" in problems[0]
+def test_an_overlong_lesson_is_trimmed_instead_of_rejected():
+    sections = [
+        {"title": f"S{i}", "markdown": "Text.", "activities": [ORDERING] * 3}
+        for i in range(6)
+    ]
+
+    cleaned, _ = clean_lesson_content(make_lesson_content(sections=sections))
+
+    assert [len(section.activities) for section in cleaned.sections] == [3, 3, 2, 0]

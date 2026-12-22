@@ -1,10 +1,9 @@
-"""Deterministic, non-LLM checks on generated content.
+"""Deterministic checks on generated content. No model call.
 
-These run before the LLM-judge evaluator for a stage. They're free (no
-model call) and catch objective bugs the judge shouldn't need to spend a
-call re-discovering. If any of these fail, that's an automatic fail for
-the stage with the problem list as regeneration feedback, and the judge
-call is skipped entirely.
+An activity that cannot work (an answer key that points at no option, an
+item in a category that does not exist) is dropped. What is left is a
+judgement call, and that belongs to the course's author, who can edit the
+course.
 """
 
 import json
@@ -13,70 +12,17 @@ import re
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
 from pathlib import Path
 
-from app.agent.activity_checks import (
-    check_activity_grounding,
-    check_categorize_answerability,
-    check_fill_blank_answerability,
-    check_multiple_choice_quality,
-    check_option_explanations,
-    check_ordering_answerability,
-)
 from app.agent.schemas import (
-    CodePracticePolicy,
-    CourseBrief,
-    CourseOverview,
-    GeneratedFillBlankActivity,
+    MAX_LESSON_ACTIVITIES,
+    MAX_LESSON_SECTIONS,
+    GeneratedActivity,
     GeneratedFunctionPractice,
-    GeneratedMultipleChoiceActivity,
     GeneratedNumericActivity,
     LessonContent,
-    UnitOutline,
 )
 from app.schemas.course import CodeLanguage
-
-
-def check_overview_unit_count(overview: CourseOverview, expected: int) -> list[str]:
-    """The model tends to treat a requested unit count as a suggestion, not
-    a requirement, if nothing forces the point. Nothing in CourseOverview's
-    own schema can enforce an exact length, since it varies per request, so
-    this is enforced here instead."""
-    if len(overview.units) != expected:
-        return [
-            f"produced {len(overview.units)} units, but exactly {expected} "
-            "were requested. Add or remove units to match exactly."
-        ]
-    return []
-
-
-def check_outline_lesson_count(outline: UnitOutline, expected: int) -> list[str]:
-    if len(outline.lessons) != expected:
-        return [
-            f"produced {len(outline.lessons)} lessons, but exactly {expected} "
-            "were requested. Add or remove lessons to match exactly."
-        ]
-    return []
-
-
-def check_outline_lessons(outline: UnitOutline, brief: CourseBrief) -> list[str]:
-    """Each lesson must use a profile the brief allows, and a course with no
-    code practice must not ask for one."""
-    problems: list[str] = []
-    for index, lesson in enumerate(outline.lessons, start=1):
-        if lesson.profile not in brief.lesson_profiles:
-            problems.append(
-                f"lesson {index} uses profile '{lesson.profile}', which is not "
-                f"one of the course's profiles "
-                f"({', '.join(brief.lesson_profiles)})"
-            )
-        if lesson.include_code_practice and brief.code_practice_policy == "none":
-            problems.append(
-                f"lesson {index} asks for a code practice, but this course has "
-                "no code practice"
-            )
-    return problems
 
 
 def _function_name(signature: str) -> str:
@@ -319,94 +265,65 @@ def check_numeric_consistency(activity: GeneratedNumericActivity) -> str | None:
     return _run_check_script([sys.executable, "-I"], script, ".py")
 
 
-def check_fill_blank_consistency(activity: GeneratedFillBlankActivity) -> str | None:
-    blank_count = activity.text.count("{{blank}}")
-    if blank_count != len(activity.blanks):
-        return (
-            f"text has {blank_count} {{{{blank}}}} tokens but blanks has "
-            f"{len(activity.blanks)} entries"
-        )
+def _has_duplicates(values: list[str]) -> bool:
+    normalized = [value.strip().casefold() for value in values]
+    return len(set(normalized)) != len(normalized)
+
+
+def activity_problem(activity: GeneratedActivity) -> str | None:
+    """Why a learner could not answer this activity correctly, or None."""
+    if activity.type == "multipleChoice":
+        if not activity.question.strip():
+            return "the question is empty"
+        if not all(option.strip() for option in activity.options):
+            return "an option is empty"
+        if not 0 <= activity.correct_index < len(activity.options):
+            return "correct_index is out of range"
+        if _has_duplicates(activity.options):
+            return "two options are the same"
+    elif activity.type == "matching":
+        if not all(p.term.strip() and p.definition.strip() for p in activity.pairs):
+            return "a term or definition is empty"
+        if _has_duplicates([pair.term for pair in activity.pairs]):
+            return "two terms are the same"
+        if _has_duplicates([pair.definition for pair in activity.pairs]):
+            return "two definitions are the same"
+    elif activity.type == "ordering":
+        if not all(item.strip() for item in activity.items):
+            return "an item is empty"
+        if _has_duplicates(activity.items):
+            return "two items are the same"
+    elif activity.type == "categorize":
+        if not all(item.text.strip() for item in activity.items):
+            return "an item is empty"
+        if _has_duplicates(activity.categories):
+            return "two categories are the same"
+        used = {item.category for item in activity.items}
+        if used != set(activity.categories):
+            return "the items and the categories do not match"
+    elif activity.type == "numeric":
+        if not activity.question.strip():
+            return "the question is empty"
+        return check_numeric_consistency(activity)
     return None
 
 
-def check_multiple_choice_consistency(
-    activity: GeneratedMultipleChoiceActivity,
-) -> str | None:
-    if not 0 <= activity.correct_index < len(activity.options):
-        return (
-            f"correct_index {activity.correct_index} is out of range for "
-            f"{len(activity.options)} options"
-        )
-    return None
-
-
-@dataclass(frozen=True)
-class LessonCheckResult:
-    """The two kinds of problem a lesson check can find, kept apart so a
-    retry caused only by an activity problem can ask for new activities
-    alone instead of paying to rewrite the whole lesson - see
-    generate_lesson_content in nodes.py."""
-
-    structural: list[str]
-    activity: list[str]
-
-    @property
-    def combined(self) -> list[str]:
-        return self.structural + self.activity
-
-
-def check_lesson_content_split(
-    content: LessonContent, *, language: CodePracticePolicy
-) -> LessonCheckResult:
-    """Every deterministic check applicable to a generated lesson, split
-    by whether fixing it needs the written content and code practice
-    rewritten (structural) or only the activities (activity)."""
-    structural: list[str] = []
-    activity: list[str] = []
-
-    if content.code_practice is not None:
-        if language == "none":
-            structural.append(
-                "this lesson has a code practice, but this lesson was asked "
-                "not to have one"
-            )
-        else:
-            problem = check_function_practice_consistency(
-                content.code_practice, language=language
-            )
+def clean_lesson_content(content: LessonContent) -> tuple[LessonContent, list[str]]:
+    """Trim to the lesson limits and drop activities that cannot work.
+    Returns the cleaned lesson and what was dropped, for the metrics."""
+    dropped: list[str] = []
+    remaining = MAX_LESSON_ACTIVITIES
+    sections = []
+    for section in content.sections[:MAX_LESSON_SECTIONS]:
+        kept: list[GeneratedActivity] = []
+        for activity in section.activities:
+            if len(kept) == remaining:
+                break
+            problem = activity_problem(activity)
             if problem:
-                structural.append(problem)
-
-    for act in content.interactive_activities:
-        if act.type == "fillBlank":
-            problem = check_fill_blank_consistency(act)
-            activity.extend(check_fill_blank_answerability(act))
-        elif act.type == "multipleChoice":
-            problem = check_multiple_choice_consistency(act)
-            activity.extend(check_multiple_choice_quality(act))
-            activity.extend(check_option_explanations(act))
-        elif act.type == "ordering":
-            problem = None
-            activity.extend(check_ordering_answerability(act))
-        elif act.type == "categorize":
-            problem = None
-            activity.extend(check_categorize_answerability(act))
-        elif act.type == "numeric":
-            problem = check_numeric_consistency(act)
-        else:
-            problem = None
-        if problem:
-            activity.append(problem)
-        activity.extend(check_activity_grounding(act, content.written_lesson_markdown))
-
-    return LessonCheckResult(structural=structural, activity=activity)
-
-
-def check_lesson_content(
-    content: LessonContent, *, language: CodePracticePolicy
-) -> list[str]:
-    """Every deterministic check applicable to a generated lesson.
-
-    Returns a list of problems, empty if everything checks out.
-    """
-    return check_lesson_content_split(content, language=language).combined
+                dropped.append(f"{activity.type}: {problem}")
+            else:
+                kept.append(activity)
+        remaining -= len(kept)
+        sections.append(section.model_copy(update={"activities": kept}))
+    return content.model_copy(update={"sections": sections}), dropped

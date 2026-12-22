@@ -72,8 +72,10 @@ Password reset is available when email authentication is enabled.
 
 Users can choose one of two generation paths when creating a course:
 
-- **Free credit**: one generation per rolling 24-hour window, using the server-managed Anthropic key.
+- **Free credit**: one course per rolling 24-hour window, using the server-managed Anthropic key. A failed generation gives the credit back, up to a limit.
 - **Provider API key**: bypasses the daily free-credit limit by supplying your own `anthropic` API key. The key is used in-memory for that generation request only and is not written to the database or logs.
+
+The author of a course can change anything in it with **Edit course**.
 
 Default model tier maps and overrides are documented in `backend/README.md`.
 

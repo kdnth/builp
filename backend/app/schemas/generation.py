@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, model_validator
 from app.schemas.course import CourseType
 
 JobStatus = Literal["pending", "running", "succeeded", "failed", "refused"]
+# "units" is no longer reported. Jobs from before the change still carry it.
 GenerationStage = Literal["screening", "outline", "units", "lessons", "assembling"]
 # "auto" lets the model decide, "none" forbids code practice entirely.
 CodePracticeChoice = Literal["javascript", "python", "none", "auto"]

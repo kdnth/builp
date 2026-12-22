@@ -1,13 +1,8 @@
-"""Per-stage generation metrics.
+"""Per-step generation metrics.
 
-Every stage run records one row: how many attempts it needed, what the
-deterministic checks found, what the judge scored, and how many tokens it
-used. Parallel branches each insert their own row, so there is nothing to
-merge while a job runs. run.py writes the job summary once at the end.
-
-These numbers are the input for two open decisions in
-docs/plans/non-programming-courses.md: whether to split lesson generation
-into separate calls, and whether a lesson profile needs its own generator.
+Every step records one row: how many attempts it needed, which errors it
+hit, which activities were dropped, and how many tokens it used. Parallel
+lessons each insert their own row. run.py writes the job summary at the end.
 """
 
 import logging
@@ -20,26 +15,22 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.agent.llm import CallUsage
-from app.agent.stage import StageOutcome
 from app.models import GenerationStageMetric
 
 logger = logging.getLogger(__name__)
 
-StageName = Literal["screening", "overview", "unit_outline", "lesson_content"]
-
-
-FEEDBACK_LIMIT = 500
+StageName = Literal["screening", "plan", "lesson"]
 
 
 @dataclass
 class StageMetrics:
     stage: StageName
-    passed: bool
-    attempts: int
-    detail: list[dict[str, object]] = field(default_factory=list)
+    passed: bool = True
+    attempts: int = 1
     calls: list[CallUsage] = field(default_factory=list)
-    profile: str | None = None
-    generate_errors: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    dropped: list[str] = field(default_factory=list)
+    lesson: str | None = None
 
     def totals(self) -> dict[str, int]:
         return {
@@ -50,35 +41,6 @@ class StageMetrics:
                 call.cache_creation_tokens for call in self.calls
             ),
         }
-
-
-def stage_metrics(
-    stage: StageName, outcome: StageOutcome, *, profile: str | None = None
-) -> StageMetrics:
-    detail = [
-        {
-            "attempt": attempt.attempt,
-            "tier": attempt.tier,
-            "problems": attempt.problems,
-            "score": attempt.evaluation.score if attempt.evaluation else None,
-            "passed": bool(attempt.evaluation and attempt.evaluation.passed),
-            "feedback": (
-                attempt.evaluation.feedback[:FEEDBACK_LIMIT]
-                if attempt.evaluation
-                else None
-            ),
-        }
-        for attempt in outcome.attempts
-    ]
-    return StageMetrics(
-        stage=stage,
-        passed=outcome.passed,
-        attempts=outcome.attempt_count,
-        detail=detail,
-        calls=outcome.calls,
-        profile=profile,
-        generate_errors=outcome.generate_errors,
-    )
 
 
 class MetricsReporter(Protocol):
@@ -107,10 +69,10 @@ class DatabaseMetricsReporter:
                         passed=metrics.passed,
                         attempts=metrics.attempts,
                         detail={
-                            "attempts": metrics.detail,
                             "calls": [call.as_dict() for call in metrics.calls],
-                            "profile": metrics.profile,
-                            "generate_errors": metrics.generate_errors,
+                            "errors": metrics.errors,
+                            "dropped": metrics.dropped,
+                            "lesson": metrics.lesson,
                         },
                         **totals,
                     )
@@ -137,13 +99,15 @@ def summarize_job_metrics(db: Session, job_id: str) -> dict[str, object]:
 
     for row in rows:
         stage = stages.setdefault(
-            row.stage, {"runs": 0, "attempts": 0, "not_passed": 0, "generate_errors": 0}
+            row.stage,
+            {"runs": 0, "attempts": 0, "not_passed": 0, "errors": 0, "dropped": 0},
         )
         stage["runs"] += 1
         stage["attempts"] += row.attempts
         if not row.passed:
             stage["not_passed"] += 1
-        stage["generate_errors"] += len((row.detail or {}).get("generate_errors", []))
+        stage["errors"] += len((row.detail or {}).get("errors", []))
+        stage["dropped"] += len((row.detail or {}).get("dropped", []))
 
         for call in (row.detail or {}).get("calls", []):
             purpose = str(call.get("purpose", "unknown"))

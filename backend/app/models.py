@@ -8,6 +8,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -51,7 +52,7 @@ class SavedCourse(Base):
     __tablename__ = "saved_courses"
 
     user_id: Mapped[str] = mapped_column(String, primary_key=True)
-                                         
+
     course_id: Mapped[str] = mapped_column(
         ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True
     )
@@ -84,7 +85,7 @@ class GenerationJob(Base):
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
     owner_user_id: Mapped[str] = mapped_column(String, nullable=False, index=True)
-    
+
     status: Mapped[str] = mapped_column(String, nullable=False, default="pending")
     topic: Mapped[str] = mapped_column(String, nullable=False)
     audience: Mapped[str] = mapped_column(String, nullable=False)
@@ -112,7 +113,11 @@ class GenerationJob(Base):
         Integer, nullable=False, default=0, server_default="0"
     )
     metrics: Mapped[dict | None] = mapped_column(JSON, nullable=True)
-      
+    # False when the learner paid with their own API key.
+    uses_free_credit: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+
     course_id: Mapped[str | None] = mapped_column(
         ForeignKey("courses.id", ondelete="SET NULL"), nullable=True
     )

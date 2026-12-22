@@ -1,34 +1,39 @@
-"""Structured output shapes for each generation stage.
+"""What the model is asked to write, and how its output is read.
 
-These are what the LLM is forced to produce (via with_structured_output),
-not the final Course JSON shape. Ids, positions, and other bookkeeping the
-model has no reason to get right are assigned by code after generation, in
-app/agent/assemble.py.
+Ids, positions, and other bookkeeping the model has no reason to get right
+are assigned by code afterwards, in app/agent/assemble.py.
+
+Two rules keep one small slip from failing a whole course:
+
+1. Required fields are few, and limits ("at most 4 sections") live in the
+   prompt and in code that trims, not in validation that raises.
+2. Reading is tolerant. A nested value sent as a JSON-encoded string is
+   decoded, and an activity that still does not fit its shape is dropped on
+   its own. The course author can add or fix activities in the editor.
 """
 
 import json
-from typing import Annotated, Literal
+import logging
+from typing import Annotated, Any, Literal, get_args
 
 from pydantic import (
     BaseModel,
     BeforeValidator,
     Field,
     JsonValue,
+    TypeAdapter,
+    ValidationError,
     WithJsonSchema,
-    model_validator,
 )
 
+logger = logging.getLogger(__name__)
 
-def _parse_json_encoded_value(value: object) -> object:
-    """Accept native JSON values or JSON-encoded strings.
+MAX_LESSON_ACTIVITIES = 8
+MAX_LESSON_SECTIONS = 4
 
-    OpenAI's structured-output validator requires every schema node to have a
-    `type`. Pydantic's JsonValue emits `{}` / a typeless `$ref`, which OpenAI
-    rejects. The LLM-facing schema is therefore `type: string`; this
-    validator turns those strings back into JSON values for the rest of the
-    pipeline. Native Python values (used by tests and non-OpenAI paths)
-    pass through unchanged.
-    """
+
+def _decode_json_string(value: object) -> object:
+    """Models sometimes send a nested list or object as a JSON string."""
     if isinstance(value, str):
         try:
             return json.loads(value)
@@ -37,12 +42,18 @@ def _parse_json_encoded_value(value: object) -> object:
     return value
 
 
-MAX_LESSON_ACTIVITIES = 8
+def _decode_container(value: object) -> object:
+    """Like _decode_json_string, but only accepts a list or object back, so
+    ordinary text such as "3" is left alone."""
+    decoded = _decode_json_string(value)
+    return decoded if isinstance(decoded, list | dict) else value
 
-# LLM schema: a JSON string. Python type: any JSON value.
+
+# The model writes a JSON string; the pipeline gets any JSON value. A schema
+# node that allows "anything" is rejected by structured outputs.
 JsonEncodedValue = Annotated[
     JsonValue,
-    BeforeValidator(_parse_json_encoded_value),
+    BeforeValidator(_decode_json_string),
     WithJsonSchema(
         {
             "type": "string",
@@ -54,17 +65,6 @@ JsonEncodedValue = Annotated[
     ),
 ]
 
-# --- Stage 1: course overview -----------------------------------------
-
-
-class UnitSummary(BaseModel):
-    title: str
-    goal: str = Field(
-        description="What this unit covers, and why it comes at this point "
-        "in the course."
-    )
-
-
 LessonProfile = Literal[
     "conceptual",
     "procedural",
@@ -73,8 +73,33 @@ LessonProfile = Literal[
     "language",
     "programming",
 ]
-Sensitivity = Literal["none", "health", "legal", "financial", "safety"]
 CodePracticePolicy = Literal["none", "python", "javascript"]
+
+
+# --- Step 1: the course plan (one call) ---------------------------------
+
+
+class PlannedLesson(BaseModel):
+    title: str
+    goal: str = Field(description="What the learner can do after this lesson.")
+    profile: Annotated[
+        LessonProfile,
+        BeforeValidator(
+            lambda value: value if value in get_args(LessonProfile) else "conceptual"
+        ),
+    ] = Field(description="The kind of lesson this is.")
+    include_code_practice: bool = Field(
+        description="Whether this lesson has a runnable code exercise. Always "
+        "false when the course's code_practice_policy is 'none'."
+    )
+
+
+class PlannedUnit(BaseModel):
+    title: str
+    goal: str = Field(description="What this unit covers, and why it comes here.")
+    lessons: Annotated[list[PlannedLesson], BeforeValidator(_decode_container)] = Field(
+        min_length=1
+    )
 
 
 class GlossaryTerm(BaseModel):
@@ -82,133 +107,62 @@ class GlossaryTerm(BaseModel):
     definition: str = Field(description="One line, in plain words.")
 
 
-class CourseBrief(BaseModel):
-    """Shared context every later stage reads. Lessons are written in
-    parallel, so without this they drift apart in terms and depth."""
-
-    domain: str = Field(
-        description="The field this course sits in, e.g. 'Macroeconomics'."
+class CoursePlan(BaseModel):
+    title: str
+    audience: str = Field(
+        description="Who this course is for, and what they already know."
     )
-    lesson_profiles: list[LessonProfile] = Field(
-        min_length=1,
-        max_length=3,
-        description="The kinds of lesson this course needs. Every lesson in "
-        "the course must use one of these.",
+    units: Annotated[list[PlannedUnit], BeforeValidator(_decode_container)] = Field(
+        min_length=1, description="In the order a learner should take them."
     )
-    learning_objectives: list[str] = Field(
-        min_length=3,
-        max_length=6,
-        description="What the learner can do at the end. Each one must be "
-        "observable, not 'understand X'.",
-    )
-    prerequisites: list[str] = Field(
-        default_factory=list, description="What the learner must already know."
-    )
-    glossary: list[GlossaryTerm] = Field(
-        default_factory=list,
-        max_length=30,
-        description="Key terms with one-line definitions. Every lesson uses "
-        "these words with these meanings.",
-    )
-    misconceptions: list[str] = Field(
-        default_factory=list,
-        description="Common wrong beliefs about this topic. Use them as wrong "
-        "options in multiple choice activities.",
+    glossary: Annotated[list[GlossaryTerm], BeforeValidator(_decode_container)] = Field(
+        description="Up to 20 key terms. Every lesson uses these words with "
+        "these meanings."
     )
     conventions: str = Field(
-        default="",
-        description="Units, notation, date format, spelling variant, or "
-        "dialect this course uses.",
-    )
-    sensitivity: Sensitivity = Field(
-        default="none",
-        description="Whether this subject touches health, legal, financial, "
-        "or safety decisions.",
+        description="Units, notation, spelling variant, or dialect this course "
+        "uses. Empty when none matter."
     )
     code_practice_policy: CodePracticePolicy = Field(
-        description="Which language runnable code practices use, or 'none' "
-        "when this course should have no code practice."
+        description="Which language runnable code practices use, or 'none'."
     )
 
 
-class CourseOverview(BaseModel):
-    title: str
-    description: str = Field(description="A short, learner-facing course summary.")
-    audience: str = Field(
-        description="Who this course is for, and what (if anything) they "
-        "should already know."
-    )
-    units: list[UnitSummary] = Field(
-        description="Ordered list of units, in the order a learner should take them.",
-        min_length=1,
-    )
-    brief: CourseBrief
+# --- Step 2: lesson content (one call per lesson) -----------------------
 
 
-# --- Stage 2: unit outline (one call per unit) -------------------------
-
-
-class LessonSummary(BaseModel):
-    title: str
-    goal: str = Field(
-        description="What the learner should be able to do after this lesson."
-    )
-    profile: LessonProfile = Field(
-        description="The kind of lesson this is. Must be one of the course "
-        "brief's lesson_profiles."
-    )
-    include_code_practice: bool = Field(
-        description="Whether this lesson should include a runnable code "
-        "exercise. Only possible when the brief's code_practice_policy is "
-        "not 'none'."
-    )
-    interactive_activity_types: list[
-        Literal[
-            "matching",
-            "fillBlank",
-            "multipleChoice",
-            "ordering",
-            "categorize",
-            "numeric",
-        ]
-    ] = Field(
-        description="Which interactive activity types this lesson should "
-        "include, in the order they should appear. Can be empty."
-    )
-
-
-class UnitOutline(BaseModel):
-    lessons: list[LessonSummary] = Field(min_length=1)
-
-
-# --- Stage 3: lesson content (one call per lesson) ----------------------
+def _type_field(name: str) -> Any:
+    """`const` is not enforced by structured outputs, `enum` is."""
+    return Field(json_schema_extra={"enum": [name]})
 
 
 class GeneratedTestCase(BaseModel):
-    input: list[JsonEncodedValue] = Field(
-        description="Function arguments, each JSON-encoded as a string. "
-        "Examples: '1', '\"hello\"', 'true', '[1, 2]'."
+    input: Annotated[list[JsonEncodedValue], BeforeValidator(_decode_container)] = (
+        Field(
+            description="Function arguments, each JSON-encoded as a string. "
+            "Examples: '1', '\"hello\"', 'true', '[1, 2]'."
+        )
     )
     expected_output: JsonEncodedValue = Field(
-        description="JSON-encoded expected return value from calling the "
-        "reference solution with `input`. Examples: '3', 'true', "
-        "'\"ok\"', '[1, 2]'."
+        description="JSON-encoded return value of calling the reference "
+        "solution with `input`."
     )
 
 
 class GeneratedFunctionPractice(BaseModel):
-    type: Literal["function"] = "function"
     title: str
     function_signature: str = Field(
         description="e.g. 'add(a, b)', 'isPalindrome(s)', or 'is_palindrome(s)'."
     )
     description: str = Field(description="Instructions shown to the learner.")
     reference_solution: str = Field(
-        description="A complete, correct function in the course's programming "
-        "language that implements function_signature. Used only to check the "
-        "test suite is internally consistent. Never shown to the learner."
+        description="A complete, correct function that implements "
+        "function_signature. Used only to check the tests. Never shown to the "
+        "learner."
     )
-    test_suite: list[GeneratedTestCase] = Field(min_length=2)
+    test_suite: Annotated[
+        list[GeneratedTestCase], BeforeValidator(_decode_container)
+    ] = Field(min_length=1)
 
 
 class GeneratedMatchingPair(BaseModel):
@@ -216,73 +170,48 @@ class GeneratedMatchingPair(BaseModel):
     definition: str
 
 
-EXPLANATION_FIELD = Field(
-    default=None,
-    description="One or two sentences telling the learner why the answer is "
-    "right, shown after they answer.",
-)
-
-
-class GeneratedMatchingActivity(BaseModel):
-    type: Literal["matching"] = "matching"
-    description: str | None = None
-    explanation: str | None = EXPLANATION_FIELD
-    pairs: list[GeneratedMatchingPair] = Field(min_length=3)
-
-
-class GeneratedBlank(BaseModel):
-    accepted: list[str] = Field(
-        min_length=1,
-        description="Acceptable answers for this blank, most likely first.",
+class _GeneratedActivityBase(BaseModel):
+    explanation: str = Field(
+        default="",
+        description="One or two sentences telling the learner why the answer "
+        "is right, shown after they answer.",
     )
 
 
-class GeneratedFillBlankActivity(BaseModel):
-    type: Literal["fillBlank"] = "fillBlank"
-    description: str | None = None
-    explanation: str | None = EXPLANATION_FIELD
-    text: str = Field(
-        description="The passage with each blank written as {{blank}}, in "
-        "order. The number of {{blank}} tokens must equal the number of "
-        "entries in `blanks`."
-    )
-    blanks: list[GeneratedBlank] = Field(min_length=1)
+class GeneratedMatchingActivity(_GeneratedActivityBase):
+    type: Literal["matching"] = _type_field("matching")
+    pairs: Annotated[
+        list[GeneratedMatchingPair], BeforeValidator(_decode_container)
+    ] = Field(min_length=2)
 
 
-class GeneratedMultipleChoiceActivity(BaseModel):
-    type: Literal["multipleChoice"] = "multipleChoice"
-    description: str | None = None
-    explanation: str | None = EXPLANATION_FIELD
-    passage: str | None = Field(
-        default=None,
+class GeneratedMultipleChoiceActivity(_GeneratedActivityBase):
+    type: Literal["multipleChoice"] = _type_field("multipleChoice")
+    passage: str = Field(
+        default="",
         description="A short case, quote, or data table in markdown, shown "
-        "above the question. Use it when the question needs material to "
-        "reason about.",
+        "above the question. Empty when the question does not need one.",
     )
     question: str
-    options: list[str] = Field(min_length=2, max_length=6)
-    option_explanations: list[str] | None = Field(
-        default=None,
-        description="Why each option is right or wrong, in the same order as "
-        "`options`. Give one for every option, or none at all.",
+    options: Annotated[list[str], BeforeValidator(_decode_container)] = Field(
+        min_length=2
     )
     correct_index: int = Field(
-        description="Index into `options` of the correct answer."
+        description="0-based index into `options` of the correct answer."
     )
 
 
-class GeneratedOrderingActivity(BaseModel):
-    type: Literal["ordering"] = "ordering"
-    description: str | None = None
-    explanation: str | None = EXPLANATION_FIELD
+class GeneratedOrderingActivity(_GeneratedActivityBase):
+    type: Literal["ordering"] = _type_field("ordering")
     basis: str = Field(
+        min_length=1,
         description="What decides the order, e.g. 'chronological', 'process "
-        "steps', 'smallest to largest'. The lesson must make it clear."
+        "steps', 'smallest to largest'.",
     )
-    items: list[str] = Field(
+    items: Annotated[list[str], BeforeValidator(_decode_container)] = Field(
         min_length=3,
         max_length=8,
-        description="The items in the one correct order. The learner sees "
+        description="3 to 8 items in the one correct order. The learner sees "
         "them shuffled.",
     )
 
@@ -292,40 +221,38 @@ class GeneratedCategorizeItem(BaseModel):
     category: str = Field(description="Must be one of the activity's categories.")
 
 
-class GeneratedCategorizeActivity(BaseModel):
-    type: Literal["categorize"] = "categorize"
-    description: str | None = None
-    explanation: str | None = EXPLANATION_FIELD
-    categories: list[str] = Field(min_length=2, max_length=4)
-    items: list[GeneratedCategorizeItem] = Field(min_length=3, max_length=8)
+class GeneratedCategorizeActivity(_GeneratedActivityBase):
+    type: Literal["categorize"] = _type_field("categorize")
+    categories: Annotated[list[str], BeforeValidator(_decode_container)] = Field(
+        min_length=2, max_length=4, description="2 to 4 categories."
+    )
+    items: Annotated[
+        list[GeneratedCategorizeItem], BeforeValidator(_decode_container)
+    ] = Field(min_length=3, max_length=8, description="3 to 8 items.")
 
 
-class GeneratedNumericActivity(BaseModel):
-    type: Literal["numeric"] = "numeric"
-    description: str | None = None
-    explanation: str | None = EXPLANATION_FIELD
+class GeneratedNumericActivity(_GeneratedActivityBase):
+    type: Literal["numeric"] = _type_field("numeric")
     question: str
     answer: float = Field(description="The correct number.")
     answer_expression: str = Field(
         description="A Python expression that computes `answer` from the "
         "numbers in the question, e.g. '(120 - 100) / 100 * 100'. The server "
-        "runs it to check your answer. Use only arithmetic and the math "
-        "module."
+        "runs it to check your answer. Only arithmetic and the math module."
     )
     tolerance: float = Field(
         default=0,
         ge=0,
-        description="How far from `answer` still counts as correct. Use it "
-        "for rounded answers, e.g. 0.01.",
+        description="How far from `answer` still counts as correct, e.g. 0.01 "
+        "for a rounded answer.",
     )
-    unit: str | None = Field(
-        default=None, description="The unit of the answer, e.g. 'percent'."
+    unit: str = Field(
+        default="", description="The unit of the answer, e.g. 'percent', or empty."
     )
 
 
 GeneratedActivity = Annotated[
     GeneratedMatchingActivity
-    | GeneratedFillBlankActivity
     | GeneratedMultipleChoiceActivity
     | GeneratedOrderingActivity
     | GeneratedCategorizeActivity
@@ -333,106 +260,77 @@ GeneratedActivity = Annotated[
     Field(discriminator="type"),
 ]
 
+_ACTIVITY_ADAPTER: TypeAdapter[GeneratedActivity] = TypeAdapter(GeneratedActivity)
+
+# A field only one activity type has, for output that left `type` out.
+_TELLTALE_FIELDS = {
+    "pairs": "matching",
+    "correct_index": "multipleChoice",
+    "basis": "ordering",
+    "categories": "categorize",
+    "answer_expression": "numeric",
+}
+
+
+def _readable_activities(value: object) -> object:
+    """Keep every activity that fits its shape and drop the rest."""
+    decoded = _decode_container(value)
+    if not isinstance(decoded, list):
+        return []
+
+    kept: list[object] = []
+    for item in decoded:
+        item = _decode_container(item)
+        if isinstance(item, dict) and "type" not in item:
+            for field, activity_type in _TELLTALE_FIELDS.items():
+                if field in item:
+                    item = {**item, "type": activity_type}
+                    break
+        try:
+            kept.append(_ACTIVITY_ADAPTER.validate_python(item))
+        except ValidationError as exc:
+            logger.warning("Dropped an unreadable generated activity: %s", exc)
+    return kept
+
+
+def _readable_code_practice(value: object) -> object:
+    decoded = _decode_container(value)
+    if decoded is None or isinstance(decoded, GeneratedFunctionPractice):
+        return decoded
+    try:
+        return GeneratedFunctionPractice.model_validate(decoded)
+    except ValidationError as exc:
+        logger.warning("Dropped an unreadable generated code practice: %s", exc)
+        return None
+
 
 class GeneratedSection(BaseModel):
     title: str = Field(description="A short heading for this part of the lesson.")
-    markdown: str = Field(description="This part of the lesson, in markdown.")
-    activities: list[GeneratedActivity] = Field(
+    markdown: str = Field(
+        min_length=1, description="This part of the lesson, in markdown."
+    )
+    activities: Annotated[
+        list[GeneratedActivity], BeforeValidator(_readable_activities)
+    ] = Field(
         default_factory=list,
-        max_length=MAX_LESSON_ACTIVITIES,
-        description="Checks the learner does right after reading this "
-        "section. They test this section only. Can be empty. Keep mid-lesson "
-        "checks to 1 or 2; a final review section can hold more.",
+        description="Checks the learner does right after this section. They "
+        "test this section only. Can be empty.",
     )
 
 
 class LessonContent(BaseModel):
-    sections: list[GeneratedSection] = Field(
-        min_length=1,
-        max_length=4,
-        description="The lesson, split into the parts a learner reads in order.",
+    sections: Annotated[list[GeneratedSection], BeforeValidator(_decode_container)] = (
+        Field(
+            min_length=1,
+            description="The lesson, split into the parts a learner reads in order.",
+        )
     )
-    code_practice: GeneratedFunctionPractice | None = Field(
-        default=None,
-        description="A runnable code exercise for this lesson, if the "
-        "lesson calls for one.",
-    )
-
-    @property
-    def written_lesson_markdown(self) -> str:
-        """The whole lesson text, for checks that read the written words."""
-        return "\n\n".join(section.markdown for section in self.sections)
-
-    @property
-    def interactive_activities(self) -> list[GeneratedActivity]:
-        """Every activity in the lesson, in reading order."""
-        return [
-            activity for section in self.sections for activity in section.activities
-        ]
-
-    @model_validator(mode="after")
-    def _activity_budget(self) -> "LessonContent":
-        if len(self.interactive_activities) > MAX_LESSON_ACTIVITIES:
-            raise ValueError(
-                f"a lesson can have at most {MAX_LESSON_ACTIVITIES} activities"
-            )
-        return self
+    code_practice: Annotated[
+        GeneratedFunctionPractice | None, BeforeValidator(_readable_code_practice)
+    ] = Field(description="A runnable code exercise, or null when there is none.")
 
 
-class GeneratedSectionActivities(BaseModel):
-    """New activities for one section of an already-written lesson - the
-    output of the narrower retry that fixes only the activities instead
-    of rewriting the whole lesson. See lesson_activities_fix_prompt."""
-
-    section_index: int = Field(
-        description="The 0-based index of the section these activities "
-        "replace, matching the numbered sections in the prompt."
-    )
-    activities: list[GeneratedActivity] = Field(
-        default_factory=list, max_length=MAX_LESSON_ACTIVITIES
-    )
-
-
-class GeneratedLessonActivityFix(BaseModel):
-    sections: list[GeneratedSectionActivities] = Field(
-        description="One entry for each section whose activities need to "
-        "change. Do not include a section that needs no change."
-    )
-
-
-# --- Evaluation (shared shape across all three stages) ------------------
-
-
-class EvaluationResult(BaseModel):
-    passed: bool
-    score: int = Field(ge=1, le=5)
-    feedback: str = Field(
-        description="Specific and actionable. If passed, briefly say what's "
-        "good. If not, say exactly what to fix."
-    )
-
-
-# --- Activity solver ---------------------------------------------------
-
-
-class SolvedActivity(BaseModel):
-    activity_number: int = Field(description="The number shown in the prompt.")
-    answer: str = Field(
-        description="The option text for multipleChoice, or the blank answers "
-        "in order separated by ' | ' for fillBlank."
-    )
-    other_defensible_answer: str = Field(
-        default="",
-        description="Another answer that is equally correct, in the same "
-        "format. Empty when the lesson forces one answer.",
-    )
-
-
-class ActivitySolutions(BaseModel):
-    activities: list[SolvedActivity]
-
-
-# --- Screening ---------------------------------------------------------
+# --- Screening ----------------------------------------------------------
 
 
 RefusalCategory = Literal[

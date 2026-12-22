@@ -1,5 +1,12 @@
 # Plan: AI course generation agent
 
+> **Superseded, December 2026.** This is the original plan, kept for its
+> reasoning. The LLM judge, the activity solver, and the golden set were
+> removed: they made most of the calls and most of the cost, and their
+> retries were a common way for a job to fail. Authors now fix quality
+> problems in the course editor. `fillBlank` is no longer generated. For how
+> generation works today, see `backend/README.md`.
+
 This plan covers a LangChain/LangGraph agent that writes new courses, an
 evaluation pipeline that checks the output, and RAG for optional source
 material. It builds on the schema and backend we already have. It does not

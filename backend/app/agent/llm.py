@@ -1,15 +1,17 @@
-"""Model tiering for course generation.
+"""Model access for course generation.
 
-Cost is the top priority, then quality, then latency (generation runs in a
-background job). Anthropic is the only supported provider: it backs both
-the server-managed free-credit path and the BYO-API-key path.
+Two tiers: `fast` screens the topic, `standard` plans and writes. Anthropic
+is the only supported provider: it backs both the server-managed
+free-credit path and the BYO-API-key path.
 """
 
+import logging
 import os
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import TYPE_CHECKING, Literal
 
+from anthropic import BadRequestError
 from dotenv import load_dotenv
 from langchain_anthropic import ChatAnthropic
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -24,11 +26,17 @@ if TYPE_CHECKING:
 # os.environ, so load .env again at the point these integrations are built.
 load_dotenv()
 
-ModelTier = Literal["fast", "standard", "strong"]
+logger = logging.getLogger(__name__)
+
+ModelTier = Literal["fast", "standard"]
 SupportedProvider = Literal["anthropic"]
-CallPurpose = Literal[
-    "generate", "evaluate", "solve", "screen", "generate_activities_fix"
-]
+CallPurpose = Literal["screen", "plan", "lesson", "code_practice_fix"]
+
+# A lesson is a few thousand tokens. The limit leaves room for thinking and
+# stops a runaway answer. The timeout stops one hung call from holding a job.
+_MAX_TOKENS: dict[ModelTier, int] = {"fast": 2_000, "standard": 32_000}
+_TIMEOUT_SECONDS = 300.0
+_MAX_RETRIES = 3
 
 
 @dataclass(frozen=True)
@@ -63,7 +71,6 @@ _PROVIDER_TIER_MODELS: dict[SupportedProvider, dict[ModelTier, str]] = {
     "anthropic": {
         "fast": "claude-haiku-4-5",
         "standard": "claude-sonnet-5",
-        "strong": "claude-opus-5",
     },
 }
 
@@ -92,7 +99,16 @@ def _build_model(
     *, provider: SupportedProvider, tier: ModelTier, api_key: str | None
 ) -> BaseChatModel:
     model_name = _model_name_for(provider, tier)
-    kwargs: dict[str, object] = {"model_name": model_name, "max_retries": 2}
+    kwargs: dict[str, object] = {
+        "model_name": model_name,
+        "max_retries": _MAX_RETRIES,
+        "max_tokens": _MAX_TOKENS[tier],
+        "timeout": _TIMEOUT_SECONDS,
+    }
+    # Not every model accepts an effort setting, so it is only sent to the
+    # default standard model, never to one named in an env override.
+    if tier == "standard" and model_name == _PROVIDER_TIER_MODELS[provider][tier]:
+        kwargs["effort"] = "medium"
     if api_key:
         kwargs["api_key"] = api_key
     return ChatAnthropic(**kwargs)
@@ -106,33 +122,10 @@ def _model_name_for(provider: SupportedProvider, tier: ModelTier) -> str:
     return _PROVIDER_TIER_MODELS[provider][tier]
 
 
-def tier_for_attempt(
-    default_tier: ModelTier, attempt: int, max_attempts: int, *, escalate: bool = True
-) -> ModelTier:
-    """Which tier to generate with on a given attempt (1-indexed).
-
-    Every attempt but the last uses the stage's normal tier. The last
-    attempt (the one that must not fail, since there's no retry left after
-    it) escalates to `strong` as a quality backstop - but only when
-    `escalate` is True. This keeps `strong` off the common path entirely.
-
-    Pass `escalate=False` when every earlier attempt failed the cheap,
-    deterministic check (wrong count, wrong shape) rather than the
-    qualitative judge. A stronger model has no particular advantage at
-    satisfying a structural check a cheaper model already could - paying
-    `strong` prices for a miscount is spend with no expected return.
-    """
-    if attempt >= max_attempts and default_tier != "strong" and escalate:
-        return "strong"
-    return default_tier
-
-
-def cached_system_message(text: str, *, provider: SupportedProvider) -> SystemMessage:
+def cached_system_message(text: str) -> SystemMessage:
     """Anthropic supports explicit prompt-caching breakpoints."""
     return SystemMessage(
-        content=[
-            {"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}
-        ]
+        content=[{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
     )
 
 
@@ -151,6 +144,18 @@ def _usage_from_message(
     )
 
 
+class UnreadableOutput(ValueError):
+    """The model answered, but not in the shape that was asked for."""
+
+
+def _rejects_structured_outputs(exc: BadRequestError) -> bool:
+    message = str(exc).lower()
+    return any(
+        word in message
+        for word in ("output_config", "output_format", "schema", "grammar")
+    )
+
+
 def invoke_structured[T: BaseModel](
     *,
     schema: type[T],
@@ -161,26 +166,38 @@ def invoke_structured[T: BaseModel](
     calls: list[CallUsage],
     budget: "TokenBudget | None" = None,
 ) -> T:
-    """One structured-output call, with its token usage appended to `calls`
-    and, when `budget` is given, reported to the job's whole-run ceiling.
+    """One structured-output call. Its token usage is appended to `calls`
+    and, when `budget` is given, counted against the job's ceiling.
 
-    `include_raw=True` keeps the raw message, which carries usage_metadata.
-    It also turns a parsing failure into a returned error instead of a
-    raised one, so this re-raises it to keep the retry behavior in
-    stage.py unchanged.
+    `json_schema` makes the API hold the model to the schema while it
+    writes. Tool calling only suggests the schema, which is how wrongly
+    shaped output used to reach the user as a validation error. It stays as
+    a fallback for a model or schema the API refuses.
     """
+    if budget is not None:
+        budget.ensure_available()
+
     model = get_model(tier=tier, model_config=model_config)
-    result = model.with_structured_output(schema, include_raw=True).invoke(messages)
-    if not isinstance(result, dict):
-        return result
+    try:
+        result = model.with_structured_output(
+            schema, method="json_schema", include_raw=True
+        ).invoke(messages)
+    except BadRequestError as exc:
+        if not _rejects_structured_outputs(exc):
+            raise
+        logger.warning("Structured outputs refused, using tool calling: %s", exc)
+        result = model.with_structured_output(
+            schema, method="function_calling", include_raw=True
+        ).invoke(messages)
 
     usage = _usage_from_message(result.get("raw"), purpose=purpose, tier=tier)
     calls.append(usage)
     if budget is not None:
         budget.record(usage)
+
     parsed = result.get("parsed")
     if parsed is None:
-        raise ValueError(
+        raise UnreadableOutput(
             f"Model did not return a valid {schema.__name__}: "
             f"{result.get('parsing_error')}"
         )

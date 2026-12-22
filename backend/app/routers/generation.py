@@ -1,8 +1,10 @@
+import logging
+import math
 import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from sqlalchemy import update
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.agent.llm import GenerationModelConfig, default_free_credit_model_config
@@ -12,26 +14,30 @@ from app.database import get_db
 from app.models import GenerationJob
 from app.schemas.generation import CreateGenerationJobRequest, GenerationJobResponse
 
+logger = logging.getLogger(__name__)
+
 router = APIRouter(prefix="/api/generation-jobs", tags=["generation"])
 
-# Cost control for the server-funded free-credit path: generation runs a
-# chain of LLM calls per course, so free_credit mode is limited to one
-# request per rolling 24h window per user (regardless of success/failure)
-# to prevent retry loops from becoming unbounded cost.
+# Free generation is limited to one course per rolling 24h window per user.
+# Only a job that is still running or that produced a course uses the credit:
+# a failure is ours, not the learner's.
 _RATE_LIMIT_WINDOW = timedelta(hours=24)
+_CREDIT_STATUSES = ("pending", "running", "succeeded")
+# Attempts that made no course still cost money, so they are capped to stop
+# a retry loop. A refused topic costs one small call, a failure far more.
+_MAX_FREE_ATTEMPTS = {"failed": 3, "refused": 10}
 
 _RECENT_JOBS_WINDOW = timedelta(hours=24)
 _RECENT_JOBS_LIMIT = 20
 
 _STALE_JOB_AFTER = timedelta(minutes=15)
 _STALE_JOB_ERROR = (
-    "Generation stopped unexpectedly, probably because the server restarted. "
-    "Try again."
+    "Generation stopped unexpectedly, probably because the server restarted. Try again."
 )
 
 
 def _fail_stale_jobs(*, db: Session, user: AuthenticatedUser) -> None:
-    db.execute(
+    result = db.execute(
         update(GenerationJob)
         .where(
             GenerationJob.owner_user_id == user.id,
@@ -41,30 +47,65 @@ def _fail_stale_jobs(*, db: Session, user: AuthenticatedUser) -> None:
         .values(status="failed", error=_STALE_JOB_ERROR)
     )
     db.commit()
+    if result.rowcount:
+        logger.error(
+            "GENERATION_FAILED type=Stale count=%s user=%s", result.rowcount, user.id
+        )
+
+
+def _lock_user_jobs(*, db: Session, user: AuthenticatedUser) -> None:
+    """Hold until this request commits, so requests sent at the same moment
+    cannot all pass the limit check before any of them is stored."""
+    if db.get_bind().dialect.name == "postgresql":
+        db.execute(select(func.pg_advisory_xact_lock(func.hashtext(user.id))))
 
 
 def _enforce_free_credit_rate_limit(*, db: Session, user: AuthenticatedUser) -> None:
     window_start = datetime.now(UTC) - _RATE_LIMIT_WINDOW
-    recent_job = (
-        db.query(GenerationJob)
-        .filter(
-            GenerationJob.owner_user_id == user.id,
-            GenerationJob.created_at >= window_start,
-            # A refused job costs one fast call, so it must not use the credit.
-            GenerationJob.status != "refused",
+    recent = list(
+        db.scalars(
+            select(GenerationJob)
+            .where(
+                GenerationJob.owner_user_id == user.id,
+                GenerationJob.uses_free_credit.is_(True),
+                GenerationJob.created_at >= window_start,
+            )
+            .order_by(GenerationJob.created_at.desc())
         )
-        .order_by(GenerationJob.created_at.desc())
-        .first()
     )
-    if recent_job is None:
-        return
 
-    retry_at = recent_job.created_at + _RATE_LIMIT_WINDOW
+    used = next((job for job in recent if job.status in _CREDIT_STATUSES), None)
+    if used is not None:
+        message = (
+            "You've already generated a course in the last 24 hours."
+            if used.status == "succeeded"
+            else "You already have a course being generated."
+        )
+        blocking_job = used
+    else:
+        blocking_job = None
+        for job_status, cap in _MAX_FREE_ATTEMPTS.items():
+            attempts = [job for job in recent if job.status == job_status]
+            if len(attempts) >= cap:
+                # Newest first: this is the one whose expiry frees a slot.
+                blocking_job = attempts[cap - 1]
+                break
+        if blocking_job is None:
+            return
+        message = (
+            "Several attempts in the last 24 hours did not make a course, so "
+            "free generation is paused. Your credit was not used."
+        )
+
+    created_at = blocking_job.created_at
+    if created_at.tzinfo is None:  # SQLite drops the time zone.
+        created_at = created_at.replace(tzinfo=UTC)
+    wait = created_at + _RATE_LIMIT_WINDOW - datetime.now(UTC)
+    hours = max(1, math.ceil(wait.total_seconds() / 3600))
     raise HTTPException(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
         detail=(
-            "You've already generated a course in the last 24 hours. "
-            f"Try again after {retry_at.isoformat()}."
+            f"{message} Try again in about {hours} hour{'' if hours == 1 else 's'}."
         ),
     )
 
@@ -90,8 +131,7 @@ def _resolve_model_config(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                "provider_api_key is required when generation_mode is "
-                "provider_api_key."
+                "provider_api_key is required when generation_mode is provider_api_key."
             ),
         )
 
@@ -100,8 +140,7 @@ def _resolve_model_config(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=(
-                "provider_api_key is required when generation_mode is "
-                "provider_api_key."
+                "provider_api_key is required when generation_mode is provider_api_key."
             ),
         )
 
@@ -119,6 +158,9 @@ def create_generation_job(
 ) -> GenerationJob:
     model_config, uses_free_credit = _resolve_model_config(payload)
     if uses_free_credit:
+        # A job that died with the server must not hold the credit.
+        _fail_stale_jobs(db=db, user=user)
+        _lock_user_jobs(db=db, user=user)
         _enforce_free_credit_rate_limit(db=db, user=user)
 
     job = GenerationJob(
@@ -135,6 +177,7 @@ def create_generation_job(
         level=payload.level,
         notes=payload.notes,
         reading_style=payload.reading_style,
+        uses_free_credit=uses_free_credit,
     )
     db.add(job)
     db.commit()

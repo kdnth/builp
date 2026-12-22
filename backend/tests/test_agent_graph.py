@@ -1,291 +1,110 @@
+"""Fan-out, ordering, and what happens when lessons fail. No model."""
+
+import time
+
+import pytest
+
 from app.agent.graph import build_graph, run_generation
-from app.agent.schemas import (
-    GeneratedFunctionPractice,
-    GeneratedMultipleChoiceActivity,
-    GeneratedTestCase,
-    UnitOutline,
-    UnitSummary,
-)
-from app.agent.stage import StageOutcome
-from tests.factories import (
-    make_brief,
-    make_lesson_content,
-    make_lesson_summary,
-    make_overview,
-)
+from app.agent.nodes import fit_plan
+from tests.factories import make_lesson_content, make_plan
 
 
-def _passing_overview(*, topic, audience, num_units, **kwargs):
-    overview = make_overview(
-        title=f"Learn {topic}",
-        audience=audience,
-        units=[
-            UnitSummary(title=f"Unit {i + 1}", goal=f"Cover part {i + 1}.")
-            for i in range(num_units)
-        ],
-    )
-    return StageOutcome(content=overview, passed=True, attempts=[])
+class RecordingReporter:
+    def __init__(self):
+        self.stages, self.totals, self.completed, self.metrics = [], [], 0, []
+
+    def stage(self, stage):
+        self.stages.append(stage)
+
+    def set_lessons_total(self, total):
+        self.totals.append(total)
+
+    def lesson_completed(self):
+        self.completed += 1
+
+    def record_stage(self, metrics):
+        self.metrics.append(metrics)
 
 
-def _passing_unit_outline(*, overview, unit, lessons_per_unit, **kwargs):
-    outline = UnitOutline(
-        lessons=[
-            make_lesson_summary(
-                title=f"{unit.title} Lesson {i + 1}",
-                activity_types=["multipleChoice"],
-            )
-            for i in range(lessons_per_unit)
-        ]
-    )
-    return StageOutcome(content=outline, passed=True, attempts=[])
-
-
-def _passing_lesson_content(*, overview, unit, outline, lesson_index, **kwargs):
-    content = make_lesson_content(
-        markdown=f"# {outline.lessons[lesson_index].title}",
-        code_practice=None,
-        activities=[
-            GeneratedMultipleChoiceActivity(
-                question="Is this a test?", options=["Yes", "No"], correct_index=0
-            )
-        ],
-    )
-    return StageOutcome(content=content, passed=True, attempts=[])
-
-
-def _graph(**overrides):
-    functions = {
-        "overview_fn": _passing_overview,
-        "unit_outline_fn": _passing_unit_outline,
-        "lesson_content_fn": _passing_lesson_content,
-    }
-    functions.update(overrides)
-    return build_graph(**functions)
-
-
-def test_graph_produces_a_fully_assembled_course():
+def _run(lesson_fn, *, units=2, lessons=2, **kwargs):
+    reporter = RecordingReporter()
     course = run_generation(
-        topic="testing",
-        audience="beginners",
-        num_units=3,
-        lessons_per_unit=2,
-        graph=_graph(),
-    )
-
-    assert course.title == "Learn testing"
-    assert len(course.units) == 3
-    for unit in course.units:
-        assert len(unit.lessons) == 2
-
-    # every lesson got its own unique id and title, in the right order,
-    # and every id in the whole document is unique (no unit/lesson mixing
-    # between parallel branches)
-    all_ids = [course.id]
-    for unit_index, unit in enumerate(course.units, start=1):
-        all_ids.append(unit.id)
-        for lesson_index, lesson in enumerate(unit.lessons, start=1):
-            all_ids.append(lesson.id)
-            assert lesson.title == f"Unit {unit_index} Lesson {lesson_index}"
-
-    assert len(all_ids) == len(set(all_ids))
-
-
-def test_graph_result_validates_against_the_real_course_schema():
-    from app.schemas.course import Course
-
-    course = run_generation(
-        topic="testing",
-        audience="beginners",
-        num_units=2,
-        lessons_per_unit=1,
-        graph=_graph(),
-    )
-    Course.model_validate(course.model_dump())
-
-
-def test_graph_handles_uneven_lesson_counts_per_unit():
-    def variable_unit_outline(*, overview, unit, lessons_per_unit, **kwargs):
-        count = int(unit.title.split()[-1])
-        outline = UnitOutline(
-            lessons=[
-                make_lesson_summary(title=f"{unit.title} Lesson {i + 1}")
-                for i in range(count)
-            ]
-        )
-        return StageOutcome(content=outline, passed=True, attempts=[])
-
-    course = run_generation(
-        topic="testing",
-        audience="beginners",
-        num_units=3,
-        lessons_per_unit=3,
-        graph=_graph(unit_outline_fn=variable_unit_outline),
-    )
-
-    assert [len(unit.lessons) for unit in course.units] == [1, 2, 3]
-
-
-def test_every_lesson_sees_the_whole_course_map():
-    maps: list[str] = []
-
-    def recording_lesson(*, course_map, **kwargs):
-        maps.append(course_map)
-        return _passing_lesson_content(course_map=course_map, **kwargs)
-
-    run_generation(
-        topic="testing",
-        audience="beginners",
-        num_units=2,
-        lessons_per_unit=2,
-        graph=_graph(lesson_content_fn=recording_lesson),
-    )
-
-    assert len(maps) == 4
-    for course_map in maps:
-        # the other unit's lessons are in the map, not only this lesson's
-        assert "Unit 1: Unit 1" in course_map
-        assert "Unit 2: Unit 2" in course_map
-        assert course_map.count("Lesson") >= 4
-        assert course_map.count("you are writing this lesson") == 1
-    assert len(set(maps)) == 4
-
-
-def test_lesson_generation_can_be_routed_by_profile():
-    routed: list[str] = []
-
-    def narrative_outline(*, overview, unit, lessons_per_unit, **kwargs):
-        return StageOutcome(
-            content=UnitOutline(
-                lessons=[make_lesson_summary(profile="narrative", title="Story")]
-            ),
-            passed=True,
-            attempts=[],
-        )
-
-    def narrative_lesson(**kwargs):
-        routed.append("narrative")
-        return _passing_lesson_content(**kwargs)
-
-    def shared_lesson(**kwargs):
-        routed.append("shared")
-        return _passing_lesson_content(**kwargs)
-
-    run_generation(
-        topic="history",
-        audience="beginners",
-        num_units=1,
-        lessons_per_unit=1,
+        topic="t",
+        audience="a",
+        num_units=units,
+        lessons_per_unit=lessons,
+        progress=reporter,
+        metrics=reporter,
         graph=build_graph(
-            overview_fn=_passing_overview,
-            unit_outline_fn=narrative_outline,
-            lesson_content_fn=shared_lesson,
-            lesson_content_fns={"narrative": narrative_lesson},
+            plan_fn=lambda **_: make_plan(units, lessons), lesson_fn=lesson_fn
         ),
+        **kwargs,
     )
-
-    assert routed == ["narrative"]
-
-
-def test_code_practice_language_comes_from_the_brief():
-    def python_overview(**kwargs):
-        overview = _passing_overview(**kwargs).content
-        overview.brief = make_brief(code_practice_policy="python")
-        return StageOutcome(content=overview, passed=True, attempts=[])
-
-    def outline_with_code(*, overview, unit, lessons_per_unit, **kwargs):
-        return StageOutcome(
-            content=UnitOutline(
-                lessons=[make_lesson_summary(include_code_practice=True)]
-            ),
-            passed=True,
-            attempts=[],
-        )
-
-    def lesson_with_code(**kwargs):
-        content = make_lesson_content(
-            markdown="# Adding",
-            code_practice=GeneratedFunctionPractice(
-                title="Add",
-                function_signature="add(a, b)",
-                description="Add two numbers.",
-                reference_solution="def add(a, b):\n    return a + b",
-                test_suite=[
-                    GeneratedTestCase(input=[1, 2], expected_output=3),
-                    GeneratedTestCase(input=[5, 5], expected_output=10),
-                ],
-            ),
-            activities=[],
-        )
-        return StageOutcome(content=content, passed=True, attempts=[])
-
-    course = run_generation(
-        topic="stats",
-        audience="beginners",
-        num_units=1,
-        lessons_per_unit=1,
-        course_type="general",
-        language="auto",
-        graph=build_graph(
-            overview_fn=python_overview,
-            unit_outline_fn=outline_with_code,
-            lesson_content_fn=lesson_with_code,
-        ),
-    )
-
-    pages = course.units[0].lessons[0].pages
-    code = next(page for page in pages if page.kind == "code")
-    assert code.practice.language == "python"
+    return course, reporter
 
 
-def test_overview_units_are_clamped_to_the_requested_count():
-    """The exact incident this guards against: an overview that ignores
-    "exactly 1 unit" and returns more anyway must not fan out more than
-    what was requested, no matter how many units it wrote."""
-
-    def overgenerating_overview(*, num_units, **kwargs):
-        overview = make_overview(num_units=6)
-        return StageOutcome(content=overview, passed=False, attempts=[])
-
-    course = run_generation(
-        topic="testing",
-        audience="beginners",
-        num_units=1,
-        lessons_per_unit=1,
-        graph=_graph(overview_fn=overgenerating_overview),
-    )
-
-    assert len(course.units) == 1
+def _good_lesson(**_):
+    return make_lesson_content()
 
 
-def test_outline_lessons_are_clamped_to_the_requested_count():
-    def overgenerating_outline(*, lessons_per_unit, **kwargs):
-        outline = UnitOutline(
-            lessons=[make_lesson_summary(title=f"L{i}") for i in range(5)]
-        )
-        return StageOutcome(content=outline, passed=False, attempts=[])
+def test_lessons_keep_their_order_whichever_finishes_first():
+    def lesson_fn(*, unit_index, lesson_index, **_):
+        time.sleep(0.03 * (4 - unit_index * 2 - lesson_index))
+        return make_lesson_content()
 
-    course = run_generation(
-        topic="testing",
-        audience="beginners",
-        num_units=1,
-        lessons_per_unit=2,
-        graph=_graph(unit_outline_fn=overgenerating_outline),
-    )
+    course, reporter = _run(lesson_fn)
 
-    assert len(course.units[0].lessons) == 2
+    titles = [lesson.title for unit in course.units for lesson in unit.lessons]
+    assert titles == ["Lesson 1.1", "Lesson 1.2", "Lesson 2.1", "Lesson 2.2"]
+    assert reporter.stages == ["lessons", "assembling"]
+    assert reporter.totals == [4]
+    assert reporter.completed == 4
+    assert [m.stage for m in reporter.metrics] == ["plan"] + ["lesson"] * 4
 
 
-def test_a_compliant_outline_is_never_padded_up_to_the_request():
-    def undergenerating_outline(*, lessons_per_unit, **kwargs):
-        outline = UnitOutline(lessons=[make_lesson_summary(title="Only one")])
-        return StageOutcome(content=outline, passed=False, attempts=[])
+def test_the_course_type_is_kept():
+    course, _ = _run(_good_lesson, course_type="general", language="auto")
 
-    course = run_generation(
-        topic="testing",
-        audience="beginners",
-        num_units=1,
-        lessons_per_unit=3,
-        graph=_graph(unit_outline_fn=undergenerating_outline),
-    )
+    assert course.courseType == "general"
 
-    assert len(course.units[0].lessons) == 1
+
+def test_every_id_in_a_generated_course_is_unique():
+    course, _ = _run(_good_lesson)
+
+    lessons = [lesson for unit in course.units for lesson in unit.lessons]
+    ids = [course.id, *(u.id for u in course.units), *(x.id for x in lessons)]
+    assert len(set(ids)) == len(ids)
+
+
+def test_one_failed_lesson_does_not_lose_the_course():
+    def lesson_fn(*, unit_index, lesson_index, **_):
+        if (unit_index, lesson_index) == (0, 1):
+            raise ValueError("bad output")
+        return make_lesson_content()
+
+    course, reporter = _run(lesson_fn)
+
+    placeholder = course.units[0].lessons[1]
+    assert placeholder.title == "Lesson 1.2"
+    assert "could not be generated" in placeholder.pages[0].written.markdown
+    assert [m.passed for m in reporter.metrics].count(False) == 1
+
+
+def test_a_course_with_mostly_failed_lessons_fails():
+    def lesson_fn(*, unit_index, lesson_index, **_):
+        if (unit_index, lesson_index) != (0, 0):
+            raise ValueError("bad output")
+        return make_lesson_content()
+
+    with pytest.raises(ValueError, match="bad output"):
+        _run(lesson_fn)
+
+
+def test_a_plan_is_held_to_the_requested_size_and_language():
+    plan = make_plan(4, 5, code_practice_policy="python")
+
+    fitted = fit_plan(plan, 2, 3, "none")
+
+    assert [len(unit.lessons) for unit in fitted.units] == [3, 3]
+    assert fitted.code_practice_policy == "none"
+    assert fit_plan(plan, 2, 3, "auto").code_practice_policy == "python"

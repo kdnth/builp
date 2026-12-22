@@ -8,10 +8,12 @@ succeeded | failed.
 """
 
 import logging
+import traceback
 
+import anthropic
 from sqlalchemy.orm import Session
 
-from app.agent.budget import TokenBudget, job_token_budget
+from app.agent.budget import TokenBudget, TokenBudgetExceeded, job_token_budget
 from app.agent.graph import run_generation
 from app.agent.llm import (
     CallUsage,
@@ -50,6 +52,33 @@ def _job_metrics(db: Session, job_id: str) -> dict | None:
         return None
 
 
+def _friendly_error(exc: Exception, *, own_key: bool) -> str:
+    """What the learner reads. It names what they can do, never the cause."""
+    if isinstance(exc, anthropic.APIStatusError):
+        if "credit balance" in str(exc).lower():
+            return (
+                "Your Anthropic account is out of credits. Add credits, then try again."
+                if own_key
+                else "Course generation is unavailable right now. Try again later."
+            )
+        if exc.status_code in (401, 403):
+            return (
+                "Anthropic did not accept your API key. Check the key and try again."
+                if own_key
+                else "Course generation is unavailable right now. Try again later."
+            )
+        if exc.status_code == 429 or exc.status_code >= 500:
+            return "The AI service is busy right now. Try again in a few minutes."
+    if isinstance(exc, anthropic.APIConnectionError):
+        return "Could not reach the AI service. Try again in a few minutes."
+    if isinstance(exc, TokenBudgetExceeded):
+        return (
+            "This course grew past the size limit for one request. Try fewer "
+            "units or lessons."
+        )
+    return "Something went wrong while writing this course. Try again."
+
+
 def _fail(
     db: Session,
     job: GenerationJob,
@@ -57,10 +86,30 @@ def _fail(
     model_config: GenerationModelConfig,
 ) -> None:
     """The top-level job boundary: every failure, model error included, must
-    land in the job row rather than crash a background thread silently."""
+    land in the job row rather than crash a background thread silently.
+
+    `job.error` is for the learner. For a developer, search the logs for
+    GENERATION_FAILED, or read `metrics -> 'error'` on the job row."""
+    db.refresh(job)  # The progress reporter moves `stage` in its own session.
+    secrets = [model_config.api_key or ""]
+    details = {
+        "type": type(exc).__name__,
+        "message": _sanitize_error(str(exc), secrets=secrets)[:2000],
+        "stage": job.stage,
+        "own_key": model_config.api_key is not None,
+    }
+    trace = "".join(traceback.format_exception(exc))
+    logger.error(
+        "GENERATION_FAILED job=%s stage=%s type=%s own_key=%s\n%s",
+        job.id,
+        details["stage"],
+        details["type"],
+        details["own_key"],
+        _sanitize_error(trace, secrets=secrets),
+    )
     job.status = "failed"
-    job.error = _sanitize_error(str(exc), secrets=[model_config.api_key or ""])[:2000]
-    job.metrics = _job_metrics(db, job.id)
+    job.error = _friendly_error(exc, own_key=model_config.api_key is not None)
+    job.metrics = {**(_job_metrics(db, job.id) or {}), "error": details}
     db.commit()
 
 
@@ -71,8 +120,9 @@ def _screen(
     budget: TokenBudget,
 ) -> ScreeningDecision:
     calls: list[CallUsage] = []
+    passed = False
     try:
-        return screen_topic(
+        decision = screen_topic(
             topic=job.topic,
             audience=job.audience,
             learning_goals=job.learning_goals,
@@ -81,9 +131,11 @@ def _screen(
             calls=calls,
             budget=budget,
         )
+        passed = True
+        return decision
     finally:
         metrics.record_stage(
-            StageMetrics(stage="screening", passed=True, attempts=1, calls=calls)
+            StageMetrics(stage="screening", passed=passed, calls=calls)
         )
 
 

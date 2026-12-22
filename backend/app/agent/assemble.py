@@ -1,9 +1,7 @@
-"""Turn generated stage output into the real Course shape.
+"""Turn generated output into the real Course shape.
 
-The model produces content; code assigns identity. Ids, and blank
-positions, are bookkeeping the model has no reason to get right, so they're
-assigned here, after generation, not asked for in the schemas in
-app/agent/schemas.py.
+The model writes content; code assigns identity. Ids are bookkeeping the
+model has no reason to get right, so they are assigned here.
 """
 
 import uuid
@@ -16,9 +14,12 @@ def _new_id() -> str:
     return str(uuid.uuid4())
 
 
+def _title(text: str, fallback: str) -> str:
+    return text.strip() or fallback
+
+
 CourseActivity = (
     course_schema.MatchingActivity
-    | course_schema.FillBlankActivity
     | course_schema.MultipleChoiceActivity
     | course_schema.OrderingActivity
     | course_schema.CategorizeActivity
@@ -31,8 +32,7 @@ def _assemble_activity(activity: gen.GeneratedActivity) -> CourseActivity:
         return course_schema.MatchingActivity(
             type="matching",
             id=_new_id(),
-            description=activity.description,
-            explanation=activity.explanation,
+            explanation=activity.explanation or None,
             pairs=[
                 course_schema.MatchingPair(
                     id=_new_id(), term=pair.term, definition=pair.definition
@@ -40,24 +40,12 @@ def _assemble_activity(activity: gen.GeneratedActivity) -> CourseActivity:
                 for pair in activity.pairs
             ],
         )
-    if isinstance(activity, gen.GeneratedFillBlankActivity):
-        return course_schema.FillBlankActivity(
-            type="fillBlank",
-            id=_new_id(),
-            description=activity.description,
-            explanation=activity.explanation,
-            text=activity.text,
-            blanks=[
-                course_schema.Blank(position=index, accepted=blank.accepted)
-                for index, blank in enumerate(activity.blanks)
-            ],
-        )
+
     if isinstance(activity, gen.GeneratedOrderingActivity):
         return course_schema.OrderingActivity(
             type="ordering",
             id=_new_id(),
-            description=activity.description,
-            explanation=activity.explanation,
+            explanation=activity.explanation or None,
             basis=activity.basis,
             items=activity.items,
         )
@@ -66,8 +54,7 @@ def _assemble_activity(activity: gen.GeneratedActivity) -> CourseActivity:
         return course_schema.CategorizeActivity(
             type="categorize",
             id=_new_id(),
-            description=activity.description,
-            explanation=activity.explanation,
+            explanation=activity.explanation or None,
             categories=activity.categories,
             items=[
                 course_schema.CategorizeItem(
@@ -81,23 +68,20 @@ def _assemble_activity(activity: gen.GeneratedActivity) -> CourseActivity:
         return course_schema.NumericActivity(
             type="numeric",
             id=_new_id(),
-            description=activity.description,
-            explanation=activity.explanation,
+            explanation=activity.explanation or None,
             question=activity.question,
             answer=activity.answer,
             tolerance=activity.tolerance,
-            unit=activity.unit,
+            unit=activity.unit or None,
         )
 
     return course_schema.MultipleChoiceActivity(
         type="multipleChoice",
         id=_new_id(),
-        description=activity.description,
-        explanation=activity.explanation,
-        passage=activity.passage,
+        explanation=activity.explanation or None,
+        passage=activity.passage or None,
         question=activity.question,
         options=activity.options,
-        optionExplanations=activity.option_explanations,
         correctIndex=activity.correct_index,
     )
 
@@ -108,7 +92,7 @@ def _assemble_code_practice(
     return course_schema.FunctionCodePractice(
         type="function",
         id=_new_id(),
-        title=practice.title,
+        title=_title(practice.title, "Code practice"),
         language=language,
         functionSignature=practice.function_signature,
         description=practice.description,
@@ -133,7 +117,9 @@ def assemble_lesson(
             course_schema.WrittenPage(
                 kind="written",
                 written=course_schema.WrittenLesson(
-                    id=_new_id(), title=section.title, markdown=section.markdown
+                    id=_new_id(),
+                    title=_title(section.title, title),
+                    markdown=section.markdown,
                 ),
             )
         )
@@ -153,7 +139,7 @@ def assemble_lesson(
                     kind="interactive",
                     practice=course_schema.InteractivePractice(
                         id=_new_id(),
-                        title=f"{section.title} check",
+                        title=f"{_title(section.title, title)} check",
                         activities=[
                             _assemble_activity(activity)
                             for activity in section.activities
@@ -165,14 +151,48 @@ def assemble_lesson(
     return course_schema.Lesson(id=_new_id(), title=title, pages=pages)
 
 
+def placeholder_lesson(planned: gen.PlannedLesson) -> course_schema.Lesson:
+    """Stands in for a lesson that could not be written, so one failed call
+    does not cost the learner the rest of the course."""
+    title = _title(planned.title, "Untitled lesson")
+    return course_schema.Lesson(
+        id=_new_id(),
+        title=title,
+        pages=[
+            course_schema.WrittenPage(
+                kind="written",
+                written=course_schema.WrittenLesson(
+                    id=_new_id(),
+                    title=title,
+                    markdown=(
+                        f"**Goal:** {planned.goal}\n\n"
+                        "This lesson could not be generated. The course's "
+                        "author can write it with **Edit course**."
+                    ),
+                ),
+            )
+        ],
+    )
+
+
 def assemble_course(
-    overview: gen.CourseOverview,
+    plan: gen.CoursePlan,
     unit_lessons: list[list[course_schema.Lesson]],
+    *,
+    course_type: course_schema.CourseType,
 ) -> course_schema.Course:
-    """`unit_lessons[i]` are the assembled lessons for `overview.units[i]`,
-    in the same order."""
+    """`unit_lessons[i]` are the lessons for `plan.units[i]`, in order."""
     units = [
-        course_schema.Unit(id=_new_id(), title=unit_summary.title, lessons=lessons)
-        for unit_summary, lessons in zip(overview.units, unit_lessons, strict=True)
+        course_schema.Unit(
+            id=_new_id(), title=_title(unit.title, f"Unit {index}"), lessons=lessons
+        )
+        for index, (unit, lessons) in enumerate(
+            zip(plan.units, unit_lessons, strict=True), start=1
+        )
     ]
-    return course_schema.Course(id=_new_id(), title=overview.title, units=units)
+    return course_schema.Course(
+        id=_new_id(),
+        title=_title(plan.title, "Untitled course"),
+        courseType=course_type,
+        units=units,
+    )
