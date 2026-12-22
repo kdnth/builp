@@ -19,6 +19,7 @@ import ResetPasswordPage from './features/auth/ResetPasswordPage'
 import CourseTreePage from './features/course-catalog/CourseTreePage'
 import ExplorePage from './features/course-catalog/ExplorePage'
 import UploadCoursePage from './features/course-catalog/UploadCoursePage'
+import CourseEditorPage from './features/course-editor/CourseEditorPage'
 import GenerateCoursePage from './features/generation/GenerateCoursePage'
 import GenerationJobPage from './features/generation/GenerationJobPage'
 import UnitPage from './features/lesson-viewer/UnitPage'
@@ -103,6 +104,7 @@ function App() {
                 }
               >
                 <Route index element={<CourseTreePage />} />
+                <Route path="edit" element={<CourseEditorPage />} />
                 <Route path="units/:unitId" element={<UnitPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />
