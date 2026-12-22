@@ -1,3 +1,7 @@
+import copy
+
+from app.auth import AuthenticatedUser, get_current_user
+from app.main import app
 from app.models import Course as CourseModel
 
 
@@ -396,3 +400,110 @@ def test_filter_by_tag(client, sample_course):
     assert [c["id"] for c in js_courses] == [id_b]
 
     assert client.get("/api/courses").json()["total"] == 2
+
+
+def _store(db_session, course_id, data, **values):
+    db_session.add(
+        CourseModel(id=course_id, title=course_id, data=data, tags=[], **values)
+    )
+    db_session.commit()
+
+
+def test_one_unreadable_course_does_not_hide_the_others(
+    client, sample_course, db_session
+):
+    client.post("/api/courses", json=sample_course)
+    _store(db_session, "no-units", {"title": "x", "units": []})
+    _store(db_session, "not-even-a-course", ["?"])
+    _store(db_session, "odd-type", sample_course, course_type="cooking")
+
+    response = client.get("/api/courses")
+
+    assert response.status_code == 200
+    counts = {c["title"]: c["lesson_count"] for c in response.json()["items"]}
+    assert counts == {
+        "Test Course": 1,
+        "no-units": 0,
+        "not-even-a-course": 0,
+        "odd-type": 1,
+    }
+    broken = client.get("/api/courses/no-units")
+    assert broken.status_code == 422
+    assert "can't be opened" in broken.json()["detail"]
+
+
+def _repeat_lesson(course: dict) -> dict:
+    lessons = course["units"][0]["lessons"]
+    course["units"][0]["lessons"] = [lessons[0], copy.deepcopy(lessons[0])]
+    return course
+
+
+def test_repeated_lesson_ids_are_made_unique_on_upload(client, sample_course):
+    body = client.post("/api/courses", json=_repeat_lesson(sample_course)).json()
+
+    assert [x["id"] for x in body["units"][0]["lessons"]] == ["l1", "l1-2"]
+
+
+def test_repeated_lesson_ids_in_a_stored_course_can_be_completed_apart(
+    client, sample_course, db_session
+):
+    _store(db_session, "old", _repeat_lesson(sample_course), owner_user_id="user-1")
+    lessons = client.get("/api/courses/old").json()["units"][0]["lessons"]
+    assert [lesson["id"] for lesson in lessons] == ["l1", "l1-2"]
+
+    client.post("/api/courses/old/progress/lessons/l1-2/complete")
+
+    progress = client.get("/api/courses/old/progress").json()
+    assert progress["completed_lesson_ids"] == ["l1-2"]
+
+
+def test_an_activity_nobody_can_answer_is_rejected(client, sample_course):
+    lesson = sample_course["units"][0]["lessons"][0]
+    lesson["interactivePractices"][0]["activities"][0]["correctIndex"] = 5
+
+    response = client.post("/api/courses", json=sample_course)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == (
+        "Unit One > Lesson One, activity 1: the correct answer is not one of "
+        "the options."
+    )
+
+
+def test_the_author_can_edit_a_course_and_progress_is_kept(client, sample_course):
+    course = client.post("/api/courses", json=sample_course).json()
+    url = f"/api/courses/{course['id']}"
+    client.post(f"{url}/progress/lessons/l1/complete")
+
+    course["title"] = "Better title"
+    course["courseType"] = "general"
+    course["id"] = "someone-elses-id"
+    course["units"][0]["lessons"][0]["title"] = "Better lesson"
+    response = client.put(url, json=course)
+
+    assert response.status_code == 200
+    saved = client.get(url).json()
+    assert saved["id"] == url.rsplit("/", 1)[1]
+    assert saved["title"] == "Better title"
+    assert saved["units"][0]["lessons"][0]["title"] == "Better lesson"
+    assert client.get(f"{url}/progress").json()["completed_lesson_ids"] == ["l1"]
+    listed = client.get("/api/courses").json()["items"][0]
+    assert (listed["title"], listed["course_type"]) == ("Better title", "general")
+
+
+def test_only_the_author_can_edit_a_course(client, sample_course):
+    course = client.post("/api/courses", json=sample_course).json()
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id="user-2")
+
+    response = client.put(f"/api/courses/{course['id']}", json=course)
+
+    assert response.status_code == 403
+    assert client.put("/api/courses/missing", json=course).status_code == 404
+
+
+def test_an_invalid_edit_leaves_the_course_unchanged(client, sample_course):
+    course = client.post("/api/courses", json=sample_course).json()
+    url = f"/api/courses/{course['id']}"
+
+    assert client.put(url, json={**course, "units": []}).status_code == 422
+    assert client.get(url).json() == course

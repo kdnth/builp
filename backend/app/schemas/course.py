@@ -272,26 +272,6 @@ class UpdateTagsRequest(BaseModel):
     tags: list[str]
 
 
-def summarize(
-    course: Course,
-    *,
-    tags: list[str],
-    owner_user_id: str | None,
-    saved: bool = False,
-) -> CourseSummary:
-    lesson_count = sum(len(unit.lessons) for unit in course.units)
-    return CourseSummary(
-        id=course.id,
-        title=course.title,
-        course_type=course.courseType,
-        unit_count=len(course.units),
-        lesson_count=lesson_count,
-        tags=tags,
-        owner_user_id=owner_user_id,
-        saved=saved,
-    )
-
-
 def lesson_pages(lesson: Lesson) -> list[LessonPage]:
     """The pages of a lesson, in order, whichever shape it was written in."""
     if lesson.pages:
@@ -308,3 +288,84 @@ def lesson_pages(lesson: Lesson) -> list[LessonPage]:
         for practice in lesson.interactivePractices
     ]
     return pages
+
+
+def _activities(lesson: Lesson) -> list[InteractiveActivity]:
+    return [
+        activity
+        for page in lesson_pages(lesson)
+        if isinstance(page, InteractivePage)
+        for activity in page.practice.activities
+    ]
+
+
+def ensure_unique_ids(course: Course) -> Course:
+    """Rename repeated ids in place: the second "l1" becomes "l1-2".
+
+    Progress is stored per lesson id, and answers per activity id, so a
+    repeated id marks two things complete at once or locks a lesson for
+    good. The result only depends on the course, so a stored course with
+    repeated ids reads the same way every time.
+    """
+
+    def unique(value: str, seen: set[str], taken: set[str]) -> str:
+        candidate, number = value, 2
+        while candidate in seen or (candidate != value and candidate in taken):
+            candidate = f"{value}-{number}"
+            number += 1
+        seen.add(candidate)
+        return candidate
+
+    def rename(items: list) -> None:
+        taken = {item.id for item in items}
+        seen: set[str] = set()
+        for item in items:
+            item.id = unique(item.id, seen, taken)
+
+    rename(course.units)
+    lessons = [lesson for unit in course.units for lesson in unit.lessons]
+    rename(lessons)
+    for lesson in lessons:
+        pages = lesson_pages(lesson)
+        rename([page.practice for page in pages if not isinstance(page, WrittenPage)])
+        activities = _activities(lesson)
+        rename(activities)
+        for activity in activities:
+            if isinstance(activity, MatchingActivity):
+                rename(activity.pairs)
+            elif isinstance(activity, CategorizeActivity):
+                rename(activity.items)
+    return course
+
+
+def _activity_problem(activity: InteractiveActivity) -> str | None:
+    if isinstance(activity, MultipleChoiceActivity):
+        if activity.correctIndex >= len(activity.options):
+            return "the correct answer is not one of the options"
+    elif isinstance(activity, CategorizeActivity):
+        for item in activity.items:
+            if item.category not in activity.categories:
+                return (
+                    f'"{item.text}" is in "{item.category}", which is not one of '
+                    "the categories"
+                )
+    elif isinstance(activity, FillBlankActivity):
+        count = activity.text.count("{{blank}}")
+        if count != len(activity.blanks):
+            return f"the text has {count} blanks but {len(activity.blanks)} answers"
+    return None
+
+
+def course_problems(course: Course) -> list[str]:
+    """Mistakes that would stop a learner from ever finishing a lesson.
+    Checked when a course is written, never when it is read."""
+    problems: list[str] = []
+    for unit in course.units:
+        for lesson in unit.lessons:
+            for number, activity in enumerate(_activities(lesson), start=1):
+                problem = _activity_problem(activity)
+                if problem:
+                    problems.append(
+                        f"{unit.title} > {lesson.title}, activity {number}: {problem}."
+                    )
+    return problems

@@ -1,6 +1,9 @@
+import logging
+from typing import get_args
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import ValidationError
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
@@ -16,8 +19,11 @@ from app.schemas.course import (
     CourseType,
     PaginatedCourses,
     UpdateTagsRequest,
-    summarize,
+    course_problems,
+    ensure_unique_ids,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/courses", tags=["courses"])
 
@@ -43,6 +49,59 @@ def is_course_saved_by(db: Session, row: CourseModel, user_id: str) -> bool:
             )
         )
         is not None
+    )
+
+
+def _summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
+    """Built from the row and a loose look at the document, never a full
+    validation: one unreadable course must not empty the whole catalog."""
+    units = row.data.get("units") if isinstance(row.data, dict) else None
+    units = [u for u in units if isinstance(u, dict)] if isinstance(units, list) else []
+    lessons = [unit.get("lessons") for unit in units]
+    known_type = row.course_type in get_args(CourseType)
+    return CourseSummary(
+        id=row.id,
+        title=row.title,
+        course_type=row.course_type if known_type else "programming",
+        unit_count=len(units),
+        lesson_count=sum(len(item) for item in lessons if isinstance(item, list)),
+        tags=row.tags or [],
+        owner_user_id=row.owner_user_id,
+        saved=saved,
+    )
+
+
+def read_course(row: CourseModel) -> Course:
+    """The stored document as a Course, ready to show or track."""
+    try:
+        return ensure_unique_ids(Course.model_validate(row.data))
+    except ValidationError as exc:
+        logger.error("Stored course %s cannot be read: %s", row.id, exc)
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="This course's data is damaged and can't be opened.",
+        ) from exc
+
+
+def _prepare_for_storage(course: Course) -> Course:
+    problems = course_problems(course)
+    if problems:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=" ".join(problems[:5]),
+        )
+    return ensure_unique_ids(course)
+
+
+def _detail(row: CourseModel, course: Course, *, saved: bool) -> CourseDetail:
+    return CourseDetail.model_validate(
+        {
+            **course.model_dump(mode="json"),
+            "id": row.id,
+            "tags": row.tags or [],
+            "owner_user_id": row.owner_user_id,
+            "saved": saved,
+        }
     )
 
 
@@ -81,25 +140,22 @@ def list_courses(
         _saved_course_ids(db, current_user.id) if current_user is not None else set()
     )
 
-    def _summarize(row: CourseModel) -> CourseSummary:
+    def _with_saved(row: CourseModel) -> CourseSummary:
         saved = current_user is not None and (
             row.owner_user_id == current_user.id or row.id in saved_ids
         )
-        return summarize(
-            Course.model_validate(row.data),
-            tags=row.tags,
-            owner_user_id=row.owner_user_id,
-            saved=saved,
-        )
+        return _summarize(row, saved=saved)
 
     if tag:
-        summaries = [s for s in (_summarize(row) for row in db.scalars(query)) if tag in s.tags]
+        summaries = [
+            _with_saved(row) for row in db.scalars(query) if tag in (row.tags or [])
+        ]
         total = len(summaries)
         items = summaries[offset : offset + limit]
     else:
         total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
         rows = db.scalars(query.offset(offset).limit(limit)).all()
-        items = [_summarize(row) for row in rows]
+        items = [_with_saved(row) for row in rows]
 
     return PaginatedCourses(items=items, total=total)
 
@@ -116,14 +172,7 @@ def get_course(
             status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
         )
     saved = current_user is not None and is_course_saved_by(db, row, current_user.id)
-    return CourseDetail.model_validate(
-        {
-            **row.data,
-            "tags": row.tags,
-            "owner_user_id": row.owner_user_id,
-            "saved": saved,
-        }
-    )
+    return _detail(row, read_course(row), saved=saved)
 
 
 @router.post("", response_model=CourseDetail, status_code=status.HTTP_201_CREATED)
@@ -132,30 +181,56 @@ def create_course(
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> CourseDetail:
-    new_id = str(uuid4())
-    forked_from_id = course.forkedFromId
-    if forked_from_id is not None and db.get(CourseModel, forked_from_id) is None:
-        forked_from_id = None
+    course = _prepare_for_storage(course)
+    course.id = str(uuid4())
+    if (
+        course.forkedFromId is not None
+        and db.get(CourseModel, course.forkedFromId) is None
+    ):
+        course.forkedFromId = None
 
-    content = {
-        **course.model_dump(mode="json"),
-        "id": new_id,
-        "forkedFromId": forked_from_id,
-    }
     row = CourseModel(
-        id=new_id,
+        id=course.id,
         title=course.title,
         course_type=course.courseType,
-        data=content,
+        data=course.model_dump(mode="json"),
         owner_user_id=user.id,
-        forked_from_id=forked_from_id,
+        forked_from_id=course.forkedFromId,
         tags=[],
     )
     db.add(row)
     db.commit()
-    return CourseDetail.model_validate(
-        {**content, "tags": [], "owner_user_id": user.id, "saved": True}
-    )
+    return _detail(row, course, saved=True)
+
+
+@router.put("/{course_id}", response_model=CourseDetail)
+def update_course(
+    course_id: str,
+    course: Course,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> CourseDetail:
+    """Replace a course's content. Lessons keep their ids, so learners keep
+    their progress."""
+    row = db.get(CourseModel, course_id)
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Course not found."
+        )
+    if row.owner_user_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the course's author can edit it.",
+        )
+
+    course = _prepare_for_storage(course)
+    course.id = row.id
+    course.forkedFromId = row.forked_from_id
+    row.title = course.title
+    row.course_type = course.courseType
+    row.data = course.model_dump(mode="json")
+    db.commit()
+    return _detail(row, course, saved=True)
 
 
 @router.patch("/{course_id}/tags", response_model=CourseSummary)
@@ -176,16 +251,10 @@ def update_course_tags(
             detail="Only the course's author can change its tags.",
         )
 
-
     row.tags = sorted({t.strip() for t in payload.tags if t.strip()})
     db.commit()
 
-    return summarize(
-        Course.model_validate(row.data),
-        tags=row.tags,
-        owner_user_id=row.owner_user_id,
-        saved=True,
-    )
+    return _summarize(row, saved=True)
 
 
 @router.post("/{course_id}/save", status_code=status.HTTP_204_NO_CONTENT)
@@ -256,19 +325,17 @@ def unsave_course(
 def delete_course(
     course_id: str,
     db: Session = Depends(get_db),
-    user: AuthenticatedUser = Depends(get_current_user)
-    ) -> Response:
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> Response:
     row = db.get(CourseModel, course_id)
     if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND
-        )
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     if row.owner_user_id != user.id:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Only the course's owner can delete a course.",
-                )
-    
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the course's owner can delete a course.",
+        )
+
     db.delete(row)
     db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

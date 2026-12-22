@@ -1,3 +1,6 @@
+from unittest.mock import patch
+
+
 def test_progress_starts_empty(client, sample_course):
     course_id = client.post("/api/courses", json=sample_course).json()["id"]
     response = client.get(f"/api/courses/{course_id}/progress")
@@ -37,9 +40,7 @@ def test_progress_is_scoped_per_user(client, sample_course, current_user):
 
     app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(id="user-2")
     try:
-        other_users_progress = client.get(
-            f"/api/courses/{course_id}/progress"
-        ).json()
+        other_users_progress = client.get(f"/api/courses/{course_id}/progress").json()
     finally:
         app.dependency_overrides[get_current_user] = lambda: current_user
 
@@ -68,9 +69,10 @@ def test_complete_lesson_requires_saved_course(client, sample_course):
 
     response = client.post(f"/api/courses/{course_id}/progress/lessons/l1/complete")
     assert response.status_code == 403
-    assert client.get(f"/api/courses/{course_id}/progress").json()[
-        "completed_lesson_ids"
-    ] == []
+    assert (
+        client.get(f"/api/courses/{course_id}/progress").json()["completed_lesson_ids"]
+        == []
+    )
 
     client.post(f"/api/courses/{course_id}/save")
     response = client.post(f"/api/courses/{course_id}/progress/lessons/l1/complete")
@@ -105,6 +107,48 @@ def test_unsave_deletes_progress(client, sample_course):
     client.post(f"/api/courses/{course_id}/progress/lessons/l1/complete")
 
     assert client.delete(f"/api/courses/{course_id}/save").status_code == 204
-    assert client.get(f"/api/courses/{course_id}/progress").json()[
-        "completed_lesson_ids"
-    ] == []
+    assert (
+        client.get(f"/api/courses/{course_id}/progress").json()["completed_lesson_ids"]
+        == []
+    )
+
+
+def test_a_lesson_that_is_not_in_the_course_cannot_be_completed(client, sample_course):
+    course_id = client.post("/api/courses", json=sample_course).json()["id"]
+
+    response = client.post(f"/api/courses/{course_id}/progress/lessons/nope/complete")
+
+    assert response.status_code == 404
+
+
+def test_progress_leaves_out_lessons_the_author_removed(client, sample_course):
+    course = client.post("/api/courses", json=sample_course).json()
+    url = f"/api/courses/{course['id']}"
+    client.post(f"{url}/progress/lessons/l1/complete")
+
+    course["units"][0]["lessons"][0]["id"] = "replacement"
+    client.put(url, json=course)
+
+    assert client.get(f"{url}/progress").json()["completed_lesson_ids"] == []
+
+
+def test_the_same_completion_sent_twice_at_once_is_not_an_error(client, sample_course):
+    """Both requests look before either writes, so the second one's insert
+    hits the unique constraint."""
+    course_id = client.post("/api/courses", json=sample_course).json()["id"]
+    url = f"/api/courses/{course_id}/progress/lessons/l1/complete"
+    client.post(url)
+
+    from app.routers import progress
+
+    real_find, looks = progress._find_completion, []
+
+    def blind_first_look(*args):
+        looks.append(args)
+        return None if len(looks) == 1 else real_find(*args)
+
+    with patch.object(progress, "_find_completion", blind_first_look):
+        response = client.post(url)
+
+    assert response.status_code == 200
+    assert len(looks) == 2
