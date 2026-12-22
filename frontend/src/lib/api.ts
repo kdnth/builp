@@ -299,3 +299,80 @@ export async function getGenerationJob(jobId: string): Promise<GenerationJob> {
   const response = await authorizedFetch(`/api/generation-jobs/${jobId}`)
   return parseOrThrow(response, "We couldn't check on your course.")
 }
+
+export type ReportKind = 'problem' | 'question' | 'idea'
+export type ReportStatus = 'new' | 'working' | 'done'
+
+export interface ReportInput {
+  kind: ReportKind
+  message: string
+  contact_email: string | null
+  page: string | null
+  job_id: string | null
+}
+
+export interface Report extends ReportInput {
+  id: string
+  status: ReportStatus
+  user_id: string | null
+  user_agent: string | null
+  job: {
+    status: string
+    topic: string
+    stage: string | null
+    error: Record<string, unknown> | null
+  } | null
+  created_at: string
+  updated_at: string
+  notes: { author: string; body: string; created_at: string }[]
+}
+
+export async function sendReport(input: ReportInput): Promise<void> {
+  const response = await authorizedFetch('/api/reports', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return parseVoidOrThrow(response, "That didn't send.")
+}
+
+export async function canReadReports(): Promise<boolean> {
+  const response = await authorizedFetch('/api/reports/access')
+  const { allowed } = await parseOrThrow<{ allowed: boolean }>(
+    response,
+    "We couldn't check who you are.",
+  )
+  return allowed
+}
+
+export async function listReports(
+  show: 'open' | 'done',
+): Promise<{ items: Report[]; open_count: number }> {
+  const response = await authorizedFetch(`/api/reports?show=${show}`)
+  return parseOrThrow(response, "We couldn't load the reports.")
+}
+
+export async function setReportStatus(
+  id: string,
+  status: ReportStatus,
+): Promise<Report> {
+  const response = await authorizedFetch(`/api/reports/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  })
+  return parseOrThrow(response, "That didn't save.")
+}
+
+export async function addReportNote(id: string, body: string): Promise<Report> {
+  const response = await authorizedFetch(`/api/reports/${id}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ body }),
+  })
+  return parseOrThrow(response, "That note didn't save.")
+}
+
+export async function deleteReport(id: string): Promise<void> {
+  const response = await authorizedFetch(`/api/reports/${id}`, {
+    method: 'DELETE',
+  })
+  return parseVoidOrThrow(response, "We couldn't delete that.")
+}

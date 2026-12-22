@@ -36,6 +36,20 @@ class Settings(BaseSettings):
     neon_auth_jwks_url: str | None = None
     neon_auth_issuer: str | None = None
 
+    # Who can read help reports. See app/routers/reports.py. Comma-separated.
+    admin_emails: str = ""
+    # Lets a script or assistant read reports without signing in, through the
+    # X-Reports-Key header. Unset, or shorter than 20 characters, turns it off.
+    reports_key: str | None = None
+
+    @property
+    def admin_email_set(self) -> set[str]:
+        return {
+            email.strip().lower()
+            for email in self.admin_emails.split(",")
+            if email.strip()
+        }
+
     @property
     def auth_configured(self) -> bool:
         return bool(self.neon_auth_url or self.neon_auth_jwks_url)

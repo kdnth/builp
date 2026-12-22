@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   Alert,
+  Anchor,
   Badge,
   Button,
   Container,
@@ -156,7 +157,15 @@ export default function GenerationJobPage() {
               </Stack>
             </Alert>
             <Text size="xs" c="dimmed">
-              Still stuck? Let us know and mention {job.id.slice(0, 8)}.
+              Still stuck?{' '}
+              <Anchor
+                component={Link}
+                to="/help"
+                state={{ from: `/courses/generate/${job.id}`, jobId: job.id }}
+                size="xs"
+              >
+                Tell us about it
+              </Anchor>
             </Text>
             <Button component={Link} to="/courses/generate">
               Try again

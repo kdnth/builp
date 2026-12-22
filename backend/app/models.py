@@ -10,7 +10,7 @@ from sqlalchemy import (
     UniqueConstraint,
     true,
 )
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
@@ -151,6 +151,52 @@ class GenerationStageMetric(Base):
         Integer, nullable=False, default=0
     )
     detail: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow
+    )
+
+
+class Report(Base):
+    """A problem or question someone sent from the Help page."""
+
+    __tablename__ = "reports"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    kind: Mapped[str] = mapped_column(String, nullable=False)
+    message: Mapped[str] = mapped_column(String, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String, nullable=False, default="new", server_default="new", index=True
+    )
+    contact_email: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Unset when the sender was signed out, such as someone stuck at sign-up.
+    user_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    page: Mapped[str | None] = mapped_column(String, nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Sent by the browser, so it may name no job. Not a foreign key.
+    job_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, index=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+    notes: Mapped[list["ReportNote"]] = relationship(
+        order_by="ReportNote.id", cascade="all, delete-orphan", lazy="selectin"
+    )
+
+
+class ReportNote(Base):
+    """What the people handling a report wrote about it. Senders never see it."""
+
+    __tablename__ = "report_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[str] = mapped_column(
+        ForeignKey("reports.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    author: Mapped[str] = mapped_column(String, nullable=False)
+    body: Mapped[str] = mapped_column(String, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow
     )

@@ -13,6 +13,9 @@ _bearer_scheme = HTTPBearer(auto_error=False)
 class AuthenticatedUser:
     id: str
     email: str | None = None
+    # Anyone can type any address at sign-up. Only a verified one proves who
+    # they are.
+    email_verified: bool = False
 
 
 def _jwks_url(settings: Settings) -> str:
@@ -76,7 +79,11 @@ def get_current_user(
             detail="Token has no subject claim.",
         )
 
-    return AuthenticatedUser(id=user_id, email=payload.get("email"))
+    return AuthenticatedUser(
+        id=user_id,
+        email=payload.get("email"),
+        email_verified=payload.get("emailVerified") is True,
+    )
 
 
 def get_current_user_optional(

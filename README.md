@@ -68,6 +68,19 @@ These auth flows depend on Neon Auth settings in your Neon project:
 
 Password reset is available when email authentication is enabled.
 
+### Help reports
+
+Anyone can write in from the **Help** page, signed in or not. Messages show up
+on `/reports`, which refreshes itself.
+
+- `ADMIN_EMAILS` (backend): comma-separated emails that can open `/reports`.
+  The person signs in with that email, and it has to be verified.
+- `REPORTS_KEY` (backend, optional): lets a script or assistant use
+  `/api/reports` by sending it in the `X-Reports-Key` header. At least 20
+  random characters.
+- `VITE_CONTACT_EMAIL` (frontend, optional): a public address to show on the
+  Help page.
+
 ### Generation modes
 
 Users can choose one of two generation paths when creating a course:

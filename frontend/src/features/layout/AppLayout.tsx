@@ -18,18 +18,60 @@ import { Notifications } from '@mantine/notifications'
 import {
   BookBookmarkIcon,
   CompassIcon,
+  LifebuoyIcon,
   MoonIcon,
   SunIcon,
+  TrayIcon,
+  type Icon,
 } from '@phosphor-icons/react'
+import { useEffect, useState } from 'react'
+import { canReadReports } from '../../lib/api'
+import { useAuthSession } from '../../lib/auth'
 import AuthStatus from './AuthStatus'
 import GenerationJobIndicator from '../generation/GenerationJobIndicator'
 import GenerationJobsWatcher from '../generation/GenerationJobsWatcher'
 import logo from '../../assets/logo.png'
 
-const navItems = [
+interface NavItem {
+  to: string
+  label: string
+  Icon: Icon
+}
+
+const baseNavItems: NavItem[] = [
   { to: '/explore', label: 'Explore', Icon: CompassIcon },
   { to: '/', label: 'My Courses', Icon: BookBookmarkIcon },
+  { to: '/help', label: 'Help', Icon: LifebuoyIcon },
 ]
+
+const reportsNavItem: NavItem = {
+  to: '/reports',
+  label: 'Reports',
+  Icon: TrayIcon,
+}
+
+/** Whether to show the Reports link. The API decides who can open the page. */
+function useCanReadReports() {
+  const userId = useAuthSession().data?.user.id
+  const [allowedUserId, setAllowedUserId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    canReadReports()
+      .then((allowed) => {
+        if (!cancelled && allowed) setAllowedUserId(userId)
+      })
+      .catch(() => {
+        // api.ts logged it. The link stays hidden.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+
+  return userId !== undefined && allowedUserId === userId
+}
 
 function ColorSchemeToggle() {
   const { setColorScheme } = useMantineColorScheme()
@@ -58,6 +100,9 @@ function ColorSchemeToggle() {
 export default function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure(false)
   const { pathname } = useLocation()
+  const navItems = useCanReadReports()
+    ? [...baseNavItems, reportsNavItem]
+    : baseNavItems
 
   return (
     <AppShell
@@ -97,6 +142,7 @@ export default function AppLayout() {
                   key={to}
                   component={Link}
                   to={to}
+                  state={{ from: pathname }}
                   underline="never"
                   c="dimmed"
                 >
@@ -123,6 +169,7 @@ export default function AppLayout() {
             key={to}
             component={Link}
             to={to}
+            state={{ from: pathname }}
             label={label}
             leftSection={<Icon size={16} />}
             active={pathname === to}

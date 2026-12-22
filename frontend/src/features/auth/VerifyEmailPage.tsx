@@ -226,6 +226,16 @@ export default function VerifyEmailPage() {
               Send a new code
             </Button>
             <Text size="sm" c="dimmed">
+              No code after a few minutes?{' '}
+              <Anchor
+                component={Link}
+                to="/help"
+                state={{ from: '/verify-email' }}
+              >
+                Get help
+              </Anchor>
+            </Text>
+            <Text size="sm" c="dimmed">
               Already confirmed?{' '}
               <Anchor component={Link} to="/sign-in">
                 Sign in
