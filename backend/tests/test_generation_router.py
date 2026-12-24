@@ -1,6 +1,9 @@
 from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
+from app.auth import AuthenticatedUser, get_current_user
+from app.config import Settings, get_settings
+from app.main import app
 from app.models import GenerationJob
 
 
@@ -196,6 +199,36 @@ def test_create_generation_job_rate_limited(client):
 
     assert second.status_code == 429
     assert "24 hours" in second.json()["detail"]
+
+
+def _free_attempts(client, db_session, *, email_verified: bool) -> list[int]:
+    """Two courses in a row, then another after three failures."""
+    app.dependency_overrides[get_settings] = lambda: Settings(
+        admin_emails="owner@example.com"
+    )
+    app.dependency_overrides[get_current_user] = lambda: AuthenticatedUser(
+        id="owner", email="owner@example.com", email_verified=email_verified
+    )
+
+    def make() -> int:
+        body = {"topic": "x", "audience": "y"}
+        return client.post("/api/generation-jobs", json=body).status_code
+
+    with patch("app.routers.generation.run_generation_job"):
+        codes = [make(), make()]
+        db_session.query(GenerationJob).update({"status": "failed"})
+        db_session.commit()
+        codes += [make(), make()]
+    return codes
+
+
+def test_admins_have_no_daily_limit(client, db_session):
+    assert _free_attempts(client, db_session, email_verified=True) == [201] * 4
+
+
+def test_an_unverified_admin_email_is_still_limited(client, db_session):
+    codes = _free_attempts(client, db_session, email_verified=False)
+    assert codes == [201, 429, 201, 429]
 
 
 def test_provider_api_key_mode_bypasses_rate_limit(client):

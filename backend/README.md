@@ -78,7 +78,7 @@ course id. Tests check that every file is one the app would accept.
 - `GET /api/courses/{course_id}/progress` - the signed-in user's completed lesson ids for a course. Requires auth.
 - `POST /api/courses/{course_id}/progress/lessons/{lesson_id}/complete` - mark a lesson complete for the signed-in user. Requires auth. Safe to call more than once.
 - `POST /api/generation-jobs` - start generating a course with AI. Requires auth. Returns immediately with a job id; runs as a background task. Supports two modes:
-  - `generation_mode=free_credit` (default): server-managed provider key, one course per rolling 24-hour window per user (see "The daily free credit").
+  - `generation_mode=free_credit` (default): server-managed provider key, one course per rolling 24-hour window per user, no limit for admins (see "The daily free credit").
   - `generation_mode=provider_api_key`: user supplies `provider` (`anthropic`) and `provider_api_key`, and this bypasses the free-credit rate limit.
 - `GET /api/generation-jobs/{job_id}` - poll a generation job's status. Requires auth. Returns the new course's id once it succeeds.
 

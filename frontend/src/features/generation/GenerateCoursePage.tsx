@@ -105,7 +105,11 @@ export default function GenerateCoursePage() {
     previous?.reading_style ?? 'single',
   )
   const [moreOptionsOpen, setMoreOptionsOpen] = useState(
-    Boolean(previous?.num_units || previous?.lessons_per_unit),
+    Boolean(
+      previous?.num_units ||
+      previous?.lessons_per_unit ||
+      (previous?.course_type === 'general' && previous.language !== 'auto'),
+    ),
   )
   const [generationMode, setGenerationMode] =
     useState<GenerationMode>('free_credit')
@@ -221,7 +225,7 @@ export default function GenerateCoursePage() {
               ]}
             />
           </Stack>
-          {courseType === 'programming' ? (
+          {courseType === 'programming' && (
             <Stack gap={4}>
               <Text size="sm" fw={500}>
                 Programming language
@@ -235,22 +239,6 @@ export default function GenerateCoursePage() {
                 ]}
               />
             </Stack>
-          ) : (
-            <Select
-              label="Code practice"
-              description="Handy for subjects like statistics."
-              value={language}
-              onChange={(value) =>
-                setLanguage((value as CodePracticeChoice) ?? 'auto')
-              }
-              allowDeselect={false}
-              data={[
-                { label: 'Decide for me', value: 'auto' },
-                { label: 'No code practice', value: 'none' },
-                { label: 'Python', value: 'python' },
-                { label: 'JavaScript', value: 'javascript' },
-              ]}
-            />
           )}
           <TextInput
             label="What should it teach?"
@@ -307,6 +295,23 @@ export default function GenerateCoursePage() {
           </Anchor>
           <Collapse expanded={moreOptionsOpen}>
             <Stack gap="md">
+              {courseType === 'general' && (
+                <Select
+                  label="Code practice"
+                  description="Handy for subjects like statistics."
+                  value={language}
+                  onChange={(value) =>
+                    setLanguage((value as CodePracticeChoice) ?? 'auto')
+                  }
+                  allowDeselect={false}
+                  data={[
+                    { label: 'Decide for me', value: 'auto' },
+                    { label: 'No code practice', value: 'none' },
+                    { label: 'Python', value: 'python' },
+                    { label: 'JavaScript', value: 'javascript' },
+                  ]}
+                />
+              )}
               <Select
                 label="Level"
                 value={level}

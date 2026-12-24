@@ -9,8 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.agent.llm import GenerationModelConfig, default_free_credit_model_config
 from app.agent.run import run_generation_job
-from app.auth import AuthenticatedUser, get_current_user
+from app.auth import AuthenticatedUser, get_current_user, is_admin
 from app.authors import get_current_author
+from app.config import Settings, get_settings
 from app.database import get_db
 from app.models import GenerationJob
 from app.schemas.generation import CreateGenerationJobRequest, GenerationJobResponse
@@ -21,7 +22,7 @@ router = APIRouter(prefix="/api/generation-jobs", tags=["generation"])
 
 # Free generation is limited to one course per rolling 24h window per user.
 # Only a job that is still running or that produced a course uses the credit:
-# a failure is ours, not the learner's.
+# a failure is ours, not the learner's. Admins have no limit.
 _RATE_LIMIT_WINDOW = timedelta(hours=24)
 _CREDIT_STATUSES = ("pending", "running", "succeeded")
 # Attempts that made no course still cost money, so they are capped to stop
@@ -157,9 +158,10 @@ def create_generation_job(
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
 ) -> GenerationJob:
     model_config, uses_free_credit = _resolve_model_config(payload)
-    if uses_free_credit:
+    if uses_free_credit and not is_admin(user, settings):
         # A job that died with the server must not hold the credit.
         _fail_stale_jobs(db=db, user=user)
         _lock_user_jobs(db=db, user=user)
