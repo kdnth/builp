@@ -13,6 +13,11 @@ import ActivityHeader from './ActivityHeader'
 import LessonMarkdown from './LessonMarkdown'
 import classes from './Lesson.module.css'
 
+// "1,200" is 1200 to some readers and 1.2 to others, so go by their settings.
+const DECIMAL_SEPARATORS = (1.5).toLocaleString().includes(',')
+  ? [',', '.']
+  : ['.']
+
 interface NumericComponentProps {
   activity: Numeric
   onComplete: (activityId: string, isComplete: boolean) => void
@@ -36,7 +41,8 @@ export default function NumericComponent({
     onComplete(activity.id, resolved)
   }, [resolved, activity.id, onComplete])
 
-  function handleSubmit() {
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
     const answer = typeof value === 'number' ? value : Number(value)
     const isCorrect =
       Number.isFinite(answer) &&
@@ -63,7 +69,7 @@ export default function NumericComponent({
 
   return (
     <section className={classes.activity}>
-      <Stack gap="md">
+      <Stack component="form" gap="md" onSubmit={handleSubmit}>
         <ActivityHeader
           title="Work it out"
           status={status}
@@ -86,6 +92,12 @@ export default function NumericComponent({
           }}
           disabled={resolved}
           placeholder="Your answer"
+          allowedDecimalSeparators={DECIMAL_SEPARATORS}
+          // The iPhone's number pad has no minus key. Set here because
+          // NumberInput ignores an inputMode prop.
+          ref={(input) => {
+            if (input && activity.answer < 0) input.inputMode = 'text'
+          }}
           suffix={activity.unit ? ` ${activity.unit}` : undefined}
           w={{ base: '100%', sm: 220 }}
           aria-label="Your answer"
@@ -98,7 +110,7 @@ export default function NumericComponent({
         <Group gap="xs">
           <Button
             disabled={value === '' || resolved}
-            onClick={handleSubmit}
+            type="submit"
             color={passed ? 'green' : revealed ? 'yellow' : undefined}
           >
             {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check it'}
