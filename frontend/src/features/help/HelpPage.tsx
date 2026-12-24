@@ -30,19 +30,15 @@ export default function HelpPage() {
         <Stack gap="md" ref={form}>
           <Stack gap={4}>
             <Title order={2}>Send us a message</Title>
-            <Text className="soft">
-              A person reads every one.
-              {CONTACT_EMAIL && (
-                <>
-                  {' '}
-                  You can also email{' '}
-                  <Anchor href={`mailto:${CONTACT_EMAIL}`}>
-                    {CONTACT_EMAIL}
-                  </Anchor>
-                  .
-                </>
-              )}
-            </Text>
+            {CONTACT_EMAIL && (
+              <Text className="soft">
+                You can also email{' '}
+                <Anchor href={`mailto:${CONTACT_EMAIL}`}>
+                  {CONTACT_EMAIL}
+                </Anchor>
+                .
+              </Text>
+            )}
           </Stack>
           <ReportForm
             key={handedOver}

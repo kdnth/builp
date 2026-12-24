@@ -51,15 +51,6 @@ export default function ReportForm({
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const place = pageDetail ?? page
-  const included = [
-    place && `where you were (${place})`,
-    errorDetail && 'what went wrong',
-    'your browser type',
-  ]
-    .filter(Boolean)
-    .join(', ')
-    .replace(/, ([^,]*)$/, ' and $1')
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -132,9 +123,6 @@ export default function ReportForm({
           value={email}
           onChange={(e) => setTypedEmail(e.currentTarget.value)}
         />
-        <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-          We'll include {included}.
-        </Text>
         {error && (
           <Alert
             color="red"
