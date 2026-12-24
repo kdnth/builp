@@ -158,8 +158,10 @@ call like 'add(a, b)' or 'isPalindrome(s)'. Write reference_solution as a \
 complete, correct JavaScript function implementing it, e.g. \
 'function add(a, b) { return a + b }' - this is used only to verify your \
 test suite is internally consistent, and is never shown to the learner. \
-Write at least 2 test cases that a correct solution would pass, including \
-at least one edge case.""",
+The function may return a Promise: the test awaits it, and expected_output \
+is what it resolves to. Write at least 2 test cases that a correct solution \
+would pass, including at least one edge case. The description must say what \
+to return for every edge case the tests use.""",
     "python": """For a code practice: write function_signature as a plain \
 call with snake_case names, like 'add(a, b)' or 'is_palindrome(s)'. Write \
 reference_solution as a complete, correct Python function implementing \
@@ -167,13 +169,14 @@ it, e.g. 'def add(a, b):\\n    return a + b'. Use only the standard library, \
 and do not read input or files. This is used only to verify your test \
 suite is internally consistent, and is never shown to the learner. Write \
 at least 2 test cases that a correct solution would pass, including at \
-least one edge case.
+least one edge case. The description must say what to return for every edge \
+case the tests use.
 
 The function must return a JSON-compatible value: a number, string, bool, \
 None, list, or dict with string keys. Do not return a tuple, set, or \
 custom object, and do not return NaN or infinity. The learner's result is \
-compared as JSON, so 2.0 matches an expected 2, and dict keys must be in \
-the same order as in expected_output.""",
+compared as JSON, so 2.0 matches an expected 2, and the order of dict keys \
+does not matter.""",
 }
 
 _CODE_PRACTICE_VALUES = """Encode every test-case argument and \

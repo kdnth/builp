@@ -44,20 +44,36 @@ try {
   process.exit(0);
 }
 
+// Key order does not matter, as in the app (compareOutput.ts).
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value === null || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.keys(value).sort().map((key) => [key, canonical(value[key])])
+  );
+}
+
+function encode(value) {
+  const json = JSON.stringify(value);
+  return json === undefined ? json : JSON.stringify(canonical(JSON.parse(json)));
+}
+
+(async () => {
 const mismatches = [];
 for (const [index, testCase] of testCases.entries()) {
   try {
-    const actual = fn(...testCase.input);
+    const actual = await fn(...testCase.input);
     const args = JSON.stringify(testCase.input).slice(1, -1);
     const expected = JSON.stringify(testCase.expected_output);
-    if (JSON.stringify(actual) !== expected) {
+    if (encode(actual) !== encode(testCase.expected_output)) {
       mismatches.push(
         "test " + index + ": " + functionName + "(" + args + ") returned " +
         JSON.stringify(actual) + ", expected " + expected
       );
     }
   } catch (err) {
-    mismatches.push("test " + index + " threw: " + err.message);
+    const reason = err instanceof Error ? err.message : String(err);
+    mismatches.push("test " + index + " threw: " + reason);
   }
 }
 
@@ -68,6 +84,7 @@ if (mismatches.length > 0) {
 } else {
   console.log(JSON.stringify({ ok: true }));
 }
+})();
 """
 
 
@@ -97,7 +114,11 @@ def canonical(value):
 
 def encode(value):
     return json.dumps(
-        canonical(value), separators=(",", ":"), ensure_ascii=False, allow_nan=False
+        canonical(value),
+        separators=(",", ":"),
+        ensure_ascii=False,
+        allow_nan=False,
+        sort_keys=True,
     )
 
 
