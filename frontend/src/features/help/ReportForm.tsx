@@ -25,6 +25,8 @@ interface ReportFormProps {
   /** Set when the page crashed. The person need not write anything then. */
   errorDetail?: string
   jobId?: string
+  /** A question from the help chat, to send to a person instead. */
+  initialQuestion?: string
   doneLabel: string
   onDone: () => void
 }
@@ -34,12 +36,15 @@ export default function ReportForm({
   pageDetail,
   errorDetail,
   jobId,
+  initialQuestion,
   doneLabel,
   onDone,
 }: ReportFormProps) {
   const session = useAuthSession()
-  const [kind, setKind] = useState<ReportKind>('problem')
-  const [message, setMessage] = useState('')
+  const [kind, setKind] = useState<ReportKind>(
+    initialQuestion ? 'question' : 'problem',
+  )
+  const [message, setMessage] = useState(initialQuestion ?? '')
   // null until edited, so the account's email can fill in once it loads.
   const [typedEmail, setTypedEmail] = useState<string | null>(null)
   const email = typedEmail ?? session.data?.user.email ?? ''

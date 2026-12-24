@@ -380,6 +380,36 @@ export async function sendReport(input: ReportInput): Promise<void> {
   return parseVoidOrThrow(response, "That didn't send.")
 }
 
+export interface HelpAnswer {
+  id: string
+  question: string
+  text: string
+  link: { label: string; to: string } | null
+}
+
+export interface HelpReply {
+  /** `unknown` is about builp, but nothing we've written covers it. */
+  kind: 'answer' | 'unknown' | 'off_topic'
+  answers: HelpAnswer[]
+}
+
+/** Common questions that come with their answers. */
+export async function getHelpStarters(): Promise<HelpAnswer[]> {
+  const response = await authorizedFetch('/api/help/starters')
+  return parseOrThrow(response, "We couldn't load the common questions.")
+}
+
+export async function askHelp(
+  question: string,
+  earlier: string[],
+): Promise<HelpReply> {
+  const response = await authorizedFetch('/api/help/ask', {
+    method: 'POST',
+    body: JSON.stringify({ question, earlier }),
+  })
+  return parseOrThrow(response, "The help chat isn't answering right now.")
+}
+
 export async function canReadReports(): Promise<boolean> {
   const response = await authorizedFetch('/api/reports/access')
   const { allowed } = await parseOrThrow<{ allowed: boolean }>(
