@@ -264,6 +264,22 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         ),
         link=("Upload a course", "/courses/new"),
     ),
+    "course_skill": HelpArticle(
+        question="Can Claude write a course file for me?",
+        covers=(
+            "The course-writing skill, using your own Claude account or Claude "
+            "Code, turning your notes or a document into a course, writing a "
+            "course outside builp."
+        ),
+        answer=(
+            "Yes, if you have a Claude account. Claude is an AI assistant made by "
+            "Anthropic, and our skill teaches it to write courses for builp, from "
+            "just a topic or from your own notes. Download the skill from the "
+            "upload page, add it to Claude, and ask for a course. Then upload the "
+            "file it gives you."
+        ),
+        link=("Get the skill", "/courses/new"),
+    ),
     "phone": HelpArticle(
         question="Is there an app for my phone?",
         covers="Phones, tablets, iPhone, Android, app stores, which devices work.",

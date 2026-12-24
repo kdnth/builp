@@ -33,6 +33,12 @@ Courses are paperbacks on a dark shelf, and a lesson is an open book.
 
 Every course shows who made it. Names live in the `authors` table, one row per person, created the first time they open their shelf or make a course. It starts as their first name, and they can change it from any course they made. People whose verified email is in `ADMIN_EMAILS` get a check mark next to their name. See `backend/app/authors.py`.
 
+## Writing courses with Claude
+
+`.claude/skills/builp-course` teaches Claude to write a course file. Claude Code finds it by itself when it's opened in this repo. Everyone else downloads it from the upload page: the frontend build zips that same folder (`frontend/courseSkillPlugin.ts`), so there is only one copy. Netlify can skip a build when nothing in `frontend/` changed, so after a change to only the skill, check the download and start a deploy by hand if it's old.
+
+The skill has its own checker so that it works on any computer. `backend/tests/test_course_skill.py` fails if that checker, or the format guide's examples, stop matching what the app accepts.
+
 ## Help chat
 
 The chat on the Help page finds answers, it doesn't write them. A small model picks from the articles in `backend/app/help_articles.py`, and the API sends that text word for word, so the chat can't be used for anything else. It uses the same `ANTHROPIC_API_KEY` as free courses. Limits are in `backend/app/routers/help.py`.

@@ -62,8 +62,9 @@ starting point, not a guarantee.
 
 `content/` holds hand-written courses. A migration adds each one once, for the
 verified author, so later edits and deletes in the app stick. Changing a file
-does not change a course that is already live. To add another, put its file in
-`content/` and copy `a7d2e5b9c310_add_first_general_courses.py` with a new
+does not change a course that is already live. To add another, write it with
+the `builp-course` skill, put it in `content/` as `{"tags": [], "course": {}}`,
+and copy `a7d2e5b9c310_add_first_general_courses.py` with a new
 course id. Tests check that every file is one the app would accept.
 
 ## API shape

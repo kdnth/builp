@@ -23,6 +23,7 @@ import { ApiError, createCourseOnApi } from '../../lib/api'
 import { useAuthSession } from '../../lib/auth'
 import { explainIssues } from '../course-editor/model'
 import CourseSchemaModal from './CourseSchemaModal'
+import CourseSkill from './CourseSkill'
 
 const MAX_ISSUES = 8
 
@@ -161,6 +162,8 @@ export default function UploadCoursePage() {
             <Text size="sm">{uploadError}</Text>
           </Alert>
         )}
+
+        <CourseSkill />
       </Stack>
     </Container>
   )

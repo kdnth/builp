@@ -34,7 +34,8 @@ Both must pass clean.
   validation of uploaded course files.
 - Course JSON is validated independently on both ends:
   `frontend/src/schemas/course.ts` and `backend/app/schemas/course.py`.
-  Keep them in sync if you change the course shape.
+  Keep them in sync if you change the course shape, along with the format guide
+  and checker in `.claude/skills/builp-course`.
 - Schema changes go through an Alembic migration
   (`uv run alembic revision --autogenerate -m "..."`). Read the generated
   migration before running it.
