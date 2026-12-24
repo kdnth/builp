@@ -14,7 +14,11 @@ import {
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { authClient, refreshSession } from '../../lib/auth'
 import { afterSignIn } from '../../lib/pendingTopic'
-import { classifyAuthError, signInErrorMessage } from '../../lib/authErrors'
+import {
+  classifyAuthError,
+  SESSION_NOT_KEPT_MESSAGE,
+  signInErrorMessage,
+} from '../../lib/authErrors'
 
 export default function SignInPage() {
   const navigate = useNavigate()
@@ -45,7 +49,10 @@ export default function SignInPage() {
         setError(signInErrorMessage(result.error))
         return
       }
-      await refreshSession()
+      if (!(await refreshSession())) {
+        setError(SESSION_NOT_KEPT_MESSAGE)
+        return
+      }
       navigate(afterSignIn())
     } catch (caughtError) {
       setError(signInErrorMessage(caughtError))
