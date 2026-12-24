@@ -11,13 +11,27 @@ import {
 import { PlusIcon } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import type { Categorize } from '../../types/categorize'
+import type { Estimate } from '../../types/estimate'
 import type { FillBlank } from '../../types/fillBlank'
 import type { InteractiveActivity } from '../../types/interactiveActivity'
 import type { Matching } from '../../types/matching'
 import type { MultipleChoice } from '../../types/multipleChoice'
 import type { Ordering } from '../../types/ordering'
+import type {
+  Scenario,
+  ScenarioChoice,
+  ScenarioScene,
+} from '../../types/scenario'
+import type { SpotMistake } from '../../types/spotMistake'
 import { NumberField, RowActions } from './fields'
-import { moveItem, newId, removeAt, replaceAt } from './model'
+import {
+  indexAfterRemoval,
+  moveItem,
+  newId,
+  newScene,
+  removeAt,
+  replaceAt,
+} from './model'
 
 interface EditorProps<T> {
   value: T
@@ -58,12 +72,7 @@ function MultipleChoiceEditor({
         optionExplanations && removeAt(optionExplanations, index),
       // Keep pointing at the same option. If it is the one being removed,
       // the author has to choose again.
-      correctIndex:
-        index === correctIndex
-          ? 0
-          : index < correctIndex
-            ? correctIndex - 1
-            : correctIndex,
+      correctIndex: indexAfterRemoval(correctIndex, index),
     })
   }
 
@@ -450,6 +459,278 @@ function FillBlankEditor({ value, onChange }: EditorProps<FillBlank>) {
   )
 }
 
+function ScenarioEditor({ value, onChange }: EditorProps<Scenario>) {
+  const { scenes } = value
+
+  function setScene(index: number, changes: Partial<ScenarioScene>) {
+    onChange({
+      ...value,
+      scenes: replaceAt(scenes, index, { ...scenes[index], ...changes }),
+    })
+  }
+
+  return (
+    <Stack gap="md">
+      <Textarea
+        label="How it starts"
+        placeholder="You are walking your dog when..."
+        autosize
+        value={value.setup}
+        onChange={(e) => onChange({ ...value, setup: e.currentTarget.value })}
+      />
+      {scenes.map((scene, sceneIndex) => {
+        const part = `Part ${sceneIndex + 1}`
+        const { choices, correctIndex } = scene
+        const setChoice = (index: number, changes: Partial<ScenarioChoice>) =>
+          setScene(sceneIndex, {
+            choices: replaceAt(choices, index, {
+              ...choices[index],
+              ...changes,
+            }),
+          })
+        return (
+          <Stack key={scene.id} gap="xs">
+            <Group justify="space-between" wrap="nowrap">
+              <Text size="sm" fw={700}>
+                {part}
+              </Text>
+              <RowActions
+                name={part.toLowerCase()}
+                index={sceneIndex}
+                count={scenes.length}
+                onMove={(by) =>
+                  onChange({
+                    ...value,
+                    scenes: moveItem(scenes, sceneIndex, by),
+                  })
+                }
+                onRemove={
+                  scenes.length > 1
+                    ? () =>
+                        onChange({
+                          ...value,
+                          scenes: removeAt(scenes, sceneIndex),
+                        })
+                    : undefined
+                }
+              />
+            </Group>
+            <Textarea
+              aria-label={`${part}: what is happening`}
+              placeholder="What is happening"
+              autosize
+              value={scene.text}
+              onChange={(e) =>
+                setScene(sceneIndex, { text: e.currentTarget.value })
+              }
+            />
+            <Radio.Group
+              label="Choices"
+              description="Select the best one. Learners see them shuffled."
+              value={String(correctIndex)}
+              onChange={(next) =>
+                setScene(sceneIndex, { correctIndex: Number(next) })
+              }
+            >
+              <Stack gap="sm" mt="xs">
+                {choices.map((choice, index) => {
+                  const name = `${part}, choice ${index + 1}`
+                  return (
+                    <Group key={index} gap="xs" wrap="nowrap">
+                      <Radio
+                        value={String(index)}
+                        aria-label={`${name} is the best one`}
+                      />
+                      <Stack gap={4} style={{ flex: 1 }}>
+                        <TextInput
+                          aria-label={name}
+                          placeholder="What they could do"
+                          value={choice.text}
+                          onChange={(e) =>
+                            setChoice(index, { text: e.currentTarget.value })
+                          }
+                        />
+                        <Textarea
+                          aria-label={`${name}: what happens`}
+                          placeholder="What happens then"
+                          autosize
+                          value={choice.outcome}
+                          onChange={(e) =>
+                            setChoice(index, { outcome: e.currentTarget.value })
+                          }
+                        />
+                      </Stack>
+                      <RowActions
+                        name={name.toLowerCase()}
+                        index={index}
+                        count={choices.length}
+                        onRemove={
+                          choices.length > 2
+                            ? () =>
+                                setScene(sceneIndex, {
+                                  choices: removeAt(choices, index),
+                                  correctIndex: indexAfterRemoval(
+                                    correctIndex,
+                                    index,
+                                  ),
+                                })
+                            : undefined
+                        }
+                      />
+                    </Group>
+                  )
+                })}
+              </Stack>
+            </Radio.Group>
+            {choices.length < 4 && (
+              <AddButton
+                onClick={() =>
+                  setScene(sceneIndex, {
+                    choices: [...choices, { text: '', outcome: '' }],
+                  })
+                }
+              >
+                Add choice
+              </AddButton>
+            )}
+          </Stack>
+        )
+      })}
+      {scenes.length < 5 && (
+        <AddButton
+          onClick={() =>
+            onChange({ ...value, scenes: [...scenes, newScene()] })
+          }
+        >
+          Add part
+        </AddButton>
+      )}
+    </Stack>
+  )
+}
+
+function SpotMistakeEditor({ value, onChange }: EditorProps<SpotMistake>) {
+  const { segments, mistakeIndex } = value
+  return (
+    <Stack gap="sm">
+      <Radio.Group
+        label="Sentences"
+        description="Select the wrong one."
+        value={String(mistakeIndex)}
+        onChange={(next) => onChange({ ...value, mistakeIndex: Number(next) })}
+      >
+        <Stack gap="xs" mt="xs">
+          {segments.map((segment, index) => (
+            <Group key={index} gap="xs" wrap="nowrap">
+              <Radio
+                value={String(index)}
+                aria-label={`Sentence ${index + 1} is wrong`}
+              />
+              <Textarea
+                aria-label={`Sentence ${index + 1}`}
+                autosize
+                value={segment}
+                onChange={(e) =>
+                  onChange({
+                    ...value,
+                    segments: replaceAt(segments, index, e.currentTarget.value),
+                  })
+                }
+                style={{ flex: 1 }}
+              />
+              <RowActions
+                name={`sentence ${index + 1}`}
+                index={index}
+                count={segments.length}
+                onRemove={
+                  segments.length > 3
+                    ? () =>
+                        onChange({
+                          ...value,
+                          segments: removeAt(segments, index),
+                          mistakeIndex: indexAfterRemoval(mistakeIndex, index),
+                        })
+                    : undefined
+                }
+              />
+            </Group>
+          ))}
+        </Stack>
+      </Radio.Group>
+      {segments.length < 8 && (
+        <AddButton
+          onClick={() => onChange({ ...value, segments: [...segments, ''] })}
+        >
+          Add sentence
+        </AddButton>
+      )}
+      <Textarea
+        label="The wrong sentence, put right"
+        autosize
+        value={value.correction}
+        onChange={(e) =>
+          onChange({ ...value, correction: e.currentTarget.value })
+        }
+      />
+    </Stack>
+  )
+}
+
+function EstimateEditor({ value, onChange }: EditorProps<Estimate>) {
+  return (
+    <Stack gap="sm">
+      <Textarea
+        label="Question"
+        autosize
+        value={value.question}
+        onChange={(e) =>
+          onChange({ ...value, question: e.currentTarget.value })
+        }
+      />
+      <Group gap="xs" align="flex-end">
+        <NumberField
+          label="Answer"
+          value={value.answer}
+          onChange={(answer) => onChange({ ...value, answer })}
+        />
+        <NumberField
+          label="Close enough within"
+          value={value.tolerance}
+          min={0}
+          onChange={(tolerance) => onChange({ ...value, tolerance })}
+        />
+        <TextInput
+          label="Unit"
+          placeholder="Optional"
+          value={value.unit ?? ''}
+          onChange={(e) =>
+            onChange({ ...value, unit: e.currentTarget.value || null })
+          }
+          style={{ flex: '1 1 120px' }}
+        />
+      </Group>
+      <Group gap="xs" align="flex-end">
+        <NumberField
+          label="Slider starts at"
+          value={value.min}
+          onChange={(min) => onChange({ ...value, min })}
+        />
+        <NumberField
+          label="Slider ends at"
+          value={value.max}
+          onChange={(max) => onChange({ ...value, max })}
+        />
+        <NumberField
+          label="Slider step"
+          value={value.step}
+          min={0}
+          onChange={(step) => onChange({ ...value, step })}
+        />
+      </Group>
+    </Stack>
+  )
+}
+
 function ActivityFields({ value, onChange }: EditorProps<InteractiveActivity>) {
   switch (value.type) {
     case 'multipleChoice':
@@ -462,6 +743,12 @@ function ActivityFields({ value, onChange }: EditorProps<InteractiveActivity>) {
       return <CategorizeEditor value={value} onChange={onChange} />
     case 'fillBlank':
       return <FillBlankEditor value={value} onChange={onChange} />
+    case 'scenario':
+      return <ScenarioEditor value={value} onChange={onChange} />
+    case 'spotMistake':
+      return <SpotMistakeEditor value={value} onChange={onChange} />
+    case 'estimate':
+      return <EstimateEditor value={value} onChange={onChange} />
     case 'numeric':
       return (
         <Stack gap="sm">

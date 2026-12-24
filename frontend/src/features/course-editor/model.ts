@@ -5,6 +5,7 @@ import type { Course } from '../../types/course'
 import type { InteractiveActivity } from '../../types/interactiveActivity'
 import type { Lesson } from '../../types/lesson'
 import type { LessonPage } from '../../types/lessonPage'
+import type { ScenarioScene } from '../../types/scenario'
 import type { TestCase } from '../../types/testCase'
 import type { Unit } from '../../types/unit'
 
@@ -17,6 +18,9 @@ export const ADDABLE_ACTIVITIES = {
   ordering: 'Put in order',
   categorize: 'Sort into groups',
   numeric: 'Work it out',
+  scenario: 'What would you do?',
+  spotMistake: 'Find the mistake',
+  estimate: 'Take a guess',
 } as const
 
 export type AddableActivityType = keyof typeof ADDABLE_ACTIVITIES
@@ -37,6 +41,13 @@ export function removeAt<T>(items: T[], index: number): T[] {
   return items.filter((_, i) => i !== index)
 }
 
+/** Where a picked item is once another is removed. Back to the first when it
+ * was the one removed, so the author picks again. */
+export function indexAfterRemoval(picked: number, removed: number): number {
+  if (picked === removed) return 0
+  return removed < picked ? picked - 1 : picked
+}
+
 export function moveItem<T>(items: T[], index: number, by: -1 | 1): T[] {
   const to = index + by
   if (to < 0 || to >= items.length) return items
@@ -46,6 +57,11 @@ export function moveItem<T>(items: T[], index: number, by: -1 | 1): T[] {
 }
 
 // --- New content -----------------------------------------------------------
+
+export function newScene(): ScenarioScene {
+  const choice = { text: '', outcome: '' }
+  return { id: newId(), text: '', choices: [choice, choice], correctIndex: 0 }
+}
 
 export function newActivity(type: AddableActivityType): InteractiveActivity {
   const id = newId()
@@ -73,6 +89,27 @@ export function newActivity(type: AddableActivityType): InteractiveActivity {
       }
     case 'numeric':
       return { type, id, question: '', answer: NaN, tolerance: 0 }
+    case 'scenario':
+      return { type, id, setup: '', scenes: [newScene()] }
+    case 'spotMistake':
+      return {
+        type,
+        id,
+        segments: ['', '', ''],
+        mistakeIndex: 0,
+        correction: '',
+      }
+    case 'estimate':
+      return {
+        type,
+        id,
+        question: '',
+        min: 0,
+        max: 100,
+        step: 1,
+        answer: NaN,
+        tolerance: 5,
+      }
   }
 }
 
@@ -228,6 +265,16 @@ const FIELD_LABELS: Record<string, string> = {
   text: 'text',
   term: 'term',
   definition: 'definition',
+  setup: 'opening',
+  scenes: 'part',
+  choices: 'choice',
+  outcome: 'outcome',
+  segments: 'sentence',
+  mistakeIndex: 'wrong sentence',
+  correction: 'correction',
+  min: 'low end',
+  max: 'high end',
+  step: 'slider step',
   activities: 'activities',
   lessons: 'lessons',
   units: 'units',

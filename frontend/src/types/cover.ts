@@ -19,6 +19,7 @@ export const COVER_ARTS = [
   'virus',
   'heart',
   'leaf',
+  'paw',
   'moon',
   'globe',
   'speech',

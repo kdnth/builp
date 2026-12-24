@@ -5,6 +5,7 @@ import {
   ADDABLE_ACTIVITIES,
   explainIssues,
   findProblems,
+  indexAfterRemoval,
   moveItem,
   newActivity,
   newLesson,
@@ -153,6 +154,24 @@ describe('problems', () => {
     expect(messages(draft)[0]).toContain(
       'correct answer must point at one of the options',
     )
+  })
+
+  it('says what is wrong with a game in words', () => {
+    const story = newActivity('scenario')
+    if (story.type !== 'scenario') throw new Error('not a story')
+    expect(messages(lessonWith(story)).join()).toMatch(
+      /part 1 choice 1 outcome is empty/,
+    )
+    const guess = { ...newActivity('estimate'), question: 'Q', answer: 500 }
+    expect(messages(lessonWith(guess)).join()).toMatch(
+      /answer has to be between the two ends/,
+    )
+  })
+
+  it('keeps pointing at the same item when another is removed', () => {
+    expect(indexAfterRemoval(2, 0)).toBe(1)
+    expect(indexAfterRemoval(1, 2)).toBe(1)
+    expect(indexAfterRemoval(1, 1)).toBe(0)
   })
 
   it('include a number that is not filled in', () => {

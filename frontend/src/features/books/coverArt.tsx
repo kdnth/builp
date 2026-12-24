@@ -36,6 +36,7 @@ export const ART_NAMES: Record<CoverArtName, string> = {
   virus: 'Virus',
   heart: 'Heart',
   leaf: 'Leaf',
+  paw: 'Paw print',
   moon: 'Moon',
   globe: 'Globe',
   speech: 'Speech bubbles',
@@ -279,6 +280,46 @@ const DRAWINGS: Record<Exclude<CoverArtName, 'letter'>, ReactNode> = {
       <path
         d="M14 200C50 150 88 118 140 92M66 146l-2-44M98 118V84M70 144l46 4M100 118h42"
         {...line(PAPER, 7)}
+      />
+    </>
+  ),
+  paw: (
+    <>
+      <path
+        d="M100 92c-34 0-62 34-62 64 0 22 16 32 34 30 12-1 18-6 28-6s16 5 28 6c18 2 34-8 34-30 0-30-28-64-62-64z"
+        fill={INK}
+      />
+      <ellipse
+        cx="26"
+        cy="92"
+        rx="19"
+        ry="27"
+        fill={WHITE}
+        transform="rotate(-24 26 92)"
+      />
+      <ellipse
+        cx="70"
+        cy="46"
+        rx="21"
+        ry="32"
+        fill={INK}
+        transform="rotate(-8 70 46)"
+      />
+      <ellipse
+        cx="130"
+        cy="46"
+        rx="21"
+        ry="32"
+        fill={INK}
+        transform="rotate(8 130 46)"
+      />
+      <ellipse
+        cx="174"
+        cy="92"
+        rx="19"
+        ry="27"
+        fill={INK}
+        transform="rotate(24 174 92)"
       />
     </>
   ),

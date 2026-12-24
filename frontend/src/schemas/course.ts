@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { COVER_ARTS, COVER_COLOR_NAMES } from '../types/cover'
+import { estimateProblem } from '../helpers/estimate'
 
 // Mirrors backend/app/schemas/course.py. Change both together. The refine()
 // rules match course_problems() there.
@@ -135,6 +136,71 @@ const numericActivitySchema = z.object({
   unit: z.string().nullish(),
 })
 
+const scenarioActivitySchema = z.object({
+  type: z.literal('scenario'),
+  id: z.string().min(1),
+  description: z.string().nullish(),
+  explanation: z.string().nullish(),
+  setup: z.string().min(1),
+  scenes: z
+    .array(
+      z
+        .object({
+          id: z.string().min(1),
+          text: z.string().min(1),
+          choices: z
+            .array(
+              z.object({ text: z.string().min(1), outcome: z.string().min(1) }),
+            )
+            .min(2)
+            .max(4),
+          correctIndex: z.number().int().min(0),
+        })
+        .refine((scene) => scene.correctIndex < scene.choices.length, {
+          path: ['correctIndex'],
+          message: 'must point at one of the choices',
+        }),
+    )
+    .min(1)
+    .max(5),
+})
+
+const spotMistakeActivitySchema = z
+  .object({
+    type: z.literal('spotMistake'),
+    id: z.string().min(1),
+    description: z.string().nullish(),
+    explanation: z.string().nullish(),
+    segments: z.array(z.string().min(1)).min(3).max(8),
+    mistakeIndex: z.number().int().min(0),
+    correction: z.string().min(1),
+  })
+  .refine((activity) => activity.mistakeIndex < activity.segments.length, {
+    path: ['mistakeIndex'],
+    message: 'must point at one of the sentences',
+  })
+
+const estimateActivitySchema = z
+  .object({
+    type: z.literal('estimate'),
+    id: z.string().min(1),
+    description: z.string().nullish(),
+    explanation: z.string().nullish(),
+    question: z.string().min(1),
+    min: z.number(),
+    max: z.number(),
+    step: z.number().positive(),
+    answer: z.number(),
+    tolerance: z.number().min(0),
+    unit: z.string().nullish(),
+  })
+  .superRefine((activity, context) => {
+    const message = estimateProblem(activity)
+    if (message) {
+      context.addIssue({ code: 'custom', path: ['answer'], message })
+    }
+  })
+
 const interactiveActivitySchema = z.discriminatedUnion('type', [
   matchingActivitySchema,
   fillBlankActivitySchema,
@@ -142,6 +208,9 @@ const interactiveActivitySchema = z.discriminatedUnion('type', [
   orderingActivitySchema,
   categorizeActivitySchema,
   numericActivitySchema,
+  scenarioActivitySchema,
+  spotMistakeActivitySchema,
+  estimateActivitySchema,
 ])
 
 const interactivePracticeSchema = z.object({
