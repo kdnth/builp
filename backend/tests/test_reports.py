@@ -13,7 +13,7 @@ WITH_KEY = {"X-Reports-Key": KEY}
 
 @pytest.fixture(autouse=True)
 def _settings(client: TestClient):
-    reports._sent_at.clear()
+    reports._per_sender.clear()
     app.dependency_overrides[get_settings] = lambda: Settings(
         admin_emails="Owner@example.com, second@example.com", reports_key=KEY
     )

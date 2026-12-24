@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { ActionIcon, Skeleton } from '@mantine/core'
 import { Link } from 'react-router-dom'
-import type { CourseSummary } from '../../lib/api'
+import type { CourseAuthor, CourseSummary } from '../../lib/api'
+import AuthorName from '../course-catalog/AuthorName'
 import BookCover from './BookCover'
 import classes from './CoverGrid.module.css'
 
@@ -13,12 +14,17 @@ export function CoverGrid({ children }: { children: ReactNode }) {
 export function CoverTile({
   course,
   meta,
+  author,
+  mine = false,
   bookmark,
   action,
   onTagClick,
 }: {
   course: CourseSummary
   meta: string
+  /** Shown under `meta`, where whose course it is matters. */
+  author?: CourseAuthor | null
+  mine?: boolean
   bookmark?: number | null
   action?: ReactNode
   onTagClick?: (tag: string) => void
@@ -38,7 +44,10 @@ export function CoverTile({
         />
       </Link>
       <div className={classes.foot}>
-        <span className="soft">{meta}</span>
+        <div className={classes.about}>
+          <span className="soft">{meta}</span>
+          {(author || mine) && <AuthorName author={author} isYou={mine} />}
+        </div>
         {action}
       </div>
       {onTagClick && course.tags.length > 0 && (

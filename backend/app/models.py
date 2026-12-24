@@ -8,6 +8,7 @@ from sqlalchemy import (
     Integer,
     String,
     UniqueConstraint,
+    false,
     true,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -17,6 +18,22 @@ from app.database import Base
 
 def _utcnow() -> datetime:
     return datetime.now(UTC)
+
+
+class Author(Base):
+    """The public face of someone who signs in. See app/authors.py."""
+
+    __tablename__ = "authors"
+
+    user_id: Mapped[str] = mapped_column(String, primary_key=True)
+    # None when their account has no name we could use and they never set one.
+    name: Mapped[str | None] = mapped_column(String, nullable=True)
+    verified: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow
+    )
 
 
 class Course(Base):
@@ -40,6 +57,13 @@ class Course(Base):
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )
+
+    # No foreign key: a course can be older than its author's row.
+    author: Mapped[Author | None] = relationship(
+        primaryjoin="foreign(Course.owner_user_id) == Author.user_id",
+        viewonly=True,
+        lazy="selectin",
     )
 
 

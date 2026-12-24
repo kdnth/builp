@@ -3,45 +3,21 @@
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from threading import Thread
 
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.agent import llm
 from app.agent.llm import GenerationModelConfig
 from app.agent.run import _sanitize_error, run_generation_job
 from app.database import Base
 from app.models import Course, GenerationJob
 from tests.fake_anthropic import (
-    FakeAnthropic,
     code_practice_answer,
     default_answer,
     lesson_answer,
     plan_answer,
 )
-
-# Bound at import, before conftest replaces it with a guard.
-REAL_GET_MODEL = llm.get_model
-
-
-@pytest.fixture
-def api(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeAnthropic]:
-    fake = FakeAnthropic()
-    Thread(target=fake.server.serve_forever, daemon=True).start()
-    monkeypatch.setenv("ANTHROPIC_BASE_URL", fake.url)
-    monkeypatch.setenv("ANTHROPIC_API_URL", fake.url)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "fake")
-    monkeypatch.setenv("NO_PROXY", "127.0.0.1")
-    monkeypatch.setenv("no_proxy", "127.0.0.1")
-    monkeypatch.setattr("app.agent.llm._MAX_RETRIES", 0)
-    monkeypatch.setattr("app.agent.llm.get_model", REAL_GET_MODEL)
-    llm._get_cached_model.cache_clear()
-    yield fake
-    llm._get_cached_model.cache_clear()
-    fake.server.shutdown()
-    fake.server.server_close()
 
 
 @pytest.fixture

@@ -29,6 +29,16 @@ Courses are paperbacks on a dark shelf, and a lesson is an open book.
 - Covers are drawn in code (`features/books/coverArt.tsx`). The names must match `backend/app/covers.py`. The planning step picks one, and the author can change it.
 - Favorites are rows in `displayed_courses`, private to each account.
 
+## Course authors
+
+Every course shows who made it. Names live in the `authors` table, one row per person, created the first time they open their shelf or make a course. It starts as their first name, and they can change it from any course they made. People whose verified email is in `ADMIN_EMAILS` get a check mark next to their name. See `backend/app/authors.py`.
+
+## Help chat
+
+The chat on the Help page finds answers, it doesn't write them. A small model picks from the articles in `backend/app/help_articles.py`, and the API sends that text word for word, so the chat can't be used for anything else. It uses the same `ANTHROPIC_API_KEY` as free courses. Limits are in `backend/app/routers/help.py`.
+
+When a feature changes, its article has to change too: see [Keeping help answers current](CONTRIBUTING.md#keeping-help-answers-current).
+
 
 ## Setup
 
@@ -84,7 +94,8 @@ every page. It records the page. A page whose address doesn't say enough adds a
 `data-report-detail` attribute (lessons do). Messages show up on `/reports`,
 which refreshes itself.
 
-- `ADMIN_EMAILS` (backend): comma-separated emails that can open `/reports`.
+- `ADMIN_EMAILS` (backend): comma-separated emails that can open `/reports`
+  and whose courses show as verified.
   The person signs in with that email, and it has to be verified.
 - `REPORTS_KEY` (backend, optional): lets a script or assistant use
   `/api/reports` by sending it in the `X-Reports-Key` header. At least 20

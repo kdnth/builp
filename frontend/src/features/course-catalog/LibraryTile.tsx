@@ -53,7 +53,9 @@ export default function LibraryTile({
     <>
       <CoverTile
         course={course}
-        meta={mine ? `${lessons}, by you` : lessons}
+        meta={lessons}
+        author={course.author}
+        mine={mine}
         onTagClick={onTagClick}
         action={
           userId && !mine ? (

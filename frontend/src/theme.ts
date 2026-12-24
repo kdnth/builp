@@ -2,6 +2,7 @@ import {
   createTheme,
   defaultVariantColorsResolver,
   virtualColor,
+  Modal,
 } from '@mantine/core'
 
 const UI_FONT = "'Familjen Grotesk', Arial, sans-serif"
@@ -46,6 +47,9 @@ export const theme = createTheme({
     return colors
   },
   components: {
+    Modal: Modal.extend({
+      defaultProps: { closeButtonProps: { 'aria-label': 'Close' } },
+    }),
     // Color alone doesn't mark a link for everyone.
     Anchor: { defaultProps: { underline: 'always' } },
     // Mantine skips the colors above unless a button names its variant.

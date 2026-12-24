@@ -68,6 +68,7 @@ export default function SignUpPage() {
           <Title order={1}>Create your account</Title>
           <TextInput
             label="Name"
+            description="Courses you make show your first name. You can change that later."
             value={name}
             onChange={(e) => setName(e.currentTarget.value)}
             required

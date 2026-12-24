@@ -25,6 +25,8 @@ import LoadError from '../layout/LoadError'
 import BookCover from '../books/BookCover'
 import { bookmarkLength } from '../books/cover'
 import { readAction } from '../books/shelf'
+import AuthorName from './AuthorName'
+import ChangeNameModal from './ChangeNameModal'
 import DeleteCourse from './DeleteCourse'
 import UnsaveCourseModal from './UnsaveCourseModal'
 import classes from './CourseTreePage.module.css'
@@ -126,6 +128,7 @@ export default function CourseTreePage() {
   const navigate = useNavigate()
   const [savingCourse, setSavingCourse] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState(false)
   const [unsaveConfirmOpen, setUnsaveConfirmOpen] = useState(false)
 
   useEffect(() => {
@@ -226,6 +229,20 @@ export default function CourseTreePage() {
           <Title order={1} className={classes.title}>
             {course.title}
           </Title>
+          {(course.author || isOwner) && (
+            <div className={classes.author}>
+              {course.author && <AuthorName author={course.author} />}
+              {isOwner && (
+                <button
+                  type="button"
+                  className={classes.text}
+                  onClick={() => setRenaming(true)}
+                >
+                  {course.author ? 'Change name' : 'Add your name'}
+                </button>
+              )}
+            </div>
+          )}
           <p className={`soft ${classes.progress}`} data-tour="course-progress">
             {course.saved
               ? completed === 0
@@ -383,6 +400,16 @@ export default function CourseTreePage() {
         </Group>
       </div>
 
+      {renaming && (
+        <ChangeNameModal
+          name={course.author?.name ?? ''}
+          onClose={() => setRenaming(false)}
+          onRenamed={(author) => {
+            setCourse({ ...course, author })
+            setRenaming(false)
+          }}
+        />
+      )}
       <UnsaveCourseModal
         opened={unsaveConfirmOpen}
         courseTitle={course.title}

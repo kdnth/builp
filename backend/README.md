@@ -139,7 +139,8 @@ errors it recovered from, and what it dropped.
 ### Models
 
 Defaults, from `app/agent/llm.py`: `fast=claude-haiku-4-5`,
-`standard=claude-sonnet-5`. Override them without code changes via
+`standard=claude-sonnet-5`, and `help=claude-haiku-4-5` for the help chat.
+Override them without code changes via
 `COURSE_GEN_MODEL_<PROVIDER>_<TIER>` (for example
 `COURSE_GEN_MODEL_ANTHROPIC_STANDARD=claude-sonnet-5`).
 

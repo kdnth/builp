@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.auth import AuthenticatedUser, get_current_user
+from app.authors import get_current_author
 from app.database import get_db
 from app.models import Course as CourseModel
 from app.models import DisplayedCourse, LessonProgress, SavedCourse
@@ -54,7 +55,9 @@ def _book(
     return book
 
 
-@router.get("", response_model=ShelfResponse)
+@router.get(
+    "", response_model=ShelfResponse, dependencies=[Depends(get_current_author)]
+)
 def get_shelf(
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),

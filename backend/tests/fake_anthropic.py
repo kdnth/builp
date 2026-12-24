@@ -92,6 +92,8 @@ def default_answer(kind: str, body: dict) -> Answer:
         return plan_answer()
     if kind == "LessonContent":
         return lesson_answer()
+    if kind == "HelpMatch":
+        return {"about_builp": True, "articles": ["practice_types"]}
     return code_practice_answer()
 
 

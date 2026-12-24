@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.agent.llm import GenerationModelConfig, default_free_credit_model_config
 from app.agent.run import run_generation_job
 from app.auth import AuthenticatedUser, get_current_user
+from app.authors import get_current_author
 from app.database import get_db
 from app.models import GenerationJob
 from app.schemas.generation import CreateGenerationJobRequest, GenerationJobResponse
@@ -146,7 +147,10 @@ def _resolve_model_config(
 
 
 @router.post(
-    "", response_model=GenerationJobResponse, status_code=status.HTTP_201_CREATED
+    "",
+    dependencies=[Depends(get_current_author)],
+    response_model=GenerationJobResponse,
+    status_code=status.HTTP_201_CREATED,
 )
 def create_generation_job(
     payload: CreateGenerationJobRequest,

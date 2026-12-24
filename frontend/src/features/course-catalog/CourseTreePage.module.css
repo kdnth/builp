@@ -23,6 +23,13 @@
 .title {
   overflow-wrap: anywhere;
 }
+.author {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  max-width: 100%;
+}
 .progress {
   margin: 0;
 }

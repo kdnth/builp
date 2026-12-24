@@ -35,6 +35,12 @@
   font-size: 15px;
   line-height: 1.25;
 }
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
 .action {
   /* A full-size target whose icon still lines up with the cover's edge. */
   margin-right: -10px;

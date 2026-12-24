@@ -8,6 +8,7 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import AuthenticatedUser, get_current_user, get_current_user_optional
+from app.authors import get_current_author
 from app.covers import Cover, cover_for, readable_cover
 from app.database import get_db
 from app.models import Course as CourseModel
@@ -16,6 +17,7 @@ from app.models import LessonProgress as LessonProgressModel
 from app.models import SavedCourse as SavedCourseModel
 from app.schemas.course import (
     Course,
+    CourseAuthor,
     CourseDetail,
     CourseSummary,
     CourseType,
@@ -54,6 +56,12 @@ def is_course_saved_by(db: Session, row: CourseModel, user_id: str) -> bool:
     )
 
 
+def _author(row: CourseModel) -> CourseAuthor | None:
+    if row.author is None or row.author.name is None:
+        return None
+    return CourseAuthor.model_validate(row.author)
+
+
 def summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
     """Built from the row and a loose look at the document, never a full
     validation: one unreadable course must not empty the whole catalog."""
@@ -69,6 +77,7 @@ def summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
         lesson_count=sum(len(item) for item in lessons if isinstance(item, list)),
         tags=row.tags or [],
         owner_user_id=row.owner_user_id,
+        author=_author(row),
         saved=saved,
         cover=cover_for(row.id, row.title, row.data),
     )
@@ -103,6 +112,7 @@ def _detail(row: CourseModel, course: Course, *, saved: bool) -> CourseDetail:
             "id": row.id,
             "tags": row.tags or [],
             "owner_user_id": row.owner_user_id,
+            "author": _author(row),
             "saved": saved,
             "cover": cover_for(row.id, row.title, row.data),
         }
@@ -180,7 +190,12 @@ def get_course(
     return _detail(row, read_course(row), saved=saved)
 
 
-@router.post("", response_model=CourseDetail, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "",
+    response_model=CourseDetail,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_author)],
+)
 def create_course(
     course: Course,
     db: Session = Depends(get_db),
