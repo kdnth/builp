@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { COVER_ARTS, COVER_COLOR_NAMES } from '../types/cover'
 
 // Mirrors backend/app/schemas/course.py. Change both together. The refine()
 // rules match course_problems() there.
@@ -184,6 +185,10 @@ export const courseSchema = z.object({
   courseType: z.enum(['programming', 'general']).default('programming'),
   units: z.array(unitSchema).min(1),
   forkedFromId: z.string().min(1).nullable().optional(),
+  // The server gives a course without one a cover from its title.
+  cover: z
+    .object({ art: z.enum(COVER_ARTS), color: z.enum(COVER_COLOR_NAMES) })
+    .nullish(),
 })
 
 export type CourseInput = z.infer<typeof courseSchema>

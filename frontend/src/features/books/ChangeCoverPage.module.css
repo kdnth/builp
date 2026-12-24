@@ -1,0 +1,109 @@
+.page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 8px 0 0;
+}
+.preview {
+  width: 172px;
+  margin: 0 auto 26px;
+  transform: rotate(-3deg);
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 24px 24px 32px;
+  border-radius: 5px 5px 0 0;
+}
+.sheet button {
+  cursor: pointer;
+}
+
+.colors {
+  display: flex;
+  justify-content: space-between;
+  max-width: 340px;
+}
+.colors button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cover);
+}
+.arts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 14px;
+}
+.arts button {
+  padding: 12px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cover);
+}
+.arts svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.colors button[aria-pressed='true'],
+.arts button[aria-pressed='true'] {
+  outline: 4px solid #7b00b9;
+  outline-offset: 3px;
+}
+.colors button:focus-visible,
+.arts button:focus-visible {
+  outline: 4px dashed var(--ink);
+  outline-offset: 3px;
+}
+
+/* Stays in reach on a phone, under a long grid of pictures. */
+.actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 0 -24px -32px;
+  padding: 14px 24px 20px;
+  background: #fff;
+}
+.actions a {
+  padding: 6px 0;
+  color: inherit;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 62em) {
+  .page {
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: 40px;
+    align-items: start;
+    padding: 30px 0 80px;
+  }
+  .preview {
+    position: sticky;
+    top: 40px;
+    width: 280px;
+    margin: 20px auto 0;
+  }
+  .sheet {
+    padding: 36px 40px;
+    border-radius: 5px;
+  }
+  .actions {
+    position: static;
+    flex-direction: row;
+    gap: 28px;
+    margin: 0;
+    padding: 0;
+  }
+  .actions > button {
+    width: 240px;
+  }
+}

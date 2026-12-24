@@ -15,8 +15,9 @@ export default function ReportButton() {
   return (
     <>
       <ActionIcon
-        variant="light"
-        size="lg"
+        variant="transparent"
+        c="inherit"
+        size={44}
         aria-label="Report a problem"
         title="Report a problem"
         onClick={() => {
@@ -24,7 +25,7 @@ export default function ReportButton() {
           setOpened(true)
         }}
       >
-        <BugIcon size={18} />
+        <BugIcon size={25} />
       </ActionIcon>
       <Modal
         opened={opened}

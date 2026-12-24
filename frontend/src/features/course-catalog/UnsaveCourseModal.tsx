@@ -28,7 +28,7 @@ export default function UnsaveCourseModal({
         <Alert
           color="red"
           variant="light"
-          radius="md"
+
           icon={<WarningIcon size={20} weight="fill" />}
         >
           You'll lose your progress in it, and we can't bring that back.

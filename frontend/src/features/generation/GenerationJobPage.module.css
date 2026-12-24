@@ -1,0 +1,111 @@
+.writing {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 68px);
+  overflow: hidden;
+}
+/* Looking over the top of the book, which covers the rest. */
+.eyes {
+  display: block;
+  flex: none;
+  width: min(322px, 82vw);
+  margin: 6px auto -40px;
+}
+.book {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-height: 210px;
+  padding: 34px 28px 40px;
+  background: #ff5b3a;
+  border-radius: 5px 5px 0 0;
+  box-shadow:
+    0 -5px 0 #fff,
+    0 -7px 0 var(--ink);
+}
+.book h1 {
+  display: -webkit-box;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding-bottom: 0.1em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+}
+.below {
+  flex: 1;
+  padding: 30px 28px 48px;
+  background: var(--shelf);
+  color: #fff;
+  --action-bg: #e1a5ff;
+  --action-hover: #ebc0ff;
+  --action-text: var(--ink);
+}
+.inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.label {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.wait {
+  margin: 0;
+  color: var(--pale);
+}
+.blocks {
+  display: flex;
+  gap: 5px;
+  margin: 6px 0;
+}
+.blocks span {
+  flex: 1;
+  height: 34px;
+  background: #5b3a78;
+  border-radius: 2px;
+  transition: background 0.3s;
+}
+.blocks span[data-done] {
+  background: var(--mark);
+}
+.blocks .bar {
+  background: linear-gradient(var(--mark), var(--mark)) no-repeat #5b3a78;
+  background-size: var(--done) 100%;
+  transition: background-size 0.4s;
+}
+.explore {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+@media (max-width: 40em) {
+  .explore {
+    align-self: stretch;
+  }
+}
+@media (min-width: 48em) {
+  .book {
+    align-self: center;
+    width: min(820px, calc(100vw - 48px));
+  }
+  .book h1 {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .blocks span,
+  .blocks .bar {
+    transition: none;
+  }
+}

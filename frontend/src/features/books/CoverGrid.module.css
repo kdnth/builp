@@ -1,0 +1,63 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 30em) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+.tile {
+  min-width: 0;
+}
+.link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.link:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 44px;
+  padding-top: 6px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.action {
+  /* A full-size target whose icon still lines up with the cover's edge. */
+  margin-right: -10px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.tags button {
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--on-surround);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}

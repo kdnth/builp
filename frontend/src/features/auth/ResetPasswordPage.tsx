@@ -5,7 +5,6 @@ import {
   Anchor,
   Button,
   Container,
-  Paper,
   PasswordInput,
   Stack,
   Text,
@@ -14,6 +13,7 @@ import {
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { authClient, refreshSession } from '../../lib/auth'
 import { passwordResetErrorMessage } from '../../lib/authErrors'
+import { afterSignIn } from '../../lib/pendingTopic'
 
 function isInvalidTokenError(queryError: string | null): boolean {
   if (!queryError) {
@@ -66,7 +66,7 @@ export default function ResetPasswordPage() {
       await refreshSession()
       const session = await authClient.getSession()
       if (session.data?.session) {
-        navigate('/', { replace: true })
+        navigate(afterSignIn(), { replace: true })
         return
       }
       navigate('/sign-in?passwordReset=1', { replace: true })
@@ -78,51 +78,48 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <Container size="xs" py="xl">
-      <Paper withBorder radius="md" p="lg">
-        <form onSubmit={handleSubmit}>
-          <Stack gap="md">
-            <Title order={2}>Set a new password</Title>
-            {error && (
-              <Alert
-                color="red"
-                icon={<WarningCircleIcon weight="fill" />}
-                radius="md"
-              >
-                {error}
-              </Alert>
-            )}
+    <Container size="xs" pt="sm" pb={80} px={24}>
+      <form onSubmit={handleSubmit}>
+        <Stack gap="md">
+          <Title order={1}>Set a new password</Title>
+          {error && (
+            <Alert color="red" icon={<WarningCircleIcon weight="fill" />}>
+              {error}
+            </Alert>
+          )}
 
-            <PasswordInput
-              label="New password"
-              value={newPassword}
-              onChange={(event) => setNewPassword(event.currentTarget.value)}
-              minLength={8}
-              required
-              disabled={hasTokenIssue}
-            />
-            <PasswordInput
-              label="New password again"
-              value={confirmPassword}
-              onChange={(event) =>
-                setConfirmPassword(event.currentTarget.value)
-              }
-              minLength={8}
-              required
-              disabled={hasTokenIssue}
-            />
-            <Button type="submit" loading={submitting} disabled={hasTokenIssue}>
-              Save new password
-            </Button>
-            <Text size="sm" c="dimmed">
-              Link not working?{' '}
-              <Anchor component={Link} to="/forgot-password">
-                Get a new one
-              </Anchor>
-            </Text>
-          </Stack>
-        </form>
-      </Paper>
+          <PasswordInput
+            label="New password"
+            value={newPassword}
+            onChange={(event) => setNewPassword(event.currentTarget.value)}
+            minLength={8}
+            required
+            disabled={hasTokenIssue}
+          />
+          <PasswordInput
+            label="New password again"
+            value={confirmPassword}
+            onChange={(event) => setConfirmPassword(event.currentTarget.value)}
+            minLength={8}
+            required
+            disabled={hasTokenIssue}
+          />
+          <Button
+            type="submit"
+            size="lg"
+            loading={submitting}
+            disabled={hasTokenIssue}
+          >
+            Save new password
+          </Button>
+          <Text className="soft">
+            Link not working?{' '}
+            <Anchor component={Link} to="/forgot-password">
+              Get a new one
+            </Anchor>
+          </Text>
+        </Stack>
+      </form>
     </Container>
   )
 }

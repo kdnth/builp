@@ -5,7 +5,6 @@ import {
   Anchor,
   Button,
   Container,
-  Paper,
   Stack,
   Text,
   TextInput,
@@ -17,6 +16,7 @@ import {
   sendCodeErrorMessage,
   verificationErrorMessage,
 } from '../../lib/authErrors'
+import { afterSignIn } from '../../lib/pendingTopic'
 
 export default function VerifyEmailPage() {
   const navigate = useNavigate()
@@ -75,7 +75,7 @@ export default function VerifyEmailPage() {
           return
         }
         if (session.data?.session) {
-          navigate('/', { replace: true })
+          navigate(afterSignIn(), { replace: true })
           return
         }
         navigate('/sign-in?verified=1', { replace: true })
@@ -124,7 +124,7 @@ export default function VerifyEmailPage() {
       await refreshSession()
       const session = await authClient.getSession()
       if (session.data?.session) {
-        navigate('/', { replace: true })
+        navigate(afterSignIn(), { replace: true })
         return
       }
       navigate('/sign-in?verified=1', { replace: true })
@@ -168,82 +168,70 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <Container size="xs" py="xl">
-      <Paper withBorder radius="md" p="lg">
-        <form onSubmit={handleVerifyCode}>
-          <Stack gap="md">
-            <Title order={2}>Check your email</Title>
-            <Text size="sm" c="dimmed">
-              We emailed you a code. Enter it here to finish setting up your
-              account. If it's not in your inbox, check spam.
-            </Text>
-            {verifyingLink && (
-              <Alert color="blue" radius="md">
-                Hang on while we check your link...
-              </Alert>
-            )}
-            {notice && (
-              <Alert color="green" radius="md">
-                {notice}
-              </Alert>
-            )}
-            {error && (
-              <Alert
-                color="red"
-                icon={<WarningCircleIcon weight="fill" />}
-                radius="md"
-              >
-                {error}
-              </Alert>
-            )}
-            <TextInput
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.currentTarget.value)}
-              required
-            />
-            <TextInput
-              label="Code"
-              value={code}
-              onChange={(event) => setCode(event.currentTarget.value)}
-              required
-            />
-            <Button
-              type="submit"
-              loading={verifyingCode}
-              disabled={verifyingLink}
+    <Container size="xs" pt="sm" pb={80} px={24}>
+      <form onSubmit={handleVerifyCode}>
+        <Stack gap="md">
+          <Title order={1}>Check your email</Title>
+          <Text className="soft">
+            We emailed you a code. Enter it here to finish setting up your
+            account. If it's not in your inbox, check spam.
+          </Text>
+          {verifyingLink && (
+            <Alert color="blue">Hang on while we check your link...</Alert>
+          )}
+          {notice && <Alert color="green">{notice}</Alert>}
+          {error && (
+            <Alert color="red" icon={<WarningCircleIcon weight="fill" />}>
+              {error}
+            </Alert>
+          )}
+          <TextInput
+            label="Email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
+            required
+          />
+          <TextInput
+            label="Code"
+            value={code}
+            onChange={(event) => setCode(event.currentTarget.value)}
+            required
+          />
+          <Button
+            type="submit"
+            loading={verifyingCode}
+            disabled={verifyingLink}
+          >
+            Confirm my email
+          </Button>
+          <Button
+            type="button"
+            variant="default"
+            loading={resending}
+            onClick={handleResend}
+            disabled={verifyingLink}
+          >
+            Send a new code
+          </Button>
+          <Text className="soft">
+            No code after a few minutes?{' '}
+            <Anchor
+              component={Link}
+              to="/help"
+              state={{ from: '/verify-email' }}
             >
-              Confirm my email
-            </Button>
-            <Button
-              type="button"
-              variant="default"
-              loading={resending}
-              onClick={handleResend}
-              disabled={verifyingLink}
-            >
-              Send a new code
-            </Button>
-            <Text size="sm" c="dimmed">
-              No code after a few minutes?{' '}
-              <Anchor
-                component={Link}
-                to="/help"
-                state={{ from: '/verify-email' }}
-              >
-                Get help
-              </Anchor>
-            </Text>
-            <Text size="sm" c="dimmed">
-              Already confirmed?{' '}
-              <Anchor component={Link} to="/sign-in">
-                Sign in
-              </Anchor>
-            </Text>
-          </Stack>
-        </form>
-      </Paper>
+              Get help
+            </Anchor>
+          </Text>
+          <Text className="soft">
+            Already confirmed?{' '}
+            <Anchor component={Link} to="/sign-in">
+              Sign in
+            </Anchor>
+          </Text>
+        </Stack>
+      </form>
     </Container>
   )
 }

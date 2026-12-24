@@ -76,7 +76,7 @@ function ReportCard({
   const { label, color } = STATUS[report.status]
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'md' }}>
+    <Paper withBorder p={{ base: 'sm', sm: 'md' }}>
       <Stack gap="sm">
         <Group justify="space-between" gap="xs">
           <Group gap="xs">
@@ -307,11 +307,7 @@ export default function ReportsPage() {
           ]}
           style={{ alignSelf: 'flex-start' }}
         />
-        {error && (
-          <Alert color="red" radius="md">
-            {error} We'll keep trying.
-          </Alert>
-        )}
+        {error && <Alert color="red">{error} We'll keep trying.</Alert>}
         {!reports && (
           <Center py="xl">
             <Loader />

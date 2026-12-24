@@ -1,4 +1,4 @@
-import { Button, Group, NumberInput, Paper, Stack, Text } from '@mantine/core'
+import { Button, Group, NumberInput, Stack, Text } from '@mantine/core'
 import { useEffect, useState } from 'react'
 import {
   failedMessages,
@@ -11,6 +11,7 @@ import ActivityAlert from './ActivityAlert'
 import ActivityExplanation from './ActivityExplanation'
 import ActivityHeader from './ActivityHeader'
 import LessonMarkdown from './LessonMarkdown'
+import classes from './Lesson.module.css'
 
 interface NumericComponentProps {
   activity: Numeric
@@ -61,7 +62,7 @@ export default function NumericComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
+    <section className={classes.activity}>
       <Stack gap="md">
         <ActivityHeader
           title="Work it out"
@@ -73,7 +74,7 @@ export default function NumericComponent({
             <LessonMarkdown inline>{activity.description}</LessonMarkdown>
           </Text>
         )}
-        <Text component="div">
+        <Text component="div" className={classes.question}>
           <LessonMarkdown inline>{activity.question}</LessonMarkdown>
         </Text>
         <NumberInput
@@ -100,11 +101,7 @@ export default function NumericComponent({
             onClick={handleSubmit}
             color={passed ? 'green' : revealed ? 'yellow' : undefined}
           >
-            {passed
-              ? 'Correct!'
-              : revealed
-                ? 'Answer shown'
-                : 'Check my answer'}
+            {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check it'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
@@ -113,6 +110,6 @@ export default function NumericComponent({
           )}
         </Group>
       </Stack>
-    </Paper>
+    </section>
   )
 }

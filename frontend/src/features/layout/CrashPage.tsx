@@ -19,7 +19,7 @@ export default function CrashPage({ detail }: { detail: string }) {
   return (
     // The header's Report button reads the error from here too.
     <Container size="xs" py="xl" data-report-error={detail}>
-      <Paper withBorder radius="md" p="lg">
+      <Paper withBorder p="lg">
         <Stack gap="md">
           <Title order={1}>Well, that broke</Title>
           <Text size="sm">

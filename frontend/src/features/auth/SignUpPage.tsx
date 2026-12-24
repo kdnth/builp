@@ -5,7 +5,6 @@ import {
   Anchor,
   Button,
   Container,
-  Paper,
   PasswordInput,
   Stack,
   Text,
@@ -15,6 +14,7 @@ import {
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { authClient, refreshSession } from '../../lib/auth'
 import { signUpErrorMessage } from '../../lib/authErrors'
+import { afterSignIn } from '../../lib/pendingTopic'
 
 export default function SignUpPage() {
   const navigate = useNavigate()
@@ -47,7 +47,7 @@ export default function SignUpPage() {
         return
       }
       await refreshSession()
-      navigate('/')
+      navigate(afterSignIn())
     } catch (caughtError) {
       setError(signUpErrorMessage(caughtError))
     } finally {
@@ -56,53 +56,47 @@ export default function SignUpPage() {
   }
 
   return (
-    <Container size="xs" py="xl">
-      <Paper withBorder radius="md" p="lg">
-        <form onSubmit={handleSubmit}>
-          <Stack gap="md">
-            <Title order={2}>Create your account</Title>
-            <TextInput
-              label="Name"
-              value={name}
-              onChange={(e) => setName(e.currentTarget.value)}
-              required
-            />
-            <TextInput
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.currentTarget.value)}
-              required
-            />
-            <PasswordInput
-              label="Password"
-              description="At least 8 characters"
-              value={password}
-              onChange={(e) => setPassword(e.currentTarget.value)}
-              minLength={8}
-              required
-            />
-            {error && (
-              <Alert
-                color="red"
-                icon={<WarningCircleIcon weight="fill" />}
-                radius="md"
-              >
-                {error}
-              </Alert>
-            )}
-            <Button type="submit" loading={submitting}>
-              Create account
-            </Button>
-            <Text size="sm" c="dimmed">
-              Already have an account?{' '}
-              <Anchor component={Link} to="/sign-in">
-                Sign in
-              </Anchor>
-            </Text>
-          </Stack>
-        </form>
-      </Paper>
+    <Container size="xs" pt="sm" pb={80} px={24}>
+      <form onSubmit={handleSubmit}>
+        <Stack gap="md">
+          <Title order={1}>Create your account</Title>
+          <TextInput
+            label="Name"
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+            required
+          />
+          <TextInput
+            label="Email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.currentTarget.value)}
+            required
+          />
+          <PasswordInput
+            label="Password"
+            description="At least 8 characters"
+            value={password}
+            onChange={(e) => setPassword(e.currentTarget.value)}
+            minLength={8}
+            required
+          />
+          {error && (
+            <Alert color="red" icon={<WarningCircleIcon weight="fill" />}>
+              {error}
+            </Alert>
+          )}
+          <Button type="submit" size="lg" loading={submitting}>
+            Create account
+          </Button>
+          <Text className="soft">
+            Already have an account?{' '}
+            <Anchor component={Link} to="/sign-in">
+              Sign in
+            </Anchor>
+          </Text>
+        </Stack>
+      </form>
     </Container>
   )
 }

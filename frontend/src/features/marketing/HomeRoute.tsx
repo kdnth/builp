@@ -1,6 +1,6 @@
 import { Center, Loader } from '@mantine/core'
 import { useAuthSession } from '../../lib/auth'
-import CourseListPage from '../course-catalog/CourseListPage'
+import MyCoursesPage from '../books/MyCoursesPage'
 import LandingPage from './LandingPage'
 
 export default function HomeRoute() {
@@ -14,5 +14,5 @@ export default function HomeRoute() {
     )
   }
 
-  return session.data ? <CourseListPage /> : <LandingPage />
+  return session.data ? <MyCoursesPage /> : <LandingPage />
 }

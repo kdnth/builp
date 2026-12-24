@@ -133,7 +133,7 @@ export default function ReportForm({
         {error && (
           <Alert
             color="red"
-            radius="md"
+
             icon={<WarningCircleIcon weight="fill" />}
           >
             {error}

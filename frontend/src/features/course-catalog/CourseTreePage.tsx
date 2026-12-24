@@ -1,32 +1,16 @@
 import { useEffect, useState } from 'react'
 import {
-  Alert,
-  Anchor,
-  Badge,
   Button,
-  Card,
   Center,
   Group,
-  Container,
   Loader,
-  NavLink,
-  Progress,
   Stack,
-  Text,
   TagsInput,
+  Text,
   Title,
-  ActionIcon,
 } from '@mantine/core'
-import { Link, Navigate, useParams } from 'react-router-dom'
-import {
-  BookmarkSimpleIcon,
-  CheckCircleIcon,
-  CircleIcon,
-  LockIcon,
-  PencilSimpleIcon,
-  QuestionIcon,
-  TagIcon,
-} from '@phosphor-icons/react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { CheckIcon, LockIcon } from '@phosphor-icons/react'
 import { useCourse } from '../../hooks/useCourse'
 import { useCourseProgressContext } from '../../hooks/CourseProgressContext'
 import { useAuthSession } from '../../lib/auth'
@@ -37,7 +21,12 @@ import {
   updateCourseTags,
 } from '../../lib/api'
 import LoadError from '../layout/LoadError'
+import BookCover from '../books/BookCover'
+import { bookmarkLength } from '../books/cover'
+import { readAction } from '../books/shelf'
+import DeleteCourse from './DeleteCourse'
 import UnsaveCourseModal from './UnsaveCourseModal'
+import classes from './CourseTreePage.module.css'
 import { downloadCourseJson } from '../../lib/downloadCourseJson'
 import { hasCompletedTour, useTour } from '../tour/TourContext'
 import type { TourStep } from '../tour/TourContext'
@@ -79,7 +68,7 @@ function TagEditor({
   }
 
   return (
-    <Group align="flex-end" gap="xs">
+    <Group align="flex-end" gap="xs" maw={520}>
       <TagsInput
         label="Tags"
         placeholder="Add a tag"
@@ -87,9 +76,8 @@ function TagEditor({
         value={draft}
         onChange={setDraft}
         style={{ flex: 1 }}
-        leftSection={<TagIcon size={16} />}
       />
-      <Button size="sm" disabled={!dirty} loading={saving} onClick={handleSave}>
+      <Button disabled={!dirty} loading={saving} onClick={handleSave}>
         Save
       </Button>
     </Group>
@@ -102,7 +90,8 @@ const courseTreeTourSteps: TourStep[] = [
   {
     target: '[data-tour="course-progress"]',
     title: "See how far you've gotten",
-    content: 'This fills up as you finish lessons.',
+    content:
+      'This counts up as you finish lessons, and the bookmark slides down.',
   },
   {
     target: '[data-tour="course-tags"]',
@@ -133,6 +122,7 @@ export default function CourseTreePage() {
     loading: progressLoading,
   } = useCourseProgressContext()
   const { start } = useTour()
+  const navigate = useNavigate()
   const [savingCourse, setSavingCourse] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [unsaveConfirmOpen, setUnsaveConfirmOpen] = useState(false)
@@ -197,122 +187,142 @@ export default function CourseTreePage() {
     )
   }
 
-  const isOwner = session.data?.user.id === course.owner_user_id
+  const isOwner =
+    session.data != null && session.data.user.id === course.owner_user_id
   const isSignedIn = !session.isPending && session.data != null
 
   const completed = countCompletedLessons(completedLessonIds, course)
   const total = countTotalLessons(course)
-  const percent = total === 0 ? 0 : Math.round((completed / total) * 100)
+  const nextUnit = course.units.find(
+    (unit) => !isUnitComplete(completedLessonIds, unit),
+  )
+  const reading = { completed_count: completed, lesson_count: total }
+  const lessonsBefore = course.units.map((_, index) =>
+    course.units
+      .slice(0, index)
+      .reduce((count, unit) => count + unit.lessons.length, 0),
+  )
 
   return (
-    <Container size="lg" py="xl">
-      <Stack gap="lg">
-        <Stack gap={4}>
-          <Group justify="space-between">
-            <Anchor component={Link} to="/" size="sm">
-              ← My courses
-            </Anchor>
-            <Group gap="xs">
-              {course.saved && !isOwner && (
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={() => setUnsaveConfirmOpen(true)}
-                >
-                  <BookmarkSimpleIcon size={16} weight="fill" />
-                </Button>
-              )}
-              {isOwner && (
-                <Button
-                  component={Link}
-                  to={`/courses/${course.id}/edit`}
-                  size="sm"
-                  leftSection={<PencilSimpleIcon size={16} />}
-                >
-                  Edit course
-                </Button>
-              )}
-              <Button
-                data-tour="course-download"
-                size="sm"
-                variant="default"
-                onClick={() => downloadCourseJson(course)}
-              >
-                Download
-              </Button>
-              <ActionIcon
-                variant="light"
-                radius="xl"
-                size="lg"
-                onClick={() => start(COURSE_TREE_TOUR_ID, courseTreeTourSteps)}
-              >
-                <QuestionIcon size={20} />
-              </ActionIcon>
-            </Group>
-          </Group>
-          <Group justify="space-between" align="center">
-            <Title order={1}>{course.title}</Title>
-            <Badge color={percent === 100 ? 'green' : 'gray'} variant="light">
-              {completed}/{total} lessons
-            </Badge>
-          </Group>
-          <Progress data-tour="course-progress" value={percent} radius="xl" />
-        </Stack>
-
-        {course.saved && saveError && (
-          <Text size="sm" c="red">
-            {saveError}
-          </Text>
+    <div className={classes.page}>
+      <div className={classes.side}>
+        <div className={classes.cover}>
+          <BookCover
+            title={course.title}
+            cover={course.cover}
+            bookmark={bookmarkLength(completed, total)}
+          />
+        </div>
+        {isOwner && (
+          <Link to={`/courses/${course.id}/cover`} className={classes.text}>
+            Change the cover
+          </Link>
         )}
+      </div>
 
-        <UnsaveCourseModal
-          opened={unsaveConfirmOpen}
-          courseTitle={course.title}
-          working={savingCourse}
-          onCancel={() => setUnsaveConfirmOpen(false)}
-          onConfirm={() => void handleUnsaveCourse()}
-        />
+      <div className={classes.body}>
+        <Stack gap="md" align="flex-start">
+          <Title order={1} className={classes.title}>
+            {course.title}
+          </Title>
+          <p className={`soft ${classes.progress}`} data-tour="course-progress">
+            {course.saved
+              ? completed === 0
+                ? `${total} lesson${total === 1 ? '' : 's'} to read`
+                : `${completed} of ${total} lessons read`
+              : `${total} lesson${total === 1 ? '' : 's'}`}
+          </p>
 
-        {!course.saved && (
-          <Alert
-            color="primary"
-            variant="light"
-            radius="md"
-            icon={<BookmarkSimpleIcon size={20} />}
-            title={
-              isSignedIn
-                ? 'Save this course to start learning'
-                : 'Sign in to start learning'
-            }
-          >
+          {course.saved ? (
+            <Button
+              component={Link}
+              to={`/courses/${course.id}/units/${encodeURIComponent((nextUnit ?? course.units[0]).id)}`}
+              size="lg"
+              miw={220}
+            >
+              {readAction(reading)}
+            </Button>
+          ) : (
             <Stack gap="sm" align="flex-start">
-              <Text size="sm">
+              <Text className="soft">
                 {isSignedIn
-                  ? "We'll add it to My Courses and keep your place."
+                  ? "Save it and we'll add it to your shelf and keep your place."
                   : "You'll need an account so we can keep your place."}
               </Text>
               {isSignedIn ? (
                 <Button
-                  size="sm"
-                  leftSection={<BookmarkSimpleIcon size={16} />}
+                  size="lg"
                   loading={savingCourse}
                   onClick={() => void handleSaveCourse()}
                 >
                   Save to My Courses
                 </Button>
               ) : (
-                <Button size="sm" component={Link} to="/sign-in">
-                  Sign in
+                <Button size="lg" component={Link} to="/sign-in">
+                  Sign in to start reading
                 </Button>
               )}
-              {saveError && (
-                <Text size="sm" c="red">
-                  {saveError}
-                </Text>
-              )}
             </Stack>
-          </Alert>
-        )}
+          )}
+          {saveError && (
+            <Text c="red.3" role="alert">
+              {saveError}
+            </Text>
+          )}
+        </Stack>
+
+        <Stack data-tour="course-units" gap={0} className={classes.contents}>
+          <Title order={2}>What's inside</Title>
+          {course.units.map((unit, unitIndex) => {
+            const unlocked =
+              course.saved &&
+              isUnitUnlocked(completedLessonIds, course, unitIndex)
+            const heading = (
+              <h3 className={classes.unitTitle}>
+                {unlocked ? (
+                  <Link
+                    to={`/courses/${course.id}/units/${encodeURIComponent(unit.id)}`}
+                  >
+                    {unit.title}
+                  </Link>
+                ) : (
+                  unit.title
+                )}
+              </h3>
+            )
+            return (
+              <section key={unit.id} className={classes.unit}>
+                {heading}
+                {course.saved && !unlocked && (
+                  <p className="soft">
+                    <LockIcon size={16} weight="fill" /> Finish the unit before
+                    this to open it
+                  </p>
+                )}
+                <ol start={lessonsBefore[unitIndex] + 1}>
+                  {unit.lessons.map((lesson, lessonIndex) => {
+                    const done = isLessonComplete(completedLessonIds, lesson.id)
+                    return (
+                      <li key={lesson.id} data-done={done || undefined}>
+                        <span>
+                          {lessonsBefore[unitIndex] + lessonIndex + 1}
+                        </span>
+                        <span>{lesson.title}</span>
+                        {done && (
+                          <CheckIcon
+                            size={18}
+                            weight="bold"
+                            aria-label="Read"
+                          />
+                        )}
+                      </li>
+                    )
+                  })}
+                </ol>
+              </section>
+            )
+          })}
+        </Stack>
 
         <div data-tour="course-tags">
           {isOwner ? (
@@ -322,95 +332,58 @@ export default function CourseTreePage() {
               onSaved={(tags) => setCourse({ ...course, tags })}
             />
           ) : course.tags.length > 0 ? (
-            <Group gap="xs">
-              {course.tags.map((tag) => (
-                <Badge key={tag} variant="light" color="gray">
-                  {tag}
-                </Badge>
-              ))}
-            </Group>
+            <Text className="soft">Tags: {course.tags.join(', ')}</Text>
           ) : null}
         </div>
 
-        <Stack data-tour="course-units" gap="sm">
-          {course.units.map((unit, unitIndex) => {
-            const unlocked =
-              course.saved &&
-              isUnitUnlocked(completedLessonIds, course, unitIndex)
-            const complete = isUnitComplete(completedLessonIds, unit)
-            const completedInUnit = unit.lessons.filter((lesson) =>
-              isLessonComplete(completedLessonIds, lesson.id),
-            ).length
+        <Group gap="sm">
+          {isOwner && (
+            <Button
+              component={Link}
+              to={`/courses/${course.id}/edit`}
+              variant="outline"
+              color="gray.3"
+            >
+              Edit course
+            </Button>
+          )}
+          <Button
+            data-tour="course-download"
+            variant="outline"
+            color="gray.3"
+            onClick={() => downloadCourseJson(course)}
+          >
+            Download
+          </Button>
+          {course.saved && !isOwner && (
+            <Button
+              variant="outline"
+              color="gray.3"
+              onClick={() => setUnsaveConfirmOpen(true)}
+            >
+              Remove from My Courses
+            </Button>
+          )}
+          {isOwner && (
+            <DeleteCourse course={course} onDeleted={() => navigate('/')} />
+          )}
+          <button
+            type="button"
+            className={classes.text}
+            onClick={() => start(COURSE_TREE_TOUR_ID, courseTreeTourSteps)}
+          >
+            Show me around
+          </button>
+        </Group>
+      </div>
 
-            const label = unit.title
-            const description = !course.saved
-              ? `${unit.lessons.length} lesson${unit.lessons.length === 1 ? '' : 's'}`
-              : unlocked
-                ? `${completedInUnit}/${unit.lessons.length} lessons complete`
-                : 'Finish the unit before this to open it'
-            const leftSection = complete ? (
-              <CheckCircleIcon
-                size={20}
-                color="var(--mantine-color-green-6)"
-                weight="fill"
-              />
-            ) : unlocked ? (
-              <CircleIcon size={20} />
-            ) : (
-              <LockIcon size={20} />
-            )
-
-            return (
-              <Card key={unit.id} withBorder radius="md" p={0}>
-                {unlocked ? (
-                  <NavLink
-                    component={Link}
-                    to={`/courses/${course.id}/units/${unit.id}`}
-                    variant="filled"
-                    label={label}
-                    description={description}
-                    leftSection={leftSection}
-                  />
-                ) : (
-                  <NavLink
-                    disabled
-                    variant="filled"
-                    label={label}
-                    description={description}
-                    leftSection={leftSection}
-                  />
-                )}
-                <Stack gap={4} pl={{ base: 'md', sm: 54 }} pr="md" pb="sm">
-                  {unit.lessons.map((lesson) => {
-                    const lessonComplete = isLessonComplete(
-                      completedLessonIds,
-                      lesson.id,
-                    )
-                    return (
-                      <Group key={lesson.id} gap="xs" wrap="nowrap">
-                        {lessonComplete ? (
-                          <CheckCircleIcon
-                            size={14}
-                            color="var(--mantine-color-green-6)"
-                            weight="fill"
-                          />
-                        ) : unlocked ? (
-                          <CircleIcon size={14} />
-                        ) : (
-                          <LockIcon size={14} />
-                        )}
-                        <Text size="sm" c={unlocked ? undefined : 'dimmed'}>
-                          {lesson.title}
-                        </Text>
-                      </Group>
-                    )
-                  })}
-                </Stack>
-              </Card>
-            )
-          })}
-        </Stack>
-      </Stack>
-    </Container>
+      <UnsaveCourseModal
+        opened={unsaveConfirmOpen}
+        courseTitle={course.title}
+        working={savingCourse}
+        onCancel={() => setUnsaveConfirmOpen(false)}
+        onConfirm={() => void handleUnsaveCourse()}
+      />
+    </div>
   )
 }

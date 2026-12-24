@@ -1,75 +1,57 @@
-import { Link } from 'react-router-dom'
-import {
-  Button,
-  Container,
-  Group,
-  Paper,
-  SimpleGrid,
-  Stack,
-  Text,
-  Title,
-} from '@mantine/core'
-import {
-  ChartLineUpIcon,
-  CodeIcon,
-  ListChecksIcon,
-} from '@phosphor-icons/react'
+import { useState } from 'react'
+import { Button, TextInput } from '@mantine/core'
+import { Link, useNavigate } from 'react-router-dom'
+import { savePendingTopic } from '../../lib/pendingTopic'
+import type { Cover } from '../../types/cover'
+import BookCover from '../books/BookCover'
+import classes from './LandingPage.module.css'
 
-const features = [
-  {
-    icon: CodeIcon,
-    title: 'Write real code',
-    description: 'Code right in the lesson and find out if it works.',
-  },
-  {
-    icon: ListChecksIcon,
-    title: 'Practice as you read',
-    description:
-      "Match, sort, and answer questions while it's all still fresh.",
-  },
-  {
-    icon: ChartLineUpIcon,
-    title: 'Pick up where you left off',
-    description: 'Finish a lesson and the next one opens. We keep your place.',
-  },
+const BOOKS: { title: string; cover: Cover }[] = [
+  { title: 'Dynamic Programming', cover: { art: 'grid', color: 'yellow' } },
+  { title: 'Fetching with JavaScript', cover: { art: 'loop', color: 'green' } },
+  { title: 'How Vaccines Work', cover: { art: 'virus', color: 'red' } },
 ]
 
 export default function LandingPage() {
-  return (
-    <Container size="md" py={80}>
-      <Stack gap={60}>
-        <Stack gap="md" align="center" ta="center">
-          <Title order={1} size={42}>
-            Take courses, your way
-          </Title>
-          <Text size="lg" c="dimmed" maw={520}>
-            Tell builp what you want to learn and it makes you a course. Read a
-            little, try it yourself, and keep going.
-          </Text>
-          <Group mt="md">
-            <Button component={Link} to="/sign-up" size="md">
-              Get started
-            </Button>
-            <Button component={Link} to="/sign-in" variant="default" size="md">
-              Sign in
-            </Button>
-          </Group>
-        </Stack>
+  const [topic, setTopic] = useState('')
+  const navigate = useNavigate()
 
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
-          {features.map((feature) => (
-            <Paper key={feature.title} withBorder radius="md" p="lg">
-              <Stack gap="xs">
-                <feature.icon size={24} weight="fill" />
-                <Text fw={600}>{feature.title}</Text>
-                <Text size="sm" c="dimmed">
-                  {feature.description}
-                </Text>
-              </Stack>
-            </Paper>
-          ))}
-        </SimpleGrid>
-      </Stack>
-    </Container>
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    if (topic.trim()) savePendingTopic(topic.trim())
+    navigate('/sign-up')
+  }
+
+  return (
+    <div className={classes.page}>
+      <div className={classes.books} aria-hidden="true">
+        {BOOKS.map(({ title, cover }) => (
+          <BookCover key={title} title={title} cover={cover} />
+        ))}
+      </div>
+      <form onSubmit={handleSubmit} className={classes.form}>
+        <h1>What do you want to learn?</h1>
+        <label htmlFor="topic" className="soft">
+          Name anything. We'll write the book on it, exercises and all.
+        </label>
+        <div className={classes.ask}>
+          <TextInput
+            id="topic"
+            size="lg"
+            placeholder="How vaccines work"
+            maxLength={200}
+            value={topic}
+            onChange={(e) => setTopic(e.currentTarget.value)}
+          />
+          <Button type="submit" size="lg">
+            Make my course
+          </Button>
+        </div>
+        <p className="soft">
+          You get a free one every day. <Link to="/sign-in">Sign in</Link>, or{' '}
+          <Link to="/explore">read someone else's</Link>.
+        </p>
+      </form>
+    </div>
   )
 }

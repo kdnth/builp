@@ -108,7 +108,7 @@ export default function TourOverlay() {
           }}
         />
       ) : null}
-      <Paper shadow="lg" radius="md" p="md" withBorder style={cardStyle}>
+      <Paper shadow="lg" p="md" withBorder style={cardStyle}>
         <Text size="xs" c="dimmed" mb={4}>
           Step {tour.stepIndex + 1} of {tour.steps.length}
         </Text>

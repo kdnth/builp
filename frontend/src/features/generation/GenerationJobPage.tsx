@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   Alert,
@@ -7,25 +7,102 @@ import {
   Button,
   Container,
   Group,
-  Loader,
   Paper,
-  Progress,
   Stack,
   Text,
-  ThemeIcon,
   Title,
 } from '@mantine/core'
-import { SignpostIcon, WarningCircleIcon } from '@phosphor-icons/react'
+import { WarningCircleIcon } from '@phosphor-icons/react'
 import { ApiError, getGenerationJob, type GenerationJob } from '../../lib/api'
+import { Logo } from '../books/Logo'
+import classes from './GenerationJobPage.module.css'
 import { unwatchJobId } from './generationJobsStore'
 import {
-  lessonProgressText,
   progressLabel,
   progressPercent,
   refusalCategoryLabel,
 } from './generationProgress'
 
 const POLL_INTERVAL_MS = 2000
+
+// One block per lesson, until there are too many to tell apart.
+const MOST_BLOCKS = 24
+
+function WritingScreen({ job }: { job: GenerationJob | null }) {
+  const topic = job?.topic ?? 'Your course'
+  const total = job?.lessons_total ?? 0
+  const written = Math.min(job?.lessons_completed ?? 0, total)
+  const inLessons = job?.stage === 'lessons' && total > 0
+  const label = inLessons
+    ? `We're writing lesson ${Math.min(written + 1, total)} of ${total}`
+    : job
+      ? progressLabel(job)
+      : 'Getting started'
+
+  return (
+    <div className={classes.writing}>
+      <Logo className={classes.eyes} />
+      <div className={classes.book}>
+        <h1 style={{ fontSize: `${bookTitleSize(topic)}px` }}>{topic}</h1>
+      </div>
+      <div className={classes.below}>
+        <div className={classes.inner}>
+          <p className={classes.label} role="status">
+            {label}
+          </p>
+          {inLessons && total <= MOST_BLOCKS ? (
+            <div
+              role="progressbar"
+              aria-label="Lessons written"
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={written}
+              className={classes.blocks}
+            >
+              {Array.from({ length: total }, (_, index) => (
+                <span key={index} data-done={index < written || undefined} />
+              ))}
+            </div>
+          ) : (
+            <div
+              role="progressbar"
+              aria-label="Course progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={job ? Math.round(progressPercent(job)) : 0}
+              className={classes.blocks}
+            >
+              <span
+                className={classes.bar}
+                style={
+                  {
+                    '--done': `${job ? progressPercent(job) : 0}%`,
+                  } as CSSProperties
+                }
+              />
+            </div>
+          )}
+          <p className={classes.wait}>
+            You don't have to wait here. Go read something and we'll tell you
+            when it's done.
+          </p>
+          <Button
+            component={Link}
+            to="/explore"
+            size="lg"
+            className={classes.explore}
+          >
+            Find something to read
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function bookTitleSize(topic: string): number {
+  return topic.length <= 24 ? 57 : topic.length <= 60 ? 40 : 28
+}
 
 export default function GenerationJobPage() {
   const { jobId } = useParams<{ jobId: string }>()
@@ -88,7 +165,7 @@ export default function GenerationJobPage() {
         <Alert
           color="red"
           icon={<WarningCircleIcon weight="fill" />}
-          radius="md"
+
           title="Well, that didn't work"
         >
           {error}
@@ -100,12 +177,9 @@ export default function GenerationJobPage() {
   if (job?.status === 'refused') {
     return (
       <Container size="xs" py="xl">
-        <Paper withBorder radius="md" p="xl">
-          <Stack gap="md" align="center" ta="center">
-            <ThemeIcon size={56} radius="xl" variant="light" color="yellow">
-              <SignpostIcon size={30} weight="fill" />
-            </ThemeIcon>
-            <Stack gap={6} align="center">
+        <Paper p="xl">
+          <Stack gap="md">
+            <Stack gap={6} align="flex-start">
               <Title order={2}>We can't make this one</Title>
               <Badge color="yellow" variant="light">
                 {refusalCategoryLabel(job.refusal_category)}
@@ -116,7 +190,7 @@ export default function GenerationJobPage() {
               Learning about tough subjects is fine. We just can't give advice
               about your own situation or explain how to hurt someone.
             </Text>
-            <Group justify="center" gap="sm">
+            <Group gap="sm">
               <Button
                 onClick={() =>
                   navigate('/courses/generate', { state: { job } })
@@ -137,14 +211,10 @@ export default function GenerationJobPage() {
   if (job?.status === 'failed') {
     return (
       <Container size="xs" py="xl">
-        <Paper withBorder radius="md" p="lg">
+        <Paper p="xl">
           <Stack gap="md">
             <Title order={2}>That one didn't work</Title>
-            <Alert
-              color="red"
-              icon={<WarningCircleIcon weight="fill" />}
-              radius="md"
-            >
+            <Alert color="red" icon={<WarningCircleIcon weight="fill" />}>
               <Stack gap="xs">
                 <Text size="sm">
                   {job.error ?? 'Something went wrong. Try again.'}
@@ -176,37 +246,5 @@ export default function GenerationJobPage() {
     )
   }
 
-  const lessonText = job ? lessonProgressText(job) : null
-
-  return (
-    <Container size="xs" py="xl">
-      <Paper withBorder radius="md" p="lg">
-        <Stack gap="md" align="center" ta="center">
-          <Loader />
-          <Title order={2}>
-            {job ? `${progressLabel(job)}...` : 'Starting...'}
-          </Title>
-          <Text c="dimmed" size="sm">
-            {job?.topic ?? 'Getting ready...'}
-          </Text>
-          <Stack gap={6} w="100%">
-            <Progress
-              value={job ? progressPercent(job) : 0}
-              animated
-              aria-label="Course progress"
-            />
-            {lessonText && (
-              <Text size="sm" c="dimmed">
-                {lessonText}
-              </Text>
-            )}
-          </Stack>
-          <Text c="dimmed" size="xs">
-            This takes a minute or two. Feel free to look around. We'll tell you
-            when it's ready.
-          </Text>
-        </Stack>
-      </Paper>
-    </Container>
-  )
+  return <WritingScreen job={job} />
 }

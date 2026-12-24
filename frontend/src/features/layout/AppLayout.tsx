@@ -1,58 +1,37 @@
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import {
   ActionIcon,
-  Anchor,
-  AppShell,
-  Box,
-  Burger,
-  Group,
-  Image,
-  NavLink,
-  Title,
-  useMantineColorScheme,
+  Drawer,
+  Menu,
   useComputedColorScheme,
-  Text,
+  useMantineColorScheme,
 } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
-import {
-  BookBookmarkIcon,
-  CompassIcon,
-  LifebuoyIcon,
-  MoonIcon,
-  SunIcon,
-  TrayIcon,
-  type Icon,
-} from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
+import { ListIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { canReadReports } from '../../lib/api'
-import { useAuthSession } from '../../lib/auth'
-import ReportButton from '../help/ReportButton'
-import ErrorBoundary from './ErrorBoundary'
-import AuthStatus from './AuthStatus'
+import {
+  authClient,
+  refreshSession,
+  useAuthSession,
+  type AuthUser,
+} from '../../lib/auth'
+import { Logo } from '../books/Logo'
 import GenerationJobIndicator from '../generation/GenerationJobIndicator'
 import GenerationJobsWatcher from '../generation/GenerationJobsWatcher'
 import { isActiveJob } from '../generation/generationProgress'
 import { useGenerationJobs } from '../generation/generationJobsStore'
-import logo from '../../assets/logo.png'
+import ReportButton from '../help/ReportButton'
+import ErrorBoundary from './ErrorBoundary'
+import { placeOf } from './place'
+import classes from './AppLayout.module.css'
 
-interface NavItem {
-  to: string
-  label: string
-  Icon: Icon
-}
-
-const baseNavItems: NavItem[] = [
-  { to: '/explore', label: 'Explore', Icon: CompassIcon },
-  { to: '/', label: 'My Courses', Icon: BookBookmarkIcon },
-  { to: '/help', label: 'Help', Icon: LifebuoyIcon },
+const NAV = [
+  { to: '/', label: 'My courses' },
+  { to: '/explore', label: 'Explore' },
+  { to: '/courses/generate', label: 'Make a course' },
 ]
-
-const reportsNavItem: NavItem = {
-  to: '/reports',
-  label: 'Reports',
-  Icon: TrayIcon,
-}
 
 /** Whether to show the Reports link. The API decides who can open the page. */
 function useCanReadReports() {
@@ -77,133 +56,198 @@ function useCanReadReports() {
   return userId !== undefined && allowedUserId === userId
 }
 
-function ColorSchemeToggle() {
+async function signOut() {
+  await authClient.signOut()
+  await refreshSession()
+}
+
+function useLessonColors() {
   const { setColorScheme } = useMantineColorScheme()
-  const computedColorScheme = useComputedColorScheme('light')
+  const dark = useComputedColorScheme('light') === 'dark'
+  return { dark, toggle: () => setColorScheme(dark ? 'light' : 'dark') }
+}
 
-  function toggleColorScheme() {
-    setColorScheme(computedColorScheme === 'dark' ? 'light' : 'dark')
-  }
-
+function AccountMenu({
+  user,
+  links,
+  from,
+}: {
+  user: AuthUser
+  links: { to: string; label: string }[]
+  from: string
+}) {
   return (
-    <ActionIcon
-      onClick={toggleColorScheme}
-      variant="default"
-      size="lg"
-      aria-label="Switch between light and dark"
-    >
-      {computedColorScheme === 'dark' ? (
-        <SunIcon size={18} />
-      ) : (
-        <MoonIcon size={18} />
-      )}
-    </ActionIcon>
+    <Menu position="bottom-end" width={220}>
+      <Menu.Target>
+        <button type="button" className={classes.link}>
+          Account
+        </button>
+      </Menu.Target>
+      <Menu.Dropdown>
+        <Menu.Label>{user.name || user.email}</Menu.Label>
+        {links.map(({ to, label }) => (
+          <Menu.Item key={to} component={Link} to={to} state={{ from }}>
+            {label}
+          </Menu.Item>
+        ))}
+        <Menu.Item onClick={() => void signOut()}>Sign out</Menu.Item>
+      </Menu.Dropdown>
+    </Menu>
   )
 }
 
 export default function AppLayout() {
-  const [opened, { toggle, close }] = useDisclosure(false)
+  const [opened, { open, close }] = useDisclosure(false)
   const { pathname } = useLocation()
+  const session = useAuthSession()
+  const user = session.data?.user
   const making = useGenerationJobs().jobs.some(isActiveJob)
-  const navItems = useCanReadReports()
-    ? [...baseNavItems, reportsNavItem]
-    : baseNavItems
+  const { dark, toggle } = useLessonColors()
+  const inLesson = placeOf(pathname) === 'lesson'
+  const more = [
+    { to: '/help', label: 'Help' },
+    ...(useCanReadReports() ? [{ to: '/reports', label: 'Reports' }] : []),
+  ]
+  const signIn = [
+    { to: '/sign-in', label: 'Sign in' },
+    { to: '/sign-up', label: 'Sign up' },
+  ]
+
+  // A visitor has no courses yet: their home is the welcome page.
+  const nav = user || session.isPending ? NAV : NAV.slice(1)
+
+  const isCurrent = (to: string) => (pathname === to ? 'page' : undefined)
 
   return (
-    <AppShell
-      header={{ height: 60 }}
-      navbar={{
-        width: 300,
-        breakpoint: 'sm',
-        collapsed: { mobile: !opened, desktop: true },
-      }}
-      padding={0}
-    >
-      <AppShell.Header>
-        <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group gap={'lg'} wrap="nowrap" flex="none">
-            <Burger
-              opened={opened}
-              onClick={toggle}
-              hiddenFrom="sm"
-              size="sm"
-              aria-label="Menu"
-            />
-            <Anchor
-              component={Link}
-              to="/"
-              underline="never"
-              c="inherit"
-              onClick={close}
+    <>
+      <a href="#main" className={classes.skip}>
+        Skip to the page
+      </a>
+      <header className={classes.header}>
+        <ActionIcon
+          variant="transparent"
+          c="inherit"
+          size={44}
+          className={classes.phone}
+          aria-label="Menu"
+          aria-expanded={opened}
+          onClick={open}
+        >
+          <ListIcon size={28} weight="bold" />
+        </ActionIcon>
+
+        <Link
+          to="/"
+          className={classes.brand}
+          data-tight={making || undefined}
+          aria-label="builp, home"
+        >
+          <span className={classes.tile}>
+            <Logo className={classes.logo} />
+          </span>
+          <span className={classes.name}>builp</span>
+        </Link>
+
+        <nav aria-label="Main" className={classes.nav}>
+          {nav.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              className={classes.link}
+              aria-current={isCurrent(to)}
             >
-              <Group gap="xs" wrap="nowrap">
-                <Image src={logo} w={48} h={48} fit="contain" />
-                <Title
-                  order={2}
-                  // A phone has no room for this next to the progress button.
-                  visibleFrom={making ? 'sm' : undefined}
-                >
-                  builp
-                </Title>
-              </Group>
-            </Anchor>
-            <Group gap={'md'} visibleFrom="sm">
-              {navItems.map(({ to, label, Icon }) => (
-                <Anchor
-                  key={to}
-                  component={Link}
-                  to={to}
-                  state={{ from: pathname }}
-                  underline="never"
-                  c="dimmed"
-                >
-                  <Group gap={'xs'}>
-                    <Icon size={16} />
-                    <Text>{label}</Text>
-                  </Group>
-                </Anchor>
-              ))}
-            </Group>
-          </Group>
-          <Group gap="sm" wrap="nowrap" miw={0}>
-            <GenerationJobIndicator />
-            <Box visibleFrom="sm">
-              <AuthStatus />
-            </Box>
-            <ReportButton />
-            <Box visibleFrom="sm">
-              <ColorSchemeToggle />
-            </Box>
-          </Group>
-        </Group>
-      </AppShell.Header>
-      <AppShell.Navbar p="md">
-        {navItems.map(({ to, label, Icon }) => (
-          <NavLink
-            key={to}
-            component={Link}
-            to={to}
-            state={{ from: pathname }}
-            label={label}
-            leftSection={<Icon size={16} />}
-            active={pathname === to}
-            onClick={close}
-          />
-        ))}
-        <Box mt="md" onClick={close}>
-          <AuthStatus />
-        </Box>
-        <Box mt="md">
-          <ColorSchemeToggle />
-        </Box>
-      </AppShell.Navbar>
-      <AppShell.Main>
+              {label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className={classes.tools}>
+          <GenerationJobIndicator />
+          {inLesson && (
+            <ActionIcon
+              variant="transparent"
+              c="inherit"
+              size={44}
+              className={classes.wide}
+              onClick={toggle}
+              aria-label="Switch between light and dark"
+              title={dark ? 'Read on a light page' : 'Read on a dark page'}
+            >
+              {dark ? <SunIcon size={24} /> : <MoonIcon size={24} />}
+            </ActionIcon>
+          )}
+          <ReportButton />
+          <div className={classes.wide}>
+            {user ? (
+              <AccountMenu user={user} links={more} from={pathname} />
+            ) : (
+              !session.isPending && (
+                <nav aria-label="Account" className={classes.account}>
+                  {[more[0], ...signIn].map(({ to, label }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      state={{ from: pathname }}
+                      className={classes.link}
+                      aria-current={isCurrent(to)}
+                    >
+                      {label}
+                    </Link>
+                  ))}
+                </nav>
+              )
+            )}
+          </div>
+        </div>
+      </header>
+
+      <Drawer
+        opened={opened}
+        onClose={close}
+        title={user ? user.name || user.email : 'Menu'}
+        size="min(320px, 86vw)"
+        closeButtonProps={{ 'aria-label': 'Close the menu', size: 44 }}
+      >
+        <nav aria-label="Menu" className={classes.menu}>
+          {[...nav, ...more, ...(user || session.isPending ? [] : signIn)].map(
+            ({ to, label }) => (
+              <Link
+                key={to}
+                to={to}
+                state={{ from: pathname }}
+                onClick={close}
+                aria-current={isCurrent(to)}
+              >
+                {label}
+              </Link>
+            ),
+          )}
+          {inLesson && (
+            <button type="button" onClick={toggle}>
+              {dark ? 'Read on a light page' : 'Read on a dark page'}
+            </button>
+          )}
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                close()
+                void signOut()
+              }}
+            >
+              Sign out
+            </button>
+          )}
+        </nav>
+      </Drawer>
+
+      <main id="main" tabIndex={-1} className={classes.main}>
         <ErrorBoundary resetKey={pathname}>
           <Outlet />
         </ErrorBoundary>
-      </AppShell.Main>
+      </main>
       <GenerationJobsWatcher />
       <Notifications position="bottom-right" />
-    </AppShell>
+    </>
   )
 }

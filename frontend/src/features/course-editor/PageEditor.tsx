@@ -73,7 +73,7 @@ function WrittenEditor({ value, onChange }: EditorProps<WrittenLesson>) {
           }
         />
       ) : (
-        <Paper withBorder radius="md" p="md">
+        <Paper withBorder p="md">
           <LessonMarkdown>{value.markdown}</LessonMarkdown>
         </Paper>
       )}
@@ -97,7 +97,7 @@ function ActivitiesEditor({
         onChange={(e) => onChange({ ...value, title: e.currentTarget.value })}
       />
       {activities.map((activity, index) => (
-        <Paper key={activity.id} withBorder radius="md" p="sm">
+        <Paper key={activity.id} withBorder p="sm">
           <Stack gap="xs">
             <Group justify="space-between" wrap="nowrap">
               <Text fw={600} size="sm">

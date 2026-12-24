@@ -1,0 +1,98 @@
+/* Everything is in cqw, hundredths of the cover's width, so a cover looks the
+   same at every size. */
+.book {
+  position: relative;
+  display: block;
+  flex: none;
+  max-width: 100%;
+  aspect-ratio: 1 / 1.56;
+  container-type: inline-size;
+  color: var(--ink);
+  text-align: left;
+  user-select: none;
+}
+
+.front {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7.5cqw 7.5cqw 25cqw calc(7.5cqw + 8px);
+  overflow: hidden;
+  background: var(--cover);
+  border-radius: 2px 5px 5px 2px;
+  box-shadow: inset 7px 0 0 rgba(28, 11, 43, 0.16);
+}
+/* On .book, because .front hides what is outside it. */
+.book::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 2px 5px 5px 2px;
+  box-shadow: 5px 5px 0 #14071f;
+}
+
+.title {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  /* Room for tails below the line, which the clamp would cut. */
+  padding-bottom: 0.12em;
+  font-size: var(--size);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.sub {
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: 2.5cqw;
+  font-size: 6.6cqw;
+  font-weight: 500;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+/* Too small to read. The full title is in the label either way. */
+@container (max-width: 139px) {
+  .sub {
+    display: none;
+  }
+}
+.book[data-bookmark] .title,
+.book[data-bookmark] .sub {
+  padding-right: 16cqw;
+}
+
+/* Gives way to the title, never the other way round. */
+.art {
+  display: block;
+  flex: 0 1 74cqw;
+  min-height: 0;
+  width: 74cqw;
+  margin-top: auto;
+}
+
+.stamp {
+  position: absolute;
+  right: 4.5cqw;
+  bottom: 4.5cqw;
+  width: 17cqw;
+  height: auto;
+  aspect-ratio: 962 / 680;
+}
+
+.bookmark {
+  position: absolute;
+  top: -8px;
+  right: 10cqw;
+  width: 11.5cqw;
+  height: calc(20px + (156cqw - 20px) * var(--down));
+  background: var(--mark);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 5cqw), 0 100%);
+}

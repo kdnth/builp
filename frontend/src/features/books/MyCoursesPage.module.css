@@ -1,0 +1,237 @@
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 14px 24px 80px;
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+}
+
+/* On a phone: the cover, the big number beside it, and the rest below. */
+.recent {
+  display: grid;
+  grid-template-columns: minmax(0, 204px) minmax(84px, 1fr);
+  gap: 26px 20px;
+  align-items: end;
+}
+.recentCover,
+.shownCover {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.recentCover:focus-visible,
+.shownCover:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 5px;
+}
+.count {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  line-height: 1.25;
+}
+.count b {
+  font-size: 62px;
+  line-height: 0.85;
+  letter-spacing: -0.05em;
+}
+.recentText {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.recentText p {
+  margin: 0;
+}
+.leftOff {
+  display: -webkit-box;
+  margin: 0;
+  /* Room for tails below the line, which the clamp would cut. */
+  padding-bottom: 0.1em;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  font-size: 25px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.wideOnly {
+  display: none;
+}
+
+.shownList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.shown {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+}
+.shownTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: 15px;
+  line-height: 1.2;
+}
+.room,
+.ledge {
+  display: none;
+}
+
+.text {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surround);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 620px;
+  padding: 24px 0 0;
+}
+
+.shelf {
+  margin-top: 48px;
+}
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+.shelfTitle {
+  flex: 1 0 100%;
+}
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 18px 0 26px;
+}
+
+.announce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (min-width: 40em) {
+  .shelfTitle {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 61.99em) {
+  .shownList {
+    max-width: 560px;
+  }
+  .recentText {
+    max-width: 480px;
+  }
+}
+
+/* The display shelf. */
+@media (min-width: 62em) {
+  .page {
+    padding: 18px 60px 100px;
+  }
+  .top {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 24px;
+    min-height: 372px;
+    padding: 0 26px;
+  }
+  .recent {
+    display: flex;
+    flex: 1 1 512px;
+    gap: 30px;
+    min-width: 0;
+  }
+  .recentCover {
+    flex: none;
+    width: 232px;
+  }
+  .count,
+  .narrowOnly {
+    display: none;
+  }
+  .recentText {
+    align-self: center;
+    flex: 0 1 270px;
+    min-width: 170px;
+    gap: 14px;
+  }
+  .wideOnly {
+    display: block;
+  }
+  .leftOff {
+    font-size: 29px;
+    line-height: 1.06;
+  }
+  .favorites {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .shownList {
+    display: flex;
+    justify-content: flex-end;
+    align-items: flex-end;
+    gap: 24px;
+    margin: 0;
+  }
+  .shown {
+    flex: 0 1 164px;
+    width: 164px;
+    min-width: 0;
+    flex-direction: column;
+  }
+  .room {
+    display: block;
+    flex: 0 1 150px;
+    height: 234px;
+    padding: 16px;
+    border: 2px dashed var(--outline);
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+    color: var(--pale);
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .ledge {
+    display: block;
+    height: 16px;
+    background: var(--board);
+    border-radius: 2px;
+    box-shadow: 0 10px 0 var(--board-shadow);
+  }
+}

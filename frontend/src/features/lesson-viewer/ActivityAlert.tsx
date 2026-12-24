@@ -22,7 +22,7 @@ export default function ActivityAlert({ status, message }: ActivityAlertProps) {
     )
 
   return (
-    <Alert color={color} icon={icon} radius="md">
+    <Alert color={color} icon={icon}>
       {message}
     </Alert>
   )

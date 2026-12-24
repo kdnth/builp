@@ -42,9 +42,9 @@ const mathOptions = { singleDollarTextMath: false }
 
 const CALLOUTS = {
   NOTE: { color: 'blue', label: 'Note', Icon: InfoIcon },
-  TIP: { color: 'teal', label: 'Tip', Icon: LightbulbIcon },
+  TIP: { color: 'green', label: 'Tip', Icon: LightbulbIcon },
   WARNING: { color: 'yellow', label: 'Watch out', Icon: WarningIcon },
-  IMPORTANT: { color: 'grape', label: 'Important', Icon: BookOpenIcon },
+  IMPORTANT: { color: 'primary', label: 'Important', Icon: BookOpenIcon },
 } as const
 
 function firstText(node: ReactNode): string {
@@ -83,7 +83,7 @@ function Blockquote({ children }: { children?: ReactNode }) {
   return (
     <Alert
       color={color}
-      radius="md"
+
       title={label}
       icon={<Icon weight="fill" />}
     >

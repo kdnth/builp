@@ -1,4 +1,4 @@
-import { Button, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import type { FillBlank } from '../../types/fillBlank'
 import { useEffect, useState } from 'react'
 import type { ActivityStatus } from '../../types/activityStatus'
@@ -10,6 +10,7 @@ import {
 import ActivityHeader from './ActivityHeader'
 import ActivityAlert from './ActivityAlert'
 import ActivityExplanation from './ActivityExplanation'
+import classes from './Lesson.module.css'
 
 interface FillBlankComponentProps {
   activity: FillBlank
@@ -81,7 +82,7 @@ export default function FillBlankComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
+    <section className={classes.activity}>
       <Stack gap={'md'}>
         <ActivityHeader
           title="Fill in the blank"
@@ -134,17 +135,13 @@ export default function FillBlankComponent({
                 ? {
                     cursor: 'default',
                     backgroundColor: `var(--mantine-color-${passed ? 'green' : 'yellow'}-filled)`,
-                    color: 'var(--mantine-color-white)',
+                    color: 'var(--status-text)',
                     border: 'none',
                   }
                 : undefined,
             }}
           >
-            {passed
-              ? 'Correct!'
-              : revealed
-                ? 'Answer shown'
-                : 'Check my answer'}
+            {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check it'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
@@ -153,6 +150,6 @@ export default function FillBlankComponent({
           )}
         </Group>
       </Stack>
-    </Paper>
+    </section>
   )
 }

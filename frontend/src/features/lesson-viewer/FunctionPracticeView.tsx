@@ -1,4 +1,4 @@
-import { Alert, Badge, Button, Group, Paper, Stack, Text } from '@mantine/core'
+import { Alert, Button, Group, Stack, Text } from '@mantine/core'
 import { useRef, useState } from 'react'
 import CodeEditor from '../code-editor/CodeEditor'
 import type {
@@ -21,6 +21,7 @@ import {
 import ActivityHeader from './ActivityHeader'
 import ActivityAlert from './ActivityAlert'
 import ConsolePanel from './ConsolePanel'
+import classes from './Lesson.module.css'
 
 type FunctionPractice = Extract<CodePractice, { type: 'function' }>
 
@@ -88,27 +89,15 @@ export default function FunctionPracticeView({
   }
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }} shadow="sm">
+    <section className={classes.activity}>
       <Stack gap="sm">
         <ActivityHeader
-          title={view.title}
+          title="Write a function"
           status={status}
           onRedo={handleRedo}
-          titleOrder={3}
-          extra={
-            <>
-              <Badge color="grape" variant="light">
-                Write a function
-              </Badge>
-              <Badge color="gray" variant="light">
-                {isPython ? 'Python' : 'JavaScript'}
-              </Badge>
-            </>
-          }
+          extra={<Text size="sm">{isPython ? 'Python' : 'JavaScript'}</Text>}
         />
-        <Text c="dimmed" size="sm">
-          {view.description}
-        </Text>
+        <Text className={classes.question}>{view.description}</Text>
         <CodeEditor
           value={code}
           onChange={setCode}
@@ -142,7 +131,7 @@ export default function FunctionPracticeView({
         )}
         <ActivityAlert status={status} message={message} />
         {runnerFailed && (
-          <Alert color="red" radius="md" title="Your code can't run right now">
+          <Alert color="red" title="Your code can't run right now">
             <Stack gap="xs" align="flex-start">
               <Text size="sm">
                 Something didn't load. Check your connection and try again.
@@ -166,7 +155,7 @@ export default function FunctionPracticeView({
                 ? {
                     cursor: 'default',
                     backgroundColor: 'var(--mantine-color-green-filled)',
-                    color: 'var(--mantine-color-white)',
+                    color: 'var(--status-text)',
                     border: 'none',
                   }
                 : undefined,
@@ -182,6 +171,6 @@ export default function FunctionPracticeView({
           </Button>
         </Group>
       </Stack>
-    </Paper>
+    </section>
   )
 }

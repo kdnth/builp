@@ -5,7 +5,6 @@ import {
   Anchor,
   Button,
   Container,
-  Paper,
   Stack,
   Text,
   TextInput,
@@ -68,48 +67,38 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <Container size="xs" py="xl">
-      <Paper withBorder radius="md" p="lg">
-        <form onSubmit={handleSubmit}>
-          <Stack gap="md">
-            <Title order={2}>Forgot your password?</Title>
-            <Text size="sm" c="dimmed">
-              It happens. Enter your email and we'll send you a link to set a
-              new one.
-            </Text>
-            {notice && (
-              <Alert color="green" radius="md">
-                {notice}
-              </Alert>
-            )}
-            {error && (
-              <Alert
-                color="red"
-                icon={<WarningCircleIcon weight="fill" />}
-                radius="md"
-              >
-                {error}
-              </Alert>
-            )}
-            <TextInput
-              label="Email"
-              type="email"
-              value={email}
-              onChange={(event) => setEmail(event.currentTarget.value)}
-              required
-            />
-            <Button type="submit" loading={submitting}>
-              Email me a link
-            </Button>
-            <Text size="sm" c="dimmed">
-              Remembered it?{' '}
-              <Anchor component={Link} to="/sign-in">
-                Sign in
-              </Anchor>
-            </Text>
-          </Stack>
-        </form>
-      </Paper>
+    <Container size="xs" pt="sm" pb={80} px={24}>
+      <form onSubmit={handleSubmit}>
+        <Stack gap="md">
+          <Title order={1}>Forgot your password?</Title>
+          <Text className="soft">
+            It happens. Enter your email and we'll send you a link to set a new
+            one.
+          </Text>
+          {notice && <Alert color="green">{notice}</Alert>}
+          {error && (
+            <Alert color="red" icon={<WarningCircleIcon weight="fill" />}>
+              {error}
+            </Alert>
+          )}
+          <TextInput
+            label="Email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.currentTarget.value)}
+            required
+          />
+          <Button type="submit" size="lg" loading={submitting}>
+            Email me a link
+          </Button>
+          <Text className="soft">
+            Remembered it?{' '}
+            <Anchor component={Link} to="/sign-in">
+              Sign in
+            </Anchor>
+          </Text>
+        </Stack>
+      </form>
     </Container>
   )
 }

@@ -4,27 +4,40 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#7b00b9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#b529b5" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#2a1140" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,100..900;1,100..900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&display=swap"
       rel="stylesheet"
     />
     <title>builp</title>
     <script>
-      try {
-        var stored = localStorage.getItem('mantine-color-scheme-value') || 'auto'
-        var resolved =
-          stored === 'auto'
-            ? window.matchMedia('(prefers-color-scheme: dark)').matches
-              ? 'dark'
-              : 'light'
-            : stored
-        document.documentElement.setAttribute('data-mantine-color-scheme', resolved)
-      } catch (e) {}
+      // The same rule as ColorScheme.tsx, before the first paint.
+      var lesson = /^\/courses\/[^/]+\/units\//.test(location.pathname)
+      var making = /^\/courses\/generate\/[^/]+/.test(location.pathname)
+      var scheme = making ? 'light' : 'dark'
+      if (lesson) {
+        try {
+          scheme = localStorage.getItem('mantine-color-scheme-value') || 'auto'
+        } catch (e) {
+          scheme = 'auto'
+        }
+        if (scheme === 'auto')
+          scheme = matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light'
+      }
+      document.documentElement.setAttribute('data-mantine-color-scheme', scheme)
     </script>
+    <style>
+      html {
+        background: #2a1140;
+      }
+      html[data-mantine-color-scheme='light'] {
+        background: #e1a5ff;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

@@ -1,6 +1,7 @@
-import { Badge, Group, Paper, Stack, Title } from '@mantine/core'
+import { Stack } from '@mantine/core'
 import { Sandpack } from '@codesandbox/sandpack-react'
 import type { CodePractice } from '../../types/codePractice'
+import classes from './Lesson.module.css'
 
 type ComponentPractice = Extract<CodePractice, { type: 'component' }>
 
@@ -19,14 +20,8 @@ export default function ComponentPracticeView({
   view,
 }: ComponentPracticeViewProps) {
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }} shadow="sm">
+    <section className={classes.activity}>
       <Stack gap="sm">
-        <Group justify="space-between">
-          <Title order={3}>{view.title}</Title>
-          <Badge color="grape" variant="light">
-            Build it
-          </Badge>
-        </Group>
         <Sandpack
           template={detectTemplate(view.starterFiles)}
           theme="auto"
@@ -35,6 +30,6 @@ export default function ComponentPracticeView({
           options={{ showConsole: true, editorHeight: 420 }}
         />
       </Stack>
-    </Paper>
+    </section>
   )
 }

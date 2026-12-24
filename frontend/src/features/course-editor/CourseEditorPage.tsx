@@ -196,7 +196,7 @@ function CourseEditor({ course }: { course: CourseDetail }) {
         {unsavedFromEarlier && (
           <Alert
             color="yellow"
-            radius="md"
+
             icon={<ClockCounterClockwiseIcon />}
             title="You left some changes unsaved last time"
           >
@@ -221,7 +221,7 @@ function CourseEditor({ course }: { course: CourseDetail }) {
         {(problems.length > 0 || saveError) && (
           <Alert
             color="red"
-            radius="md"
+
             icon={<WarningCircleIcon weight="fill" />}
             title={saveError ? "That didn't save" : 'A few things to fix first'}
           >
@@ -266,7 +266,7 @@ function CourseEditor({ course }: { course: CourseDetail }) {
 
         <Paper
           withBorder
-          radius="md"
+
           p="sm"
           shadow="md"
           pos="sticky"
@@ -340,7 +340,7 @@ function Outline({
         <Paper
           key={unit.id}
           withBorder
-          radius="md"
+
           p={{ base: 'sm', sm: 'md' }}
         >
           <Stack gap="xs">

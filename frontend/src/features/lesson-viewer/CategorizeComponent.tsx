@@ -1,4 +1,4 @@
-import { Button, Flex, Group, Paper, Select, Stack, Text } from '@mantine/core'
+import { Button, Flex, Group, Select, Stack, Text } from '@mantine/core'
 import { useEffect, useMemo, useState } from 'react'
 import {
   failedMessages,
@@ -12,6 +12,7 @@ import ActivityAlert from './ActivityAlert'
 import ActivityExplanation from './ActivityExplanation'
 import ActivityHeader from './ActivityHeader'
 import LessonMarkdown from './LessonMarkdown'
+import classes from './Lesson.module.css'
 
 interface CategorizeComponentProps {
   activity: Categorize
@@ -79,7 +80,7 @@ export default function CategorizeComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
+    <section className={classes.activity}>
       <Stack gap="md">
         <ActivityHeader
           title="Sort these into groups"
@@ -126,11 +127,7 @@ export default function CategorizeComponent({
             onClick={handleSubmit}
             color={passed ? 'green' : revealed ? 'yellow' : undefined}
           >
-            {passed
-              ? 'Correct!'
-              : revealed
-                ? 'Answer shown'
-                : 'Check my groups'}
+            {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check it'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
@@ -139,6 +136,6 @@ export default function CategorizeComponent({
           )}
         </Group>
       </Stack>
-    </Paper>
+    </section>
   )
 }

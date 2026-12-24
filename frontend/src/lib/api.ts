@@ -1,4 +1,5 @@
 import type { Course, CourseType } from '../types/course'
+import type { Cover } from '../types/cover'
 import type { CodeLanguage } from '../types/codeLanguage'
 import { ApiError, userMessage } from './apiError'
 import { getJWTToken } from './auth'
@@ -99,6 +100,7 @@ export interface CourseSummary {
   tags: string[]
   owner_user_id: string | null
   saved: boolean
+  cover: Cover
 }
 
 export interface PaginatedCourses {
@@ -107,6 +109,7 @@ export interface PaginatedCourses {
 }
 
 export type CourseDetail = Course & {
+  cover: Cover
   tags: string[]
   owner_user_id: string | null
   saved: boolean
@@ -186,11 +189,51 @@ export async function updateCourseTags(
   return parseOrThrow(response, "We couldn't save your tags.")
 }
 
+export async function updateCourseCover(
+  courseId: string,
+  cover: Cover,
+): Promise<CourseSummary> {
+  const response = await authorizedFetch(`/api/courses/${courseId}/cover`, {
+    method: 'PATCH',
+    body: JSON.stringify(cover),
+  })
+  return parseOrThrow(response, "We couldn't save the cover.")
+}
+
 export async function deleteCourse(courseId: string): Promise<void> {
   const response = await authorizedFetch(`/api/courses/${courseId}`, {
     method: 'DELETE',
   })
   return parseVoidOrThrow(response, "We couldn't delete this course.")
+}
+
+// --- The reader's shelf -------------------------------------------------
+
+export interface ShelfBook extends CourseSummary {
+  completed_count: number
+  last_read_at: string | null
+  next_lesson: { title: string; unit_id: string } | null
+  displayed_at: string | null
+}
+
+export interface Shelf {
+  books: ShelfBook[]
+  display_limit: number
+}
+
+export async function getShelf(): Promise<Shelf> {
+  const response = await authorizedFetch('/api/shelf')
+  return parseOrThrow(response, "We couldn't load your courses.")
+}
+
+export async function setOnDisplay(
+  courseId: string,
+  onDisplay: boolean,
+): Promise<void> {
+  const response = await authorizedFetch(`/api/shelf/display/${courseId}`, {
+    method: onDisplay ? 'PUT' : 'DELETE',
+  })
+  return parseVoidOrThrow(response, "That didn't save. Try again.")
 }
 
 // --- Progress ----------------------------------------------------------

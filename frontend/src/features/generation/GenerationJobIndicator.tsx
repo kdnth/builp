@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Button, Loader, Menu, Stack, Text, Tooltip } from '@mantine/core'
+import { Box, Button, Loader, Menu, Stack, Text, Tooltip } from '@mantine/core'
 import { useGenerationJobs } from './generationJobsStore'
 import {
   isActiveJob,
@@ -26,7 +26,14 @@ export default function GenerationJobIndicator() {
           leftSection={<Loader size={12} />}
           aria-label={`Making ${job.topic}: ${progressLabel(job)}`}
         >
-          {shortProgressLabel(job)}
+          <Box component="span" visibleFrom="xs">
+            {shortProgressLabel(job)}
+          </Box>
+          <Box component="span" hiddenFrom="xs">
+            {job.stage === 'lessons' && job.lessons_total
+              ? `${job.lessons_completed}/${job.lessons_total}`
+              : 'Writing'}
+          </Box>
         </Button>
       </Tooltip>
     )

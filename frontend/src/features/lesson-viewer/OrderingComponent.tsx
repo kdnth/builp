@@ -1,4 +1,4 @@
-import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core'
+import { ActionIcon, Button, Group, Stack, Text } from '@mantine/core'
 import { ArrowDownIcon, ArrowUpIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
 import {
@@ -13,6 +13,7 @@ import ActivityAlert from './ActivityAlert'
 import ActivityExplanation from './ActivityExplanation'
 import ActivityHeader from './ActivityHeader'
 import LessonMarkdown from './LessonMarkdown'
+import classes from './Lesson.module.css'
 
 interface OrderingComponentProps {
   activity: Ordering
@@ -79,7 +80,7 @@ export default function OrderingComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
+    <section className={classes.activity}>
       <Stack gap="md">
         <ActivityHeader
           title="Put these in order"
@@ -146,7 +147,7 @@ export default function OrderingComponent({
             onClick={handleSubmit}
             color={passed ? 'green' : revealed ? 'yellow' : undefined}
           >
-            {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check my order'}
+            {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check it'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
@@ -155,6 +156,6 @@ export default function OrderingComponent({
           )}
         </Group>
       </Stack>
-    </Paper>
+    </section>
   )
 }

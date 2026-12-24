@@ -16,7 +16,7 @@ export default function ActivityExplanation({
   return (
     <Alert
       color="gray"
-      radius="md"
+
       icon={<LightbulbIcon weight="fill" />}
       title="Why"
     >

@@ -8,7 +8,6 @@ import {
   FileInput,
   Group,
   List,
-  Paper,
   Stack,
   Text,
   Title,
@@ -88,32 +87,30 @@ export default function UploadCoursePage() {
 
   if (!session.isPending && !session.data) {
     return (
-      <Container size="xs" py="xl">
-        <Paper withBorder radius="md" p="lg">
-          <Stack gap="md">
-            <Title order={2}>Upload a course</Title>
-            <Text c="dimmed" size="sm">
-              Sign in to add your own course. Anyone on builp will be able to
-              take it.
-            </Text>
-            <Button component={Link} to="/sign-in">
-              Sign in
-            </Button>
-          </Stack>
-        </Paper>
+      <Container size="xs" pt="sm" pb={80} px={24}>
+        <Stack gap="md">
+          <Title order={1}>Upload a course</Title>
+          <Text className="soft">
+            Sign in to add your own course. Anyone on builp will be able to take
+            it.
+          </Text>
+          <Button component={Link} to="/sign-in">
+            Sign in
+          </Button>
+        </Stack>
       </Container>
     )
   }
 
   return (
-    <Container size="sm" py="xl">
+    <Container size="sm" pt="sm" pb={80} px={24}>
       <Stack gap="lg">
         <Stack gap={4}>
           <Anchor component={Link} to="/" size="sm">
             ← My courses
           </Anchor>
           <Title order={1}>Upload a course</Title>
-          <Text c="dimmed" size="sm">
+          <Text className="soft">
             Add a course file you've saved or written. Anyone on builp will be
             able to take it.
           </Text>
@@ -143,7 +140,7 @@ export default function UploadCoursePage() {
           <Alert
             color="red"
             icon={<WarningCircleIcon weight="fill" />}
-            radius="md"
+
             title={`${fileName ?? 'That file'} needs a few fixes`}
           >
             <List size="sm" spacing={4}>
@@ -158,7 +155,7 @@ export default function UploadCoursePage() {
           <Alert
             color="red"
             icon={<WarningCircleIcon weight="fill" />}
-            radius="md"
+
             title="That didn't upload"
           >
             <Text size="sm">{uploadError}</Text>

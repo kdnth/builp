@@ -1,25 +1,21 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Select } from '@mantine/core'
+import { CheckIcon, LockIcon } from '@phosphor-icons/react'
 import type { CourseDetail } from '../../lib/api'
 import { useAuthSession } from '../../lib/auth'
 import {
-  Anchor,
-  Container,
-  Group,
-  Select,
-  Stack,
-  Stepper,
-  Title,
-} from '@mantine/core'
-import { useMediaQuery } from '@mantine/hooks'
-import { CheckCircleIcon, LockIcon } from '@phosphor-icons/react'
-import LessonComponent from './LessonComponent'
-import {
+  countCompletedLessons,
+  countTotalLessons,
   isCourseComplete,
   isLessonComplete,
   isLessonUnlocked,
   resumeLessonIndex,
 } from '../../helpers/progress'
+import BookCover from '../books/BookCover'
+import { bookmarkLength } from '../books/cover'
+import LessonComponent from './LessonComponent'
+import classes from './Lesson.module.css'
 
 interface UnitComponentProps {
   course: CourseDetail
@@ -38,13 +34,18 @@ export default function UnitComponent({
   const navigate = useNavigate()
 
   const session = useAuthSession()
-  const isOwner = session.data?.user.id === course.owner_user_id
-  const compact = useMediaQuery('(max-width: 48em)') ?? false
+  const isOwner =
+    session.data != null && session.data.user.id === course.owner_user_id
 
   const [activeLessonIndex, setActiveLessonIndex] = useState(() =>
     resumeLessonIndex(completedLessonIds, unit),
   )
   const activeLesson = unit.lessons[activeLessonIndex]
+  const lessonsBefore = course.units
+    .slice(0, unitIndex)
+    .reduce((count, { lessons }) => count + lessons.length, 0)
+  const completed = countCompletedLessons(completedLessonIds, course)
+  const total = countTotalLessons(course)
 
   const nextUnit = course.units[unitIndex + 1]
   const isLastLessonInUnit = activeLessonIndex === unit.lessons.length - 1
@@ -52,8 +53,10 @@ export default function UnitComponent({
     new Set([...completedLessonIds, activeLesson.id]),
     course,
   )
+  const coursePath = `/courses/${course.id}`
+  const editPath = `${coursePath}/edit?lesson=${encodeURIComponent(activeLesson.id)}`
 
-  function handleStepClick(index: number) {
+  function openLesson(index: number) {
     if (isLessonUnlocked(completedLessonIds, unit, index)) {
       setActiveLessonIndex(index)
     }
@@ -68,7 +71,7 @@ export default function UnitComponent({
 
   function goToNextUnit() {
     if (nextUnit) {
-      navigate(`/courses/${course.id}/units/${nextUnit.id}`)
+      navigate(`${coursePath}/units/${encodeURIComponent(nextUnit.id)}`)
       window.scrollTo({ top: 0 })
     }
   }
@@ -83,79 +86,77 @@ export default function UnitComponent({
       }
 
   return (
-    <Container size="lg" py={{ base: 'md', sm: 'xl' }}>
-      <Stack gap="lg">
-        <Stack gap={4}>
-          <Group justify="space-between">
-            <Anchor component={Link} to={`/courses/${course.id}`} size="sm">
-              ← {course.title}
-            </Anchor>
-            {isOwner && (
-              <Anchor
-                component={Link}
-                to={`/courses/${course.id}/edit?lesson=${encodeURIComponent(activeLesson.id)}`}
-                size="sm"
-              >
-                Edit this lesson
-              </Anchor>
-            )}
-          </Group>
-          <Title order={1}>{unit.title}</Title>
-        </Stack>
-
-        {compact ? (
-          // A row of steps does not fit a phone.
-          <Select
-            label={`Lesson ${activeLessonIndex + 1} of ${unit.lessons.length}`}
-            allowDeselect={false}
-            value={String(activeLessonIndex)}
-            onChange={(value) => handleStepClick(Number(value))}
-            data={unit.lessons.map((lesson, index) => ({
-              value: String(index),
-              label: `${isLessonComplete(completedLessonIds, lesson.id) ? '✓ ' : ''}${lesson.title}`,
-              disabled: !isLessonUnlocked(completedLessonIds, unit, index),
-            }))}
+    <div className={classes.layout}>
+      <aside className={classes.side}>
+        <Link to={coursePath} aria-label={`Contents of ${course.title}`}>
+          <BookCover
+            title={course.title}
+            cover={course.cover}
+            bookmark={bookmarkLength(completed, total)}
           />
-        ) : (
-          <Stepper active={activeLessonIndex} onStepClick={handleStepClick}>
-            {unit.lessons.map((lesson, index) => {
-              const unlocked = isLessonUnlocked(completedLessonIds, unit, index)
-              const complete = isLessonComplete(completedLessonIds, lesson.id)
-              // Complete means finished, not merely to the left of the
-              // open lesson, so the same icon is used in both places.
-              const icon = complete ? (
-                <CheckCircleIcon weight="fill" />
-              ) : unlocked ? (
-                index + 1
-              ) : (
-                <LockIcon size={16} />
-              )
-              return (
-                <Stepper.Step
-                  key={lesson.id}
-                  label={lesson.title}
-                  allowStepSelect={unlocked}
-                  icon={icon}
-                  completedIcon={icon}
-                  color={complete ? 'green' : undefined}
-                />
-              )
-            })}
-          </Stepper>
+        </Link>
+        <p>
+          {completed} of {total} lessons read
+        </p>
+        <p>{unit.title}</p>
+        <ol>
+          {unit.lessons.map((lesson, index) => {
+            const complete = isLessonComplete(completedLessonIds, lesson.id)
+            const unlocked = isLessonUnlocked(completedLessonIds, unit, index)
+            return (
+              <li key={lesson.id}>
+                <button
+                  type="button"
+                  aria-current={index === activeLessonIndex || undefined}
+                  disabled={!unlocked}
+                  onClick={() => openLesson(index)}
+                >
+                  <span>{lessonsBefore + index + 1}</span>
+                  <span>{lesson.title}</span>
+                  {complete ? (
+                    <CheckIcon size={16} weight="bold" aria-label="Read" />
+                  ) : unlocked ? null : (
+                    <LockIcon size={15} weight="fill" aria-label="Locked" />
+                  )}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+        {isOwner && (
+          <Link to={editPath} className={classes.edit}>
+            Edit this lesson
+          </Link>
         )}
+      </aside>
 
-        <LessonComponent
-          key={activeLesson.id}
-          lesson={activeLesson}
-          alreadyComplete={isLessonComplete(
-            completedLessonIds,
-            activeLesson.id,
-          )}
-          onComplete={() => markLessonComplete(activeLesson.id)}
-          nextAction={nextAction}
-          finishesCourse={finishesCourse}
+      <div className={classes.top}>
+        <Link to={coursePath}>{course.title}</Link>
+        {isOwner && <Link to={editPath}>Edit this lesson</Link>}
+        <Select
+          className={classes.pick}
+          aria-label={`Lesson ${activeLessonIndex + 1} of ${unit.lessons.length} in ${unit.title}`}
+          allowDeselect={false}
+          value={String(activeLessonIndex)}
+          onChange={(value) => openLesson(Number(value))}
+          data={unit.lessons.map((lesson, index) => ({
+            value: String(index),
+            label: `${isLessonComplete(completedLessonIds, lesson.id) ? '✓ ' : ''}${lessonsBefore + index + 1}. ${lesson.title}`,
+            disabled: !isLessonUnlocked(completedLessonIds, unit, index),
+          }))}
         />
-      </Stack>
-    </Container>
+      </div>
+
+      <LessonComponent
+        key={activeLesson.id}
+        lesson={activeLesson}
+        number={lessonsBefore + activeLessonIndex + 1}
+        alreadyComplete={isLessonComplete(completedLessonIds, activeLesson.id)}
+        onComplete={() => markLessonComplete(activeLesson.id)}
+        nextAction={nextAction}
+        finishesCourse={finishesCourse}
+        onLeave={() => navigate(coursePath)}
+      />
+    </div>
   )
 }

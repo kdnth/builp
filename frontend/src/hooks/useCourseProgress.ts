@@ -4,6 +4,19 @@ import { ApiError, completeLesson, getProgress } from '../lib/api'
 import { useAuthSession } from '../lib/auth'
 import { retry } from '../helpers/retry'
 
+// Completions on their way to the server, from any course.
+const saving = new Set<Promise<unknown>>()
+
+/** Waits for a lesson finished a moment ago, so a page opened right after
+ * counts it. Not for long: a slow save must not hold the page up. */
+export async function progressSettled(): Promise<void> {
+  if (saving.size === 0) return
+  await Promise.race([
+    Promise.allSettled(saving),
+    new Promise((resolve) => setTimeout(resolve, 2000)),
+  ])
+}
+
 export function useCourseProgress(courseId: string) {
   const session = useAuthSession()
   const isSignedIn = !session.isPending && session.data !== null
@@ -71,22 +84,26 @@ export function useCourseProgress(courseId: string) {
       if (syncedLessonIds.current.has(lessonId)) return
       syncedLessonIds.current.add(lessonId)
       const synced = syncedLessonIds.current
-      void retry(() => completeLesson(courseId, lessonId)).catch(() => {
-        synced.delete(lessonId)
-        const id = `progress-save-failed-${lessonId}`
-        notifications.show({
-          id,
-          color: 'red',
-          title: "We couldn't save your progress",
-          message: 'Check your connection, then tap here to try again.',
-          autoClose: false,
-          style: { cursor: 'pointer' },
-          onClick: () => {
-            notifications.hide(id)
-            markLessonCompleteRef.current(lessonId)
-          },
+      const save = retry(() => completeLesson(courseId, lessonId))
+      saving.add(save)
+      void save
+        .finally(() => saving.delete(save))
+        .catch(() => {
+          synced.delete(lessonId)
+          const id = `progress-save-failed-${lessonId}`
+          notifications.show({
+            id,
+            color: 'red',
+            title: "We couldn't save your progress",
+            message: 'Check your connection, then tap here to try again.',
+            autoClose: false,
+            style: { cursor: 'pointer' },
+            onClick: () => {
+              notifications.hide(id)
+              markLessonCompleteRef.current(lessonId)
+            },
+          })
         })
-      })
     },
     [courseId, isSignedIn],
   )

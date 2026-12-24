@@ -1,4 +1,4 @@
-import { Button, Grid, Group, Paper, Stack, Text } from '@mantine/core'
+import { Button, Grid, Group, Stack, Text } from '@mantine/core'
 import type { Matching } from '../../types/matching'
 import { useEffect, useState } from 'react'
 import { shuffle } from '../../helpers/shuffle'
@@ -12,6 +12,7 @@ import ActivityHeader from './ActivityHeader'
 import ActivityAlert from './ActivityAlert'
 import ActivityExplanation from './ActivityExplanation'
 import MatchingTile from './activity-components/MatchingTile'
+import classes from './Lesson.module.css'
 
 interface MatchingComponentProps {
   activity: Matching
@@ -146,7 +147,7 @@ export default function MatchingComponent({
   }
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
+    <section className={classes.activity}>
       <Stack gap={'md'}>
         <ActivityHeader
           title="Match them up"
@@ -206,6 +207,6 @@ export default function MatchingComponent({
           </Group>
         )}
       </Stack>
-    </Paper>
+    </section>
   )
 }

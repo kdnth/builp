@@ -1,0 +1,188 @@
+.shelf + .shelf {
+  margin-top: 26px;
+}
+
+.row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 340px;
+  padding: 0 26px;
+}
+
+.ledge {
+  height: 16px;
+  background: var(--board);
+  border-radius: 2px;
+  box-shadow: 0 10px 0 var(--board-shadow);
+}
+
+.spine {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.body {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.16s ease-out;
+}
+
+.back {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 0 12px;
+  overflow: hidden;
+  background: var(--cover);
+  border-radius: 3px 3px 0 0;
+  box-shadow:
+    inset 5px 0 0 rgba(255, 255, 255, 0.28),
+    inset -5px 0 0 rgba(28, 11, 43, 0.16);
+}
+
+.title {
+  min-height: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.stamp {
+  flex: none;
+  width: min(28px, 80%);
+  height: auto;
+  aspect-ratio: 962 / 680;
+}
+
+.bookmark {
+  position: absolute;
+  right: 9px;
+  bottom: calc(-1 * var(--hang));
+  width: 11px;
+  height: calc(var(--hang) + 4px);
+  background: var(--mark);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 6px), 0 100%);
+}
+
+.label {
+  position: absolute;
+  bottom: calc(100% + 26px);
+  left: 0;
+  z-index: 5;
+  width: max-content;
+  max-width: 320px;
+  padding: 7px 12px;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 4px;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.label[data-right] {
+  right: 0;
+  left: auto;
+}
+
+.spine:focus-visible .body {
+  transform: translateY(-18px);
+}
+.spine:focus-visible .label {
+  opacity: 1;
+  visibility: visible;
+}
+/* A finger has no hover, and would leave the last book stuck out. */
+@media (hover: hover) {
+  .spine:hover .body {
+    transform: translateY(-18px);
+  }
+  .spine:hover .label {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+.spine:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.spine:hover,
+.spine:focus-visible {
+  z-index: 2;
+}
+
+.out {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 22px;
+  margin: 0 18px 0 14px;
+  animation: out 0.2s ease-out;
+}
+.outCover {
+  display: block;
+  width: 190px;
+  text-decoration: none;
+}
+.outText {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 200px;
+  padding-bottom: 4px;
+}
+.outProgress {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.next {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--pale);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+@keyframes out {
+  from {
+    opacity: 0.4;
+    transform: translateY(-18px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .label {
+    transition: none;
+  }
+  .out {
+    animation: none;
+  }
+}

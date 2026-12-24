@@ -38,7 +38,7 @@ export default function LessonEditor({ value, onChange }: LessonEditorProps) {
         <Paper
           key={pageId(page)}
           withBorder
-          radius="md"
+
           p={{ base: 'sm', sm: 'md' }}
         >
           <Stack gap="sm">

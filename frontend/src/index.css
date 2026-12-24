@@ -1,3 +1,131 @@
+/* The look, in one place. The shelf is dark for everyone; only a lesson's
+   pages follow the reader's light or dark choice (see ColorScheme.tsx). */
+:root {
+  --ink: #1c0b2b;
+  --shelf: #2a1140;
+  --pale: #ebd9f7;
+  --mark: #ff00ff;
+  --board: #54307a;
+  --board-shadow: #1d0a2e;
+  --outline: #8463a3;
+  --page-font: Newsreader, Georgia, serif;
+
+  /* Set again below for a light lesson. */
+  --surround: var(--shelf);
+  --on-surround: #fff;
+  --on-surround-soft: var(--pale);
+  --page: #1a0a28;
+  --page-edge: #3b2057;
+  --page-line: #7b4f9e;
+  --page-rule: var(--board);
+  --page-shade: rgba(0, 0, 0, 0.4);
+  --code-bg: #2c1642;
+  --accent: #e1a5ff;
+  --on-accent: var(--ink);
+  --action-bg: #e1a5ff;
+  --action-hover: #ebc0ff;
+  --action-text: var(--ink);
+  --status-text: var(--ink);
+  --cover-purple: #e1a5ff;
+}
+
+:root[data-mantine-color-scheme='light'] {
+  --surround: #e1a5ff;
+  --on-surround: var(--ink);
+  --on-surround-soft: #43205c;
+  --page: #fff;
+  --page-edge: #f3e6fc;
+  --page-rule: #c9b8d6;
+  --page-shade: rgba(28, 11, 43, 0.1);
+  --code-bg: #f3e6fc;
+  --accent: #7b00b9;
+  --on-accent: #fff;
+  --action-bg: var(--shelf);
+  --action-hover: #432065;
+  --action-text: #fff;
+  --status-text: #fff;
+  /* A purple book on the purple around a lesson has to stand out from it. */
+  --cover-purple: #cf86f2;
+}
+
+:root[data-mantine-color-scheme='dark'] {
+  /* Things that lie on the shelf: menus, dialogs, notices. */
+  --mantine-color-body: #3a1a56;
+  --mantine-color-error: #ffb3a3;
+}
+
+/* A white sheet lying on the shelf. */
+.sheet {
+  --action-bg: var(--shelf);
+  --action-hover: #432065;
+  --action-text: #fff;
+  --mantine-color-text: var(--ink);
+  --mantine-color-dimmed: #67507b;
+  --mantine-color-anchor: #7b00b9;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 5px;
+}
+
+body {
+  background: var(--surround);
+  color: var(--on-surround);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.035em;
+}
+
+.soft {
+  color: var(--on-surround-soft);
+}
+
+/* On the shelf, what you type into is paper. */
+:root[data-place='shelf'] .mantine-Input-wrapper {
+  --input-bg: #fff;
+  --input-bd: #fff;
+  --input-color: var(--ink);
+  --input-placeholder-color: #67507b;
+  --input-section-color: var(--ink);
+  --input-bd-focus: #e1a5ff;
+}
+:root[data-place='shelf'] .mantine-Input-input:focus,
+:root[data-place='shelf'] .mantine-Input-input:focus-within {
+  outline: 3px solid #e1a5ff;
+  outline-offset: 2px;
+}
+:root[data-place='shelf'] .mantine-Input-input[data-error] {
+  outline: 3px solid #ff8067;
+  outline-offset: 2px;
+}
+:root[data-place='shelf'] .mantine-PasswordInput-innerInput,
+:root[data-place='shelf'] .mantine-PasswordInput-visibilityToggle,
+:root[data-place='shelf'] .mantine-NumberInput-control {
+  color: var(--ink);
+}
+
+:root[data-place='lesson'] #main .mantine-Input-wrapper {
+  --input-bg: var(--page);
+  --input-bd: var(--mantine-color-text);
+}
+
+.mantine-SegmentedControl-root {
+  background: transparent;
+  border: 2px solid var(--outline);
+}
+.mantine-SegmentedControl-indicator {
+  background: #fff;
+}
+.mantine-SegmentedControl-label {
+  color: inherit;
+  font-weight: 700;
+}
+.mantine-SegmentedControl-label[data-active] {
+  color: var(--ink);
+}
+
 /* Markdown inside an activity is one line of text, not a document. */
 .lesson-markdown-inline > * > :first-child {
   margin-top: 0;
@@ -21,4 +149,44 @@
 .lesson-markdown table {
   display: block;
   overflow-wrap: normal;
+}
+
+.lesson-markdown {
+  font-family: var(--page-font);
+  font-size: 20px;
+  line-height: 1.5;
+}
+.lesson-markdown h1,
+.lesson-markdown h2,
+.lesson-markdown h3,
+.lesson-markdown h4 {
+  font-family: var(--mantine-font-family);
+}
+.lesson-markdown > :first-child {
+  margin-top: 0;
+}
+.lesson-markdown code,
+.lesson-markdown-inline code {
+  padding: 0.1em 0.25em;
+  background: var(--code-bg);
+  border-radius: 2px;
+  color: inherit;
+  font-family: var(--mantine-font-family-monospace);
+  font-size: 0.84em;
+}
+.lesson-markdown pre {
+  padding: 14px 16px;
+  background: var(--code-bg);
+  border: 0;
+  border-radius: 4px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.lesson-markdown pre code {
+  padding: 0;
+  background: none;
+  font-size: 1em;
+}
+.lesson-markdown > * + * {
+  margin-top: 20px;
 }

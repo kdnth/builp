@@ -1,14 +1,6 @@
-import {
-  Button,
-  Chip,
-  ChipGroup,
-  Group,
-  Paper,
-  Stack,
-  Text,
-} from '@mantine/core'
+import { Button, Group, Stack, Text } from '@mantine/core'
 import type { MultipleChoice } from '../../types/multipleChoice'
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { ActivityStatus } from '../../types/activityStatus'
 import {
   failedMessages,
@@ -19,6 +11,7 @@ import ActivityHeader from './ActivityHeader'
 import ActivityAlert from './ActivityAlert'
 import ActivityExplanation from './ActivityExplanation'
 import LessonMarkdown from './LessonMarkdown'
+import classes from './Lesson.module.css'
 
 interface MultipleChoiceComponentProps {
   activity: MultipleChoice
@@ -28,6 +21,7 @@ export default function MultipleChoiceComponent({
   activity,
   onComplete,
 }: MultipleChoiceComponentProps) {
+  const questionId = useId()
   const [value, setValue] = useState<string | null>(null)
   const [status, setStatus] = useState<ActivityStatus>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -42,12 +36,10 @@ export default function MultipleChoiceComponent({
     onComplete(activity.id, resolved)
   }, [resolved, activity.id, onComplete])
 
-  const handleChipClick = (event: React.MouseEvent<HTMLInputElement>) => {
+  function handlePick(next: string) {
     setStatus(null)
     setMessage(null)
-    setValue(
-      event.currentTarget.value === value ? null : event.currentTarget.value,
-    )
+    setValue(next)
   }
 
   const questionLabels = activity.options.map((_, idx) =>
@@ -79,7 +71,7 @@ export default function MultipleChoiceComponent({
     setAttempts(0)
   }
 
-  const chipColor =
+  const pickedColor =
     status === 'incorrect'
       ? 'red'
       : passed
@@ -89,59 +81,45 @@ export default function MultipleChoiceComponent({
           : undefined
 
   return (
-    <Paper withBorder radius="md" p={{ base: 'sm', sm: 'lg' }}>
+    <section className={classes.activity}>
       <Stack gap={'md'} justify="center">
         <ActivityHeader title="Pick one" status={status} onRedo={handleRedo} />
         {activity.passage && (
-          <Paper
-            withBorder
-            radius="md"
-            p="md"
-            bg="var(--mantine-color-default-hover)"
-          >
+          <div className={classes.passage}>
             <LessonMarkdown>{activity.passage}</LessonMarkdown>
-          </Paper>
+          </div>
         )}
-        <Text component="div">
+        <Text component="div" id={questionId} className={classes.question}>
           <LessonMarkdown inline>{activity.question}</LessonMarkdown>
         </Text>
-        <ChipGroup value={value} onChange={setValue}>
-          {activity.options.map((o, idx) => {
-            const isSelected = value === idx.toString()
-            return (
-              <Chip
-                key={idx}
-                value={idx.toString()}
-                onClick={handleChipClick}
-                icon={null}
-                color={chipColor}
-                disabled={resolved}
-                styles={{
-                  // Options can be whole sentences, so they wrap.
-                  label: {
-                    height: 'auto',
-                    minHeight: 32,
-                    paddingBlock: 6,
-                    lineHeight: 1.4,
-                    whiteSpace: 'normal',
-                    ...(resolved && {
-                      cursor: 'default',
-                      backgroundColor: isSelected
-                        ? `var(--mantine-color-${passed ? 'green' : 'yellow'}-filled)`
-                        : 'transparent',
-                      color: isSelected
-                        ? 'var(--mantine-color-white)'
-                        : 'var(--mantine-color-text)',
-                    }),
-                  },
-                }}
-              >
-                {questionLabels[idx]}.{' '}
-                <LessonMarkdown inline>{o}</LessonMarkdown>
-              </Chip>
-            )
-          })}
-        </ChipGroup>
+        <fieldset
+          className={classes.options}
+          disabled={resolved}
+          aria-labelledby={questionId}
+          style={
+            pickedColor &&
+            ({
+              '--picked': `var(--mantine-color-${pickedColor}-filled)`,
+              '--picked-text': 'var(--status-text)',
+            } as React.CSSProperties)
+          }
+        >
+          {activity.options.map((option, idx) => (
+            <label key={idx} className={classes.option}>
+              <input
+                type="radio"
+                name={questionId}
+                value={idx}
+                checked={value === idx.toString()}
+                onChange={() => handlePick(idx.toString())}
+              />
+              <span>{questionLabels[idx]}</span>
+              <span>
+                <LessonMarkdown inline>{option}</LessonMarkdown>
+              </span>
+            </label>
+          ))}
+        </fieldset>
         <ActivityAlert status={status} message={message} />
         {resolved && activity.optionExplanations && (
           <Stack gap={4}>
@@ -167,23 +145,19 @@ export default function MultipleChoiceComponent({
           <Button
             disabled={value === null || resolved}
             onClick={handleSubmit}
-            color={chipColor}
+            color={pickedColor}
             styles={{
               root: resolved
                 ? {
                     cursor: 'default',
                     backgroundColor: `var(--mantine-color-${passed ? 'green' : 'yellow'}-filled)`,
-                    color: 'var(--mantine-color-white)',
+                    color: 'var(--status-text)',
                     border: 'none',
                   }
                 : undefined,
             }}
           >
-            {passed
-              ? 'Correct!'
-              : revealed
-                ? 'Answer shown'
-                : 'Check my answer'}
+            {passed ? 'Correct!' : revealed ? 'Answer shown' : 'Check it'}
           </Button>
           {!resolved && attempts >= maxAttempts && (
             <Button variant="outline" color="yellow" onClick={handleShowAnswer}>
@@ -192,6 +166,6 @@ export default function MultipleChoiceComponent({
           )}
         </Group>
       </Stack>
-    </Paper>
+    </section>
   )
 }

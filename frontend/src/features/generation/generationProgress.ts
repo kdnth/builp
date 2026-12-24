@@ -57,11 +57,6 @@ export function shortProgressLabel(job: GenerationJob) {
   return job.stage ? SHORT_STAGE_LABELS[job.stage] : 'Starting'
 }
 
-export function lessonProgressText(job: GenerationJob) {
-  const counts = lessonCounts(job)
-  return counts ? `${counts.done} of ${counts.total} lessons written` : null
-}
-
 export function progressPercent(job: GenerationJob) {
   if (job.status === 'succeeded') return 100
   if (job.status === 'pending' || !job.stage) return 2

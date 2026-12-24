@@ -1,26 +1,14 @@
 import { useCallback, useEffect, useState, useRef } from 'react'
-import type { Lesson } from '../../types/lesson'
-import {
-  Box,
-  Button,
-  Group,
-  Paper,
-  Stack,
-  Stepper,
-  Text,
-  Title,
-} from '@mantine/core'
+import { Button, Menu } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { ArrowRightIcon } from '@phosphor-icons/react'
+import { CaretDownIcon } from '@phosphor-icons/react'
+import type { Lesson } from '../../types/lesson'
 import type { LessonView } from '../../types/lessonView'
-import {
-  isCodePractice,
-  isInteractivePractice,
-  isWrittenLesson,
-} from '../../helpers/typeGuards'
+import { isInteractivePractice } from '../../helpers/typeGuards'
 import { lessonPages } from '../../helpers/lessonPages'
+import { lessonSpreads } from '../../helpers/spreads'
 import LessonViewRenderer from './LessonViewRenderer'
-import ActivityAlert from './ActivityAlert'
+import classes from './Lesson.module.css'
 
 interface LessonNextAction {
   label: string
@@ -29,30 +17,46 @@ interface LessonNextAction {
 
 interface LessonComponentProps {
   lesson: Lesson
+  /** Counted from the start of the course. */
+  number: number
   alreadyComplete?: boolean
   onComplete?: () => void
   nextAction?: LessonNextAction | null
   finishesCourse?: boolean
+  onLeave: () => void
 }
 
 export default function LessonComponent({
   lesson,
+  number,
   alreadyComplete = false,
   onComplete,
   nextAction,
   finishesCourse,
+  onLeave,
 }: LessonComponentProps) {
   const pages: LessonView[] = lessonPages(lesson)
   const pageCount = pages.length
+  // A page, not a spread, so turning a tablet around keeps the reader's place.
   const [active, setActive] = useState(0)
-  const topRef = useRef<HTMLDivElement>(null)
+  const topRef = useRef<HTMLElement>(null)
   const [practiceCompletion, setPracticeCompletion] = useState<
     Record<string, boolean>
   >({})
+  const wide =
+    useMediaQuery('(min-width: 75em)', undefined, {
+      getInitialValueInEffect: false,
+    }) ?? false
+  const spreads = lessonSpreads(pages, wide)
+  const spreadIndex = spreads.findIndex((spread) => spread.includes(active))
+  const open = spreads[spreadIndex] ?? []
+  const finished = active === pageCount
+
   function goTo(index: number) {
     setActive(Math.min(Math.max(index, 0), pageCount))
     // The buttons are at the bottom, and the next page is read from the top.
     topRef.current?.scrollIntoView({ block: 'start' })
+    topRef.current?.focus({ preventScroll: true })
   }
 
   const handlePracticeComplete = useCallback(
@@ -73,131 +77,147 @@ export default function LessonComponent({
     }
   }, [active, pageCount, onComplete])
 
-  const compact = useMediaQuery('(max-width: 48em)') ?? false
-  const currentPage = pages[active]
-  const isLastPage = active === pageCount - 1
-
-  function isReady(page: LessonView | undefined) {
+  function isReady(page: LessonView) {
     return (
       alreadyComplete ||
-      page === undefined ||
       !isInteractivePractice(page) ||
       practiceCompletion[page.id] === true
     )
   }
 
-  // Without this, clicking a later step skips the practices before it.
+  // Without this, opening a later page skips the practices before it.
   function canOpen(index: number) {
     return index <= active || pages.slice(0, index).every(isReady)
   }
 
-  function getViewTypeString(view: LessonView) {
-    if (isWrittenLesson(view)) {
-      return 'Reading'
-    } else if (isCodePractice(view)) {
-      return 'Coding'
-    } else {
-      return 'Practice'
-    }
-  }
+  const readyToTurn = open.every((index) => isReady(pages[index]))
+  const isLast = spreadIndex === spreads.length - 1
+  const where = finished
+    ? 'The end'
+    : open.length === 2
+      ? `Pages ${open[0] + 1} and ${open[1] + 1} of ${pageCount}`
+      : `Page ${open[0] + 1} of ${pageCount}`
+
+  const heading =
+    active === 0 || open.includes(0) || finished ? (
+      <header className={classes.opening}>
+        <p>Lesson {number}</p>
+        <h1>{lesson.title}</h1>
+      </header>
+    ) : (
+      <header className={classes.running}>
+        <h1>
+          Lesson {number}: {lesson.title}
+        </h1>
+      </header>
+    )
 
   return (
-    // Clears the fixed header when scrolled to.
-    <Stack
-      gap="md"
+    <section
       ref={topRef}
-      style={{ scrollMarginTop: 80 }}
+      tabIndex={-1}
+      aria-label={`Lesson ${number}: ${lesson.title}`}
+      className={classes.book}
+      data-spread={open.length === 2 || undefined}
       data-report-detail={
         `Lesson: ${lesson.title}, ` +
-        (currentPage
-          ? `step ${active + 1} of ${pageCount}: ${currentPage.title}`
-          : 'finished')
+        (finished
+          ? 'finished'
+          : `page ${active + 1} of ${pageCount}: ${pages[active].title}`)
       }
     >
-      <Title order={2}>{lesson.title}</Title>
-      {compact && (
-        <Text size="sm" c="dimmed">
-          {active < pageCount
-            ? `Step ${active + 1} of ${pageCount}: ${pages[active].title}`
-            : 'Lesson done'}
-        </Text>
-      )}
-      <Stepper
-        active={active}
-        onStepClick={(index) => canOpen(index) && goTo(index)}
-        // Step labels stack into a tall wall of text on a phone.
-        styles={compact ? { steps: { display: 'none' } } : undefined}
-      >
-        {pages.map((page, index) => (
-          <Stepper.Step
-            key={page.id}
-            label={page.title}
-            description={getViewTypeString(page)}
-            allowStepSelect={canOpen(index)}
-          >
-            <Box key={page.id} mt="md">
+      <span className={classes.ribbon} aria-hidden="true" />
+      {finished ? (
+        <div className={classes.page}>
+          {heading}
+          <p className={classes.done} role="status">
+            {finishesCourse
+              ? "That's the whole course. You did it!"
+              : "That's this lesson done. Nice work!"}
+          </p>
+          <div className={classes.after}>
+            {nextAction && (
+              <Button
+                size="lg"
+                onClick={nextAction.onClick}
+                h="auto"
+                mih={50}
+                py={10}
+                styles={{ label: { whiteSpace: 'normal' } }}
+              >
+                {nextAction.label}
+              </Button>
+            )}
+            <Button size="lg" variant="subtle" onClick={onLeave}>
+              Back to the contents
+            </Button>
+          </div>
+        </div>
+      ) : (
+        open.map((index, side) => {
+          const page = pages[index]
+          return (
+            <div key={page.id} className={classes.page}>
+              {side === 0 && heading}
+              {page.title !== lesson.title && (
+                <h2 className={classes.pageTitle}>{page.title}</h2>
+              )}
               <LessonViewRenderer
                 view={page}
                 onInteractivePracticeComplete={handlePracticeComplete}
               />
-            </Box>
-          </Stepper.Step>
-        ))}
-        <Stepper.Completed>
-          <Paper
-            withBorder
-            radius="md"
-            p={{ base: 'sm', sm: 'lg' }}
-            mt="md"
-            shadow="sm"
-          >
-            <Stack gap="md">
-              <ActivityAlert
-                status="correct"
-                message={
-                  finishesCourse
-                    ? "That's the whole course. You did it!"
-                    : "That's this lesson done. Nice work!"
-                }
-              />
-              {nextAction && (
-                <Group justify="flex-end">
-                  <Button
-                    onClick={nextAction.onClick}
-                    h="auto"
-                    mih={36}
-                    py={6}
-                    styles={{ label: { whiteSpace: 'normal' } }}
-                    rightSection={<ArrowRightIcon size={16} />}
-                  >
-                    {nextAction.label}
-                  </Button>
-                </Group>
-              )}
-            </Stack>
-          </Paper>
-        </Stepper.Completed>
-      </Stepper>
-      {!isReady(currentPage) && (
-        <Text size="sm" c="dimmed" ta="right">
-          Finish everything on this page to keep going.
-        </Text>
+            </div>
+          )
+        })
       )}
-      <Group justify="flex-end">
+      <footer className={classes.footer}>
+        {!finished && !readyToTurn && (
+          <p>Finish everything on this page to keep going.</p>
+        )}
         <Button
-          variant="default"
-          onClick={() => goTo(active - 1)}
-          disabled={active === 0}
+          variant="outline"
+          color="primary"
+          onClick={() =>
+            goTo(
+              finished
+                ? spreads[spreads.length - 1][0]
+                : spreads[spreadIndex - 1][0],
+            )
+          }
+          disabled={!finished && spreadIndex === 0}
         >
           Back
         </Button>
-        <Button
-          onClick={() => goTo(active + 1)}
-          disabled={active === pageCount || !isReady(currentPage)}
-        >
-          {isLastPage ? 'Finish lesson' : 'Next'}
-        </Button>
-      </Group>
-    </Stack>
+        <Menu position="top" width={280}>
+          <Menu.Target>
+            <button type="button" className={classes.where}>
+              {where} <CaretDownIcon size={14} weight="bold" />
+            </button>
+          </Menu.Target>
+          <Menu.Dropdown>
+            {pages.map((page, index) => (
+              <Menu.Item
+                key={page.id}
+                disabled={!canOpen(index)}
+                onClick={() => goTo(index)}
+                fw={open.includes(index) ? 700 : undefined}
+              >
+                {index + 1}. {page.title}
+              </Menu.Item>
+            ))}
+          </Menu.Dropdown>
+        </Menu>
+        {!finished && (
+          <Button
+            onClick={() =>
+              goTo(isLast ? pageCount : spreads[spreadIndex + 1][0])
+            }
+            disabled={!readyToTurn}
+          >
+            {isLast ? 'Finish lesson' : 'Next'}
+          </Button>
+        )}
+      </footer>
+    </section>
   )
 }
