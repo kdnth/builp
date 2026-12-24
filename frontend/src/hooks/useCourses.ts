@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { retry } from '../helpers/retry'
 import { listCourses, type CourseSummary } from '../lib/api'
 import type { CourseType } from '../types/course'
 
@@ -31,15 +32,17 @@ export function useCourses(params?: {
     setLoading(true)
     setError(null)
     try {
-      const result = await listCourses({
-        q,
-        tag,
-        courseType,
-        ownerUserId,
-        forUserId,
-        limit,
-        offset,
-      })
+      const result = await retry(() =>
+        listCourses({
+          q,
+          tag,
+          courseType,
+          ownerUserId,
+          forUserId,
+          limit,
+          offset,
+        }),
+      )
       if (requestId.current !== thisRequest) return
       setCourses(result.items)
       setTotal(result.total)

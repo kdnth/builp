@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { retry } from '../helpers/retry'
 import { ApiError, getCourseFromApi, type CourseDetail } from '../lib/api'
 
 export function useCourse(courseId: string | undefined) {
@@ -19,7 +20,7 @@ export function useCourse(courseId: string | undefined) {
     setNotFound(false)
     setError(null)
 
-    getCourseFromApi(courseId)
+    retry(() => getCourseFromApi(courseId))
       .then((result) => {
         if (cancelled) return
         setCourse(result)
