@@ -126,6 +126,30 @@ Default model tier maps and overrides are documented in `backend/README.md`.
 - Code practice IDE improvements: type hints, tab indenting, custom test cases
 - More interactive activity types
 
+### Learning paths
+
+An ordered list of courses with a title and a short note on why each one is there.
+
+- Curated by the people who run builp to begin with. Anyone making their own can come later.
+- The order is a suggestion. Nothing in a path is locked.
+- A path points to courses and doesn't copy them, so a course can be in several paths.
+- Progress comes from the lessons people have already finished, so earlier courses count.
+- Finishing a course offers the next one in the path.
+
+### Refreshers
+
+A short set of activities picked at random from a course someone has finished.
+
+- Uses the activities already in the course, so there is nothing new to write.
+- People can take one whenever they like, and get an occasional prompt to.
+- To decide: how often to prompt and where, whether code practice is included, and whether to save results. Saved results could bring back the activities people missed.
+
+### Social
+
+- Streaks for learning regularly. To decide: what counts as a day (a lesson, a refresher, or either) and whose time zone it follows.
+- Public profiles that show what someone is learning and their trends over time. To decide: what is shown, and whether profiles are private until someone turns theirs on.
+- More ways to see and share what other people are learning.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
