@@ -39,6 +39,10 @@ Every course shows who made it. Names live in the `authors` table, one row per p
 
 The skill has its own checker so that it works on any computer. `backend/tests/test_course_skill.py` fails if that checker, or the format guide's examples, stop matching what the app accepts.
 
+## Shared links
+
+Messages, Slack and the like read a link's HTML without running the app, so an edge function adds the course's title and author to the page (`frontend/src/lib/coursePreview.ts`). It needs `VITE_API_URL` to be available to Netlify functions as well as builds. Without it, links still work and just show no preview.
+
 ## Help chat
 
 The chat on the Help page finds answers, it doesn't write them. A small model picks from the articles in `backend/app/help_articles.py`, and the API sends that text word for word, so the chat can't be used for anything else. It uses the same `ANTHROPIC_API_KEY` as free courses. Limits are in `backend/app/routers/help.py`.

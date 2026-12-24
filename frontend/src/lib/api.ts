@@ -2,22 +2,12 @@ import type { Course, CourseType } from '../types/course'
 import type { Cover } from '../types/cover'
 import type { CodeLanguage } from '../types/codeLanguage'
 import { ApiError, userMessage } from './apiError'
+import { normalizeApiBaseUrl } from './apiBaseUrl'
 import { getJWTToken } from './auth'
 
 export { ApiError }
 
 const RAW_API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
-
-function normalizeApiBaseUrl(value: string): string {
-  const trimmed = value.trim()
-  if (!trimmed) {
-    return ''
-  }
-  const withoutTrailingSlash = trimmed.replace(/\/+$/, '')
-  // Most routes in this app already include a leading /api segment; trim an
-  // accidentally configured base ".../api" to avoid ".../api/api/..." 404s.
-  return withoutTrailingSlash.replace(/\/api$/, '')
-}
 
 const API_URL = normalizeApiBaseUrl(RAW_API_URL)
 
