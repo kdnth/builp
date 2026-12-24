@@ -98,7 +98,7 @@ export default function TourOverlay() {
             top: rect.top - SPOTLIGHT_PADDING,
             width: rect.width + SPOTLIGHT_PADDING * 2,
             height: rect.height + SPOTLIGHT_PADDING * 2,
-            borderRadius: 8,
+            borderRadius: 4,
             boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.55)',
             outline: '2px solid var(--mantine-color-primary-6)',
             outlineOffset: 2,

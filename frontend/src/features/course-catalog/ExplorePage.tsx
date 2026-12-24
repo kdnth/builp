@@ -62,6 +62,7 @@ export default function ExplorePage() {
         )}
         {!loading && pageCount > 1 && (
           <Pagination
+            styles={{ control: { '--pagination-active-color': 'var(--ink)' } }}
             getControlProps={(control) => ({
               'aria-label': `Go to the ${control} page`,
             })}
