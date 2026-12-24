@@ -49,6 +49,9 @@ makes courses with AI. Pick the articles that answer the question.
 
 - Pick an article only if it really answers what was asked. If none does, \
 return an empty list. A wrong article is worse than none.
+- People are on the site as they type. "My course", "a lesson", "my account" \
+or "it" means the one on builp, even when they don't say so.
+- When a message asks two things, pick an article for each.
 - Asking whether builp can make a course on some topic is about builp. Asking \
 to be taught that topic, or to have any other task done, is not: set \
 about_builp to false and return no articles, even if builp is mentioned.

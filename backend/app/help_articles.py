@@ -249,6 +249,15 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         ),
         link=("Upload a course", "/courses/new"),
     ),
+    "phone": HelpArticle(
+        question="Is there an app for my phone?",
+        covers="Phones, tablets, iPhone, Android, app stores, which devices work.",
+        answer=(
+            "There's no app to install. builp works in the browser on your phone, "
+            "tablet or computer. Sign in with the same account and your place comes "
+            "with you."
+        ),
+    ),
     "account": HelpArticle(
         question="Do I need an account?",
         covers="Signing up, signing in, what works without an account.",
