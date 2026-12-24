@@ -24,6 +24,7 @@ from app.agent.schemas import (
     LessonContent,
     LessonContentWithGames,
 )
+from app.agent.size import size_limits
 from app.schemas.course import CourseType
 from app.schemas.generation import CodePracticeChoice, LearnerLevel, ReadingStyle
 
@@ -58,8 +59,8 @@ def plan_course(
     *,
     topic: str,
     audience: str,
-    num_units: int,
-    lessons_per_unit: int,
+    num_units: int | None,
+    lessons_per_unit: int | None,
     course_type: CourseType,
     language: CodePracticeChoice,
     level: LearnerLevel,
@@ -97,17 +98,21 @@ def plan_course(
 
 def fit_plan(
     plan: CoursePlan,
-    num_units: int,
-    lessons_per_unit: int,
+    num_units: int | None,
+    lessons_per_unit: int | None,
     language: CodePracticeChoice,
 ) -> CoursePlan:
-    """Hold the plan to what was requested. The size decides what a job
-    costs and the language was the user's choice, so neither is left to the
-    model."""
-    units = [
-        unit.model_copy(update={"lessons": unit.lessons[:lessons_per_unit]})
-        for unit in plan.units[:num_units]
-    ]
+    """Hold the plan to what was requested, or to our own limits where the
+    size was left to us. The size decides what a job costs and the language
+    was the user's choice, so neither is left to the model."""
+    limits = size_limits(num_units, lessons_per_unit)
+    units = []
+    left = limits.lessons
+    for unit in plan.units[: limits.units]:
+        lessons = unit.lessons[: min(limits.lessons_per_unit, left)]
+        if lessons:
+            units.append(unit.model_copy(update={"lessons": lessons}))
+            left -= len(lessons)
     policy = plan.code_practice_policy if language == "auto" else language
     return plan.model_copy(update={"units": units, "code_practice_policy": policy})
 

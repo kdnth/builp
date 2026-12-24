@@ -6,7 +6,6 @@ import {
   Button,
   Collapse,
   Container,
-  NumberInput,
   PasswordInput,
   Radio,
   SegmentedControl,
@@ -53,6 +52,31 @@ const PLACEHOLDERS: Record<string, Placeholders> = {
   },
 }
 
+interface SizeSelectProps {
+  label: string
+  max: number
+  /** null leaves it to us. */
+  value: number | null
+  onChange: (value: number | null) => void
+}
+
+function SizeSelect({ label, max, value, onChange }: SizeSelectProps) {
+  return (
+    <Select
+      label={label}
+      value={value === null ? 'auto' : String(value)}
+      onChange={(next) =>
+        onChange(next === null || next === 'auto' ? null : Number(next))
+      }
+      allowDeselect={false}
+      data={[
+        { label: 'Decide for me', value: 'auto' },
+        ...Array.from({ length: max }, (_, index) => String(index + 1)),
+      ]}
+    />
+  )
+}
+
 export default function GenerateCoursePage() {
   const navigate = useNavigate()
   const session = useAuthSession()
@@ -60,9 +84,9 @@ export default function GenerateCoursePage() {
   const previous = (useLocation().state as { job?: GenerationJob } | null)?.job
   const [topic, setTopic] = useState(previous?.topic ?? pendingTopic())
   const [audience, setAudience] = useState(previous?.audience ?? '')
-  const [numUnits, setNumUnits] = useState(previous?.num_units ?? 3)
+  const [numUnits, setNumUnits] = useState(previous?.num_units ?? null)
   const [lessonsPerUnit, setLessonsPerUnit] = useState(
-    previous?.lessons_per_unit ?? 3,
+    previous?.lessons_per_unit ?? null,
   )
   const [courseType, setCourseType] = useState<CourseType>(
     previous?.course_type ?? 'programming',
@@ -95,8 +119,8 @@ export default function GenerateCoursePage() {
       const baseInput = {
         topic,
         audience,
-        num_units: numUnits,
-        lessons_per_unit: lessonsPerUnit,
+        num_units: numUnits ?? undefined,
+        lessons_per_unit: lessonsPerUnit ?? undefined,
         course_type: courseType,
         language,
         learning_goals: learningGoals.trim() || null,
@@ -330,23 +354,17 @@ export default function GenerateCoursePage() {
               />
             </Stack>
           </Collapse>
-          <NumberInput
+          <SizeSelect
             label="Units"
-            min={1}
             max={10}
             value={numUnits}
-            onChange={(value) =>
-              setNumUnits(typeof value === 'number' ? value : 1)
-            }
+            onChange={setNumUnits}
           />
-          <NumberInput
+          <SizeSelect
             label="Lessons per unit"
-            min={1}
             max={8}
             value={lessonsPerUnit}
-            onChange={(value) =>
-              setLessonsPerUnit(typeof value === 'number' ? value : 1)
-            }
+            onChange={setLessonsPerUnit}
           />
           {error && (
             <Alert color="red" icon={<WarningCircleIcon weight="fill" />}>

@@ -97,7 +97,9 @@ never need a schema migration on the frontend side.
 3. **Write** every lesson in parallel (one `standard` call each).
 4. **Assemble**: code adds the ids and builds the course document.
 
-A course of 3 units with 3 lessons takes 11 calls. There is no model review
+A course of 3 units with 3 lessons takes 11 calls. When the author leaves the
+size to us, the plan step picks it, within the limits in `app/agent/size.py`.
+With both left open that is at most 9 lessons, so it never costs more. There is no model review
 step. Quality problems are the author's to fix in the course editor.
 
 What code does instead of a reviewer, all of it free:
@@ -157,7 +159,8 @@ Override them without code changes via
 
 Every job gets a token ceiling sized from what it asked for
 (`app/agent/budget.py`): `base + per_unit * num_units + per_lesson *
-num_units * lessons_per_unit`. Once it is spent, no further call starts;
+num_units * lessons_per_unit`, using the limits in `size.py` for a size left
+to us. Once it is spent, no further call starts;
 lessons already written are kept. Override the allowances with:
 
 - `COURSE_GEN_TOKEN_BUDGET_BASE` (default 40,000)

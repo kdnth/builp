@@ -39,8 +39,9 @@ def test_create_generation_job_defaults(client):
             "/api/generation-jobs", json={"topic": "x", "audience": "y"}
         )
     body = response.json()
-    assert body["num_units"] == 3
-    assert body["lessons_per_unit"] == 3
+    # Left to us.
+    assert body["num_units"] is None
+    assert body["lessons_per_unit"] is None
 
 
 def test_create_generation_job_language_defaults_to_javascript(client):

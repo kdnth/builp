@@ -13,6 +13,7 @@ import os
 from threading import Lock
 
 from app.agent.llm import CallUsage
+from app.agent.size import size_limits
 
 DEFAULT_BASE_TOKENS = 40_000
 DEFAULT_UNIT_TOKENS = 2_000
@@ -62,8 +63,9 @@ def _env_int(name: str, default: int) -> int:
     return default
 
 
-def job_token_budget(num_units: int, lessons_per_unit: int) -> int:
-    """The token ceiling for one job, sized from what was requested.
+def job_token_budget(num_units: int | None, lessons_per_unit: int | None) -> int:
+    """The token ceiling for one job, sized from what was requested,
+    or from the most we would write when the size was left to us.
 
     Each allowance leaves room for a retry. It is a safety limit, not a cost
     estimate. The base covers screening and the course plan.
@@ -71,4 +73,5 @@ def job_token_budget(num_units: int, lessons_per_unit: int) -> int:
     base = _env_int("COURSE_GEN_TOKEN_BUDGET_BASE", DEFAULT_BASE_TOKENS)
     per_unit = _env_int("COURSE_GEN_TOKEN_BUDGET_PER_UNIT", DEFAULT_UNIT_TOKENS)
     per_lesson = _env_int("COURSE_GEN_TOKEN_BUDGET_PER_LESSON", DEFAULT_LESSON_TOKENS)
-    return base + per_unit * num_units + per_lesson * num_units * lessons_per_unit
+    limits = size_limits(num_units, lessons_per_unit)
+    return base + per_unit * limits.units + per_lesson * limits.lessons

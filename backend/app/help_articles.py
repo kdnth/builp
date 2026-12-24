@@ -112,8 +112,9 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         question="How long can a course be?",
         covers="Number of units and lessons, course size, shorter or longer courses.",
         answer=(
-            "Up to 10 units with up to 8 lessons in each. It starts at 3 units of 3 "
-            "lessons, which is a good size for a first try."
+            "We'll pick a length that suits your topic, up to 9 lessons. If you'd "
+            "rather choose, you can have up to 10 units with up to 8 lessons in "
+            "each."
         ),
     ),
     "cost": HelpArticle(

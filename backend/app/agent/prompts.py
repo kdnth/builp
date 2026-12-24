@@ -15,6 +15,7 @@ from app.agent.schemas import (
     LessonProfile,
     PlannedLesson,
 )
+from app.agent.size import size_limits
 from app.schemas.course import CodeLanguage, CourseType
 from app.schemas.generation import CodePracticeChoice, LearnerLevel, ReadingStyle
 
@@ -95,12 +96,41 @@ def _code_practice_instruction(
     )
 
 
+def _size_instruction(num_units: int | None, lessons_per_unit: int | None) -> str:
+    if num_units is not None and lessons_per_unit is not None:
+        return (
+            f"Size: exactly {num_units} units, with exactly {lessons_per_unit} "
+            "lessons in each unit."
+        )
+    limits = size_limits(num_units, lessons_per_unit)
+    if num_units is not None:
+        size = (
+            f"exactly {num_units} units. You decide how many lessons each one "
+            f"needs, up to {limits.lessons_per_unit}."
+        )
+    elif lessons_per_unit is not None:
+        size = (
+            f"exactly {lessons_per_unit} lessons in each unit. You decide how "
+            f"many units the course needs, up to {limits.units}."
+        )
+    else:
+        size = (
+            f"you decide. Use at most {limits.lessons} lessons in all, in at most "
+            f"{limits.units} units of at most {limits.lessons_per_unit} lessons. "
+            "Units may differ in length."
+        )
+    return (
+        f"Size: {size} Choose what this topic and this learner need. A narrow "
+        "topic makes a short course, so do not add lessons to fill the space."
+    )
+
+
 def course_plan_prompt(
     *,
     topic: str,
     audience: str,
-    num_units: int,
-    lessons_per_unit: int,
+    num_units: int | None,
+    lessons_per_unit: int | None,
     course_type: CourseType,
     language: CodePracticeChoice,
     level: LearnerLevel,
@@ -119,10 +149,7 @@ def course_plan_prompt(
         lines.append(f"What the learner wants to be able to do: {learning_goals}")
     if notes:
         lines.append(f"Requests from the learner, follow them: {notes}")
-    lines.append(
-        f"Size: exactly {num_units} units, with exactly {lessons_per_unit} "
-        "lessons in each unit."
-    )
+    lines.append(_size_instruction(num_units, lessons_per_unit))
     return [
         SystemMessage(content=PLAN_SYSTEM),
         HumanMessage(content="\n".join(lines)),

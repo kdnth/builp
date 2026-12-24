@@ -20,8 +20,9 @@ SupportedProvider = Literal["anthropic"]
 class CreateGenerationJobRequest(BaseModel):
     topic: str = Field(min_length=1)
     audience: str = Field(min_length=1)
-    num_units: int = Field(ge=1, le=10, default=3)
-    lessons_per_unit: int = Field(ge=1, le=8, default=3)
+    # None lets the model decide, within app/agent/size.py.
+    num_units: int | None = Field(ge=1, le=10, default=None)
+    lessons_per_unit: int | None = Field(ge=1, le=8, default=None)
     course_type: CourseType = "programming"
     language: CodePracticeChoice | None = None
     learning_goals: str | None = Field(
@@ -62,8 +63,8 @@ class GenerationJobResponse(BaseModel):
     status: JobStatus
     topic: str
     audience: str
-    num_units: int
-    lessons_per_unit: int
+    num_units: int | None
+    lessons_per_unit: int | None
     course_type: CourseType
     language: CodePracticeChoice
     learning_goals: str | None

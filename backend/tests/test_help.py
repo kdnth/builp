@@ -3,6 +3,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+from app.agent.size import size_limits
 from app.auth import AuthenticatedUser, get_current_user_optional
 from app.help_articles import HELP_ARTICLES
 from app.limits import RollingLimit
@@ -149,12 +150,11 @@ def test_starters_need_no_model(client: TestClient, api):
 def test_articles_agree_with_the_app():
     """Numbers quoted in help text, checked against the real limits."""
 
-    def limits(name: str) -> tuple[int, int]:
+    def most(name: str) -> int:
         field = CreateGenerationJobRequest.model_fields[name]
-        return next(m.le for m in field.metadata if hasattr(m, "le")), field.default
+        return next(m.le for m in field.metadata if hasattr(m, "le"))
 
-    max_units, units = limits("num_units")
-    max_lessons, lessons = limits("lessons_per_unit")
+    units, lessons = most("num_units"), most("lessons_per_unit")
     text = HELP_ARTICLES["course_length"].answer
-    assert f"Up to {max_units} units with up to {max_lessons} lessons" in text
-    assert f"starts at {units} units of {lessons} lessons" in text
+    assert f"up to {units} units with up to {lessons} lessons" in text
+    assert f"up to {size_limits(None, None).lessons} lessons" in text

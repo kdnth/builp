@@ -150,7 +150,8 @@ def run_generation_job(
 
         job.status = "running"
         job.stage = "screening"
-        job.lessons_total = job.num_units * job.lessons_per_unit
+        # The plan step fills this in, since the size may be up to the model.
+        job.lessons_total = None
         job.lessons_completed = 0
         db.commit()
 

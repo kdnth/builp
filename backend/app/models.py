@@ -127,8 +127,9 @@ class GenerationJob(Base):
     status: Mapped[str] = mapped_column(String, nullable=False, default="pending")
     topic: Mapped[str] = mapped_column(String, nullable=False)
     audience: Mapped[str] = mapped_column(String, nullable=False)
-    num_units: Mapped[int] = mapped_column(Integer, nullable=False)
-    lessons_per_unit: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Null when the author asked us to decide.
+    num_units: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    lessons_per_unit: Mapped[int | None] = mapped_column(Integer, nullable=True)
     course_type: Mapped[str] = mapped_column(
         String, nullable=False, default="programming", server_default="programming"
     )

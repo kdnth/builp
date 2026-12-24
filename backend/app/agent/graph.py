@@ -43,8 +43,8 @@ class LessonRecord(TypedDict):
 class GenerationState(TypedDict):
     topic: str
     audience: str
-    num_units: int
-    lessons_per_unit: int
+    num_units: int | None
+    lessons_per_unit: int | None
     course_type: CourseType
     language: CodePracticeChoice
     level: LearnerLevel
@@ -200,8 +200,8 @@ def run_generation(
     *,
     topic: str,
     audience: str,
-    num_units: int,
-    lessons_per_unit: int,
+    num_units: int | None,
+    lessons_per_unit: int | None,
     course_type: CourseType = "programming",
     language: CodePracticeChoice = "javascript",
     level: LearnerLevel = "beginner",

@@ -284,8 +284,9 @@ export interface GenerationJob {
   status: GenerationJobStatus
   topic: string
   audience: string
-  num_units: number
-  lessons_per_unit: number
+  /** null when we were asked to decide. */
+  num_units: number | null
+  lessons_per_unit: number | null
   course_type: CourseType
   language: CodePracticeChoice
   learning_goals: string | null
@@ -307,8 +308,9 @@ export interface GenerationJob {
 interface SharedCreateGenerationJobInput {
   topic: string
   audience: string
-  num_units: number
-  lessons_per_unit: number
+  /** Left out when we should decide. */
+  num_units?: number
+  lessons_per_unit?: number
   course_type: CourseType
   language: CodePracticeChoice
   learning_goals?: string | null

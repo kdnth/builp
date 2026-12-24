@@ -75,6 +75,16 @@ def test_a_course_takes_one_call_per_lesson_plus_two(api, db):
     assert job.metrics["calls"] == {"screen": 1, "plan": 1, "lesson": 9}
 
 
+def test_a_course_can_be_as_long_as_the_plan_says(api, db):
+    api.respond = _answer_with(CoursePlan=plan_answer(2, 1))
+
+    job = _run_job(db, num_units=None, lessons_per_unit=None)
+
+    assert job.status == "succeeded"
+    assert job.lessons_completed == job.lessons_total == 2
+    assert (job.num_units, job.lessons_per_unit) == (None, None)
+
+
 def test_calls_are_held_to_the_schema_and_share_a_cached_prompt(api, db):
     _run_job(db)
 
