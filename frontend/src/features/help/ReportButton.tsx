@@ -1,4 +1,4 @@
-import { Button, Modal } from '@mantine/core'
+import { ActionIcon, Modal } from '@mantine/core'
 import { BugIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -14,20 +14,18 @@ export default function ReportButton() {
 
   return (
     <>
-      <Button
-        size="xs"
+      <ActionIcon
         variant="light"
-        px="xs"
-        flex="none"
-        leftSection={<BugIcon size={16} />}
-        styles={{ section: { marginInlineEnd: 4 } }}
+        size="lg"
+        aria-label="Report a problem"
+        title="Report a problem"
         onClick={() => {
           setPlace(currentPlace(pathname))
           setOpened(true)
         }}
       >
-        Report
-      </Button>
+        <BugIcon size={18} />
+      </ActionIcon>
       <Modal
         opened={opened}
         onClose={() => setOpened(false)}

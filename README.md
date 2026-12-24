@@ -70,7 +70,7 @@ Password reset is available when email authentication is enabled.
 
 ### Help reports
 
-Anyone can write in, signed in or not, with the **Report** button at the top of
+Anyone can write in, signed in or not, with the bug button at the top of
 every page. It records the page. A page whose address doesn't say enough adds a
 `data-report-detail` attribute (lessons do). Messages show up on `/reports`,
 which refreshes itself.
