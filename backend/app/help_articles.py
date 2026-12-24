@@ -183,13 +183,26 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
     ),
     "who_sees_courses": HelpArticle(
         question="Who can see the courses I make?",
-        covers="Privacy of courses, private courses, sharing with friends.",
+        covers="Privacy of courses, private courses, who can find a course.",
         answer=(
             "Everyone. Any course you make shows up in Explore with your author "
-            "name on it, so leave out anything private. To share one, send someone "
-            "the link to its page. Your progress and favorites are only for you."
+            "name on it, so leave out anything private. Your progress and favorites "
+            "are only for you."
         ),
         link=("Open Explore", "/explore"),
+    ),
+    "share_course": HelpArticle(
+        question="How do I share a course?",
+        covers=(
+            "Sending a course to a friend by text message, email or another app, "
+            "copying the link to a course, sharing someone else's course."
+        ),
+        answer=(
+            'Open the course and press "Share". We\'ll write a short message with '
+            "the link in it, and you choose how to send it. You can share any "
+            "course, not just your own. Anyone can open the link, but they'll need "
+            "a free account to read the lessons."
+        ),
     ),
     "course_authors": HelpArticle(
         question="Whose name is on a course?",

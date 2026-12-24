@@ -28,6 +28,7 @@ import { readAction } from '../books/shelf'
 import AuthorName from './AuthorName'
 import ChangeNameModal from './ChangeNameModal'
 import DeleteCourse from './DeleteCourse'
+import ShareCourse from './ShareCourse'
 import UnsaveCourseModal from './UnsaveCourseModal'
 import classes from './CourseTreePage.module.css'
 import { downloadCourseJson } from '../../lib/downloadCourseJson'
@@ -251,42 +252,43 @@ export default function CourseTreePage() {
               : `${total} lesson${total === 1 ? '' : 's'}`}
           </p>
 
-          {course.saved ? (
-            <Button
-              component={Link}
-              to={`/courses/${course.id}/units/${encodeURIComponent((nextUnit ?? course.units[0]).id)}`}
-              size="lg"
-              miw={220}
-            >
-              {readAction(reading)}
-            </Button>
-          ) : (
-            <Stack gap="sm" align="flex-start">
-              <Text className="soft">
-                {isSignedIn
-                  ? "Save it and we'll add it to your shelf and keep your place."
-                  : "You'll need an account so we can keep your place."}
-              </Text>
-              {isSignedIn ? (
-                <Button
-                  size="lg"
-                  loading={savingCourse}
-                  onClick={() => void handleSaveCourse()}
-                >
-                  Save to My Courses
-                </Button>
-              ) : (
-                <Button
-                  size="lg"
-                  component={Link}
-                  to="/sign-in"
-                  onClick={() => saveReturnPath(`/courses/${course.id}`)}
-                >
-                  Sign in to start reading
-                </Button>
-              )}
-            </Stack>
+          {!course.saved && (
+            <Text className="soft">
+              {isSignedIn
+                ? "Save it and we'll add it to your shelf and keep your place."
+                : "You'll need an account so we can keep your place."}
+            </Text>
           )}
+          <Group gap="sm">
+            {course.saved ? (
+              <Button
+                component={Link}
+                to={`/courses/${course.id}/units/${encodeURIComponent((nextUnit ?? course.units[0]).id)}`}
+                size="lg"
+                miw={220}
+              >
+                {readAction(reading)}
+              </Button>
+            ) : isSignedIn ? (
+              <Button
+                size="lg"
+                loading={savingCourse}
+                onClick={() => void handleSaveCourse()}
+              >
+                Save to My Courses
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                component={Link}
+                to="/sign-in"
+                onClick={() => saveReturnPath(`/courses/${course.id}`)}
+              >
+                Sign in to start reading
+              </Button>
+            )}
+            <ShareCourse course={course} />
+          </Group>
           {saveError && (
             <Text c="red.3" role="alert">
               {saveError}
