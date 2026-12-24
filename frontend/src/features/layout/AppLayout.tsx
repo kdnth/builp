@@ -28,6 +28,7 @@ import { useEffect, useState } from 'react'
 import { canReadReports } from '../../lib/api'
 import { useAuthSession } from '../../lib/auth'
 import ReportButton from '../help/ReportButton'
+import ErrorBoundary from './ErrorBoundary'
 import AuthStatus from './AuthStatus'
 import GenerationJobIndicator from '../generation/GenerationJobIndicator'
 import GenerationJobsWatcher from '../generation/GenerationJobsWatcher'
@@ -197,7 +198,9 @@ export default function AppLayout() {
         </Box>
       </AppShell.Navbar>
       <AppShell.Main>
-        <Outlet />
+        <ErrorBoundary resetKey={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </AppShell.Main>
       <GenerationJobsWatcher />
       <Notifications position="bottom-right" />

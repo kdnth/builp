@@ -146,6 +146,12 @@ function ReportCard({
           </Stack>
         )}
 
+        {report.error_detail && (
+          <Code block style={{ ...wrap, maxHeight: 240, overflow: 'auto' }}>
+            {report.error_detail}
+          </Code>
+        )}
+
         {report.notes.map((entry, index) => (
           <Paper
             key={index}

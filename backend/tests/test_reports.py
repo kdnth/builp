@@ -150,3 +150,11 @@ def test_a_flood_is_limited_overall(client: TestClient, db_session, monkeypatch)
     db_session.commit()
 
     assert send(client).status_code == 429
+
+
+def test_a_crash_report_carries_the_browsers_error(client: TestClient):
+    send(client, error_detail="TypeError: x is null\x00\n  at Page")
+
+    [report] = client.get("/api/reports", headers=WITH_KEY).json()["items"]
+
+    assert report["error_detail"] == "TypeError: x is null\n  at Page"

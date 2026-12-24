@@ -9,6 +9,7 @@ import {
   Routes,
 } from 'react-router-dom'
 import AppLayout from './features/layout/AppLayout'
+import ErrorBoundary from './features/layout/ErrorBoundary'
 import { CourseProgressProvider } from './hooks/CourseProgressContext'
 import HomeRoute from './features/marketing/HomeRoute'
 import SignInPage from './features/auth/SignInPage'
@@ -77,45 +78,50 @@ const theme = createTheme({
 function App() {
   return (
     <MantineProvider theme={theme} defaultColorScheme="auto">
-      <TourProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<AppLayout />}>
-              <Route path="/" element={<HomeRoute />} />
-              <Route path="/sign-in" element={<SignInPage />} />
-              <Route path="/sign-up" element={<SignUpPage />} />
-              <Route path="/verify-email" element={<VerifyEmailPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route path="/explore" element={<ExplorePage />} />
-              <Route path="/help" element={<HelpPage />} />
-              <Route path="/reports" element={<ReportsPage />} />
-              <Route path="/courses/new" element={<UploadCoursePage />} />
-              <Route
-                path="/courses/generate"
-                element={<GenerateCoursePage />}
-              />
-              <Route
-                path="/courses/generate/:jobId"
-                element={<GenerationJobPage />}
-              />
-              <Route
-                path="/courses/:courseId"
-                element={
-                  <CourseProgressProvider>
-                    <Outlet />
-                  </CourseProgressProvider>
-                }
-              >
-                <Route index element={<CourseTreePage />} />
-                <Route path="edit" element={<CourseEditorPage />} />
-                <Route path="units/:unitId" element={<UnitPage />} />
+      <ErrorBoundary>
+        <TourProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<AppLayout />}>
+                <Route path="/" element={<HomeRoute />} />
+                <Route path="/sign-in" element={<SignInPage />} />
+                <Route path="/sign-up" element={<SignUpPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
+                <Route
+                  path="/forgot-password"
+                  element={<ForgotPasswordPage />}
+                />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+                <Route path="/explore" element={<ExplorePage />} />
+                <Route path="/help" element={<HelpPage />} />
+                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/courses/new" element={<UploadCoursePage />} />
+                <Route
+                  path="/courses/generate"
+                  element={<GenerateCoursePage />}
+                />
+                <Route
+                  path="/courses/generate/:jobId"
+                  element={<GenerationJobPage />}
+                />
+                <Route
+                  path="/courses/:courseId"
+                  element={
+                    <CourseProgressProvider>
+                      <Outlet />
+                    </CourseProgressProvider>
+                  }
+                >
+                  <Route index element={<CourseTreePage />} />
+                  <Route path="edit" element={<CourseEditorPage />} />
+                  <Route path="units/:unitId" element={<UnitPage />} />
+                </Route>
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </TourProvider>
+            </Routes>
+          </BrowserRouter>
+        </TourProvider>
+      </ErrorBoundary>
     </MantineProvider>
   )
 }

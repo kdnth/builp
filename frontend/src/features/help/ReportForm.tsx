@@ -22,6 +22,8 @@ interface ReportFormProps {
   /** Path of the page the report is about. */
   page?: string
   pageDetail?: string
+  /** Set when the page crashed. The person need not write anything then. */
+  errorDetail?: string
   jobId?: string
   doneLabel: string
   onDone: () => void
@@ -30,6 +32,7 @@ interface ReportFormProps {
 export default function ReportForm({
   page,
   pageDetail,
+  errorDetail,
   jobId,
   doneLabel,
   onDone,
@@ -44,6 +47,14 @@ export default function ReportForm({
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const place = pageDetail ?? page
+  const included = [
+    place && `where you were (${place})`,
+    errorDetail && 'what went wrong',
+    'your browser type',
+  ]
+    .filter(Boolean)
+    .join(', ')
+    .replace(/, ([^,]*)$/, ' and $1')
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -52,10 +63,11 @@ export default function ReportForm({
     try {
       await sendReport({
         kind,
-        message,
+        message: message.trim() || 'The page crashed.',
         contact_email: email.trim() || null,
         page: page ?? null,
         page_detail: pageDetail ?? null,
+        error_detail: errorDetail ?? null,
         job_id: jobId ?? null,
       })
       setSent(true)
@@ -105,7 +117,7 @@ export default function ReportForm({
           maxLength={4000}
           value={message}
           onChange={(e) => setMessage(e.currentTarget.value)}
-          required
+          required={!errorDetail}
         />
         <TextInput
           label="Your email"
@@ -116,9 +128,7 @@ export default function ReportForm({
           onChange={(e) => setTypedEmail(e.currentTarget.value)}
         />
         <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-          {place
-            ? `We'll include where you were (${place}) and your browser type.`
-            : "We'll include your browser type."}
+          We'll include {included}.
         </Text>
         {error && (
           <Alert
@@ -129,7 +139,11 @@ export default function ReportForm({
             {error}
           </Alert>
         )}
-        <Button type="submit" loading={sending} disabled={!message.trim()}>
+        <Button
+          type="submit"
+          loading={sending}
+          disabled={!message.trim() && !errorDetail}
+        >
           Send
         </Button>
       </Stack>

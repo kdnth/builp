@@ -174,6 +174,8 @@ class Report(Base):
     # Where on the page, for pages whose address does not say: the lesson and
     # step, for example.
     page_detail: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The browser's error, when the page crashed.
+    error_detail: Mapped[str | None] = mapped_column(String, nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String, nullable=True)
     # Sent by the browser, so it may name no job. Not a foreign key.
     job_id: Mapped[str | None] = mapped_column(String, nullable=True)

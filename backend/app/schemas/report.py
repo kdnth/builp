@@ -13,16 +13,24 @@ class ReportCreate(BaseModel):
     contact_email: str | None = Field(default=None, max_length=254)
     page: str | None = Field(default=None, max_length=300)
     page_detail: str | None = Field(default=None, max_length=500)
+    error_detail: str | None = Field(default=None, max_length=8000)
     job_id: str | None = Field(default=None, max_length=64)
 
     @field_validator(
-        "message", "contact_email", "page", "page_detail", "job_id", mode="before"
+        "message",
+        "contact_email",
+        "page",
+        "page_detail",
+        "error_detail",
+        "job_id",
+        mode="before",
     )
     @classmethod
     def _strip(cls, value: object) -> object:
-        return value.strip() if isinstance(value, str) else value
+        # Postgres cannot store a NUL character.
+        return value.replace("\x00", "").strip() if isinstance(value, str) else value
 
-    @field_validator("contact_email", "page", "page_detail", "job_id")
+    @field_validator("contact_email", "page", "page_detail", "error_detail", "job_id")
     @classmethod
     def _blank_as_none(cls, value: str | None) -> str | None:
         return value or None
@@ -64,6 +72,7 @@ class ReportOut(BaseModel):
     user_id: str | None
     page: str | None
     page_detail: str | None
+    error_detail: str | None
     user_agent: str | None
     job_id: str | None
     job: ReportJob | None = None

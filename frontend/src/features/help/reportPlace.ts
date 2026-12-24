@@ -1,6 +1,7 @@
 export interface Place {
   page: string
   pageDetail?: string
+  errorDetail?: string
   jobId?: string
 }
 
@@ -8,17 +9,17 @@ export interface Place {
  *
  * Only the path: a query string can hold a password reset token. A page whose
  * address doesn't say enough describes itself in a data-report-detail
- * attribute. */
+ * attribute, and a crashed one keeps its error in data-report-error. */
 export function currentPlace(
   pathname: string,
   root: ParentNode = document,
 ): Place {
-  const detail = root
-    .querySelector('[data-report-detail]')
-    ?.getAttribute('data-report-detail')
+  const read = (name: string) =>
+    root.querySelector(`[${name}]`)?.getAttribute(name)
   return {
     page: pathname.slice(0, 300),
-    pageDetail: detail?.slice(0, 500) || undefined,
+    pageDetail: read('data-report-detail')?.slice(0, 500) || undefined,
+    errorDetail: read('data-report-error')?.slice(0, 8000) || undefined,
     jobId: /^\/courses\/generate\/([^/]+)/.exec(pathname)?.[1],
   }
 }
