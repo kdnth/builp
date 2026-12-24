@@ -68,7 +68,7 @@ function serializeOutput(value: unknown): RawTestResult {
   }
 }
 
-self.addEventListener('message', (event: MessageEvent<RunRequest>) => {
+self.addEventListener('message', async (event: MessageEvent<RunRequest>) => {
   const { id, code, functionName, testSuite } = event.data
   sink = createLogSink(id, post)
   currentTestIndex = null
@@ -104,14 +104,20 @@ self.addEventListener('message', (event: MessageEvent<RunRequest>) => {
     return
   }
 
-  const results = testSuite.map((testCase, index): RawTestResult => {
+  const results: RawTestResult[] = []
+  for (const [index, testCase] of testSuite.entries()) {
     currentTestIndex = index
     try {
-      return serializeOutput(fn(...testCase.input))
+      // A function may return a Promise. One at a time, so that what a test
+      // logs while it waits is still that test's.
+      results.push(serializeOutput(await fn(...testCase.input)))
     } catch (err) {
-      return { error: errorMessage(err), line: errorLine(err, lineCount) }
+      results.push({
+        error: errorMessage(err),
+        line: errorLine(err, lineCount),
+      })
     }
-  })
+  }
   currentTestIndex = null
 
   post({ type: 'result', id, results })

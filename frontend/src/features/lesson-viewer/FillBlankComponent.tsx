@@ -1,4 +1,4 @@
-import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Group, Stack, Text } from '@mantine/core'
 import type { FillBlank } from '../../types/fillBlank'
 import { useEffect, useState } from 'react'
 import type { ActivityStatus } from '../../types/activityStatus'
@@ -7,9 +7,12 @@ import {
   passedMessages,
   pickRandomMessage,
 } from '../../helpers/activityMessages'
+import { isAccepted } from '../../helpers/answers'
 import ActivityHeader from './ActivityHeader'
 import ActivityAlert from './ActivityAlert'
 import ActivityExplanation from './ActivityExplanation'
+import BlankText from './BlankText'
+import LessonMarkdown from './LessonMarkdown'
 import classes from './Lesson.module.css'
 
 interface FillBlankComponentProps {
@@ -20,8 +23,6 @@ export default function FillBlankComponent({
   activity,
   onComplete,
 }: FillBlankComponentProps) {
-  const token = '{{blank}}'
-  const textParts = activity.text.split(token)
   const blanks = [...activity.blanks].sort((a, b) => a.position - b.position)
 
   const [answers, setAnswers] = useState<string[]>(() =>
@@ -50,13 +51,11 @@ export default function FillBlankComponent({
     setMessage(null)
   }
 
-  function handleSubmit() {
-    const next = blanks.map((blank, idx) => {
-      const answer = answers[idx].trim().toLowerCase()
-      return blank.accepted.some(
-        (accepted) => accepted.trim().toLowerCase() === answer,
-      )
-    })
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    const next = blanks.map((blank, idx) =>
+      isAccepted(answers[idx], blank.accepted),
+    )
     const isCorrect = next.every(Boolean)
     setResults(next)
     setStatus(isCorrect ? 'correct' : 'incorrect')
@@ -83,41 +82,25 @@ export default function FillBlankComponent({
 
   return (
     <section className={classes.activity}>
-      <Stack gap={'md'}>
+      <Stack component="form" gap={'md'} onSubmit={handleSubmit}>
         <ActivityHeader
           title="Fill in the blank"
           status={status}
           onRedo={handleRedo}
         />
-        <Text>
-          {activity.description != null
-            ? activity.description
-            : 'Fill in the blank'}
-        </Text>
-        <Group gap={'xs'}>
-          {textParts.map((p, idx) => (
-            <Group key={idx} gap={'xs'} maw="100%">
-              <Text>{p}</Text>
-              {idx < blanks.length && (
-                <TextInput
-                  w={120}
-                  value={answers[idx]}
-                  onChange={(e) => handleChange(idx, e.currentTarget.value)}
-                  disabled={resolved}
-                  error={results !== null && !results[idx]}
-                  styles={{
-                    input:
-                      results !== null && results[idx]
-                        ? {
-                            borderColor: `var(--mantine-color-${passed ? 'green' : 'yellow'}-filled)`,
-                          }
-                        : undefined,
-                  }}
-                />
-              )}
-            </Group>
-          ))}
-        </Group>
+        {activity.description && (
+          <Text component="div">
+            <LessonMarkdown inline>{activity.description}</LessonMarkdown>
+          </Text>
+        )}
+        <BlankText
+          text={activity.text}
+          answers={answers}
+          results={results}
+          revealed={revealed}
+          disabled={resolved}
+          onChange={handleChange}
+        />
         <ActivityAlert status={status} message={message} />
         <ActivityExplanation
           explanation={activity.explanation}
@@ -126,7 +109,7 @@ export default function FillBlankComponent({
         <Group gap="xs">
           <Button
             disabled={resolved || answers.some((a) => a.trim() === '')}
-            onClick={handleSubmit}
+            type="submit"
             color={
               status === 'incorrect' ? 'red' : passed ? 'green' : undefined
             }

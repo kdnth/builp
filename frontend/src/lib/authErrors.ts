@@ -7,6 +7,10 @@ export type AuthErrorCategory =
   | 'service_unavailable'
   | 'unknown'
 
+/** The password was right, but the browser didn't hold on to the session. */
+export const SESSION_NOT_KEPT_MESSAGE =
+  "Your details are right, but your browser didn't keep you signed in. Allow cookies for this site and try again."
+
 const INVALID_CREDENTIAL_CODES = new Set([
   'invalid_credentials',
   'invalid_email_or_password',

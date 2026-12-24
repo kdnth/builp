@@ -37,6 +37,19 @@ function buildTiles(pairs: Matching['pairs'], key: 'term' | 'definition') {
   return shuffle(pairs.map((p) => ({ id: p.id, label: p[key] })))
 }
 
+/** By what the tiles say: two of them can say the same. */
+function isPair(
+  pairs: Matching['pairs'],
+  termId: string,
+  definitionId: string,
+): boolean {
+  const term = pairs.find((pair) => pair.id === termId)?.term
+  const definition = pairs.find((pair) => pair.id === definitionId)?.definition
+  return pairs.some(
+    (pair) => pair.term === term && pair.definition === definition,
+  )
+}
+
 export default function MatchingComponent({
   activity,
   onComplete,
@@ -44,7 +57,12 @@ export default function MatchingComponent({
   const [selection, setSelection] = useState<Match>(emptyMatch)
   const [incorrectSelection, setIncorrectSelection] =
     useState<Match>(emptyMatch)
-  const [matchedPairIds, setMatchedPairIds] = useState<Set<string>>(new Set())
+  // Apart, because two pairs can share a definition, and then either tile is
+  // right.
+  const [matchedTermIds, setMatchedTermIds] = useState<Set<string>>(new Set())
+  const [matchedDefinitionIds, setMatchedDefinitionIds] = useState<Set<string>>(
+    new Set(),
+  )
   const [status, setStatus] = useState<ActivityStatus>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [attempts, setAttempts] = useState(0)
@@ -58,14 +76,14 @@ export default function MatchingComponent({
 
   const maxAttempts = 3
   const revealed = status === 'revealed'
-  const isComplete = matchedPairIds.size === activity.pairs.length
+  const isComplete = matchedTermIds.size === activity.pairs.length
 
   useEffect(() => {
     onComplete(activity.id, isComplete)
   }, [isComplete, activity.id, onComplete])
 
   const handleTermTileClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (matchedPairIds.has(e.currentTarget.value)) return
+    if (matchedTermIds.has(e.currentTarget.value)) return
     setIncorrectSelection(emptyMatch)
     setStatus(null)
     setMessage(null)
@@ -82,7 +100,7 @@ export default function MatchingComponent({
   const handleDefinitionTileClick = (
     e: React.MouseEvent<HTMLButtonElement>,
   ) => {
-    if (matchedPairIds.has(e.currentTarget.value)) return
+    if (matchedDefinitionIds.has(e.currentTarget.value)) return
     setIncorrectSelection(emptyMatch)
     setStatus(null)
     setMessage(null)
@@ -104,11 +122,13 @@ export default function MatchingComponent({
   }
 
   const handleMatch = (selection: Match) => {
-    if (selection.termId === null) return
+    if (selection.termId === null || selection.definitionId === null) return
 
-    const next = new Set(matchedPairIds)
-    next.add(selection.termId)
-    setMatchedPairIds(next)
+    const next = new Set(matchedTermIds).add(selection.termId)
+    setMatchedTermIds(next)
+    setMatchedDefinitionIds(
+      new Set(matchedDefinitionIds).add(selection.definitionId),
+    )
     setSelection(emptyMatch)
 
     if (next.size === activity.pairs.length) {
@@ -120,7 +140,9 @@ export default function MatchingComponent({
   const checkMatch = (selection: Match) => {
     if (selection.definitionId === null || selection.termId === null) {
       return
-    } else if (selection.definitionId === selection.termId) {
+    } else if (
+      isPair(activity.pairs, selection.termId, selection.definitionId)
+    ) {
       handleMatch(selection)
     } else {
       handleIncorrectMatch(selection)
@@ -128,7 +150,9 @@ export default function MatchingComponent({
   }
 
   function handleShowAnswer() {
-    setMatchedPairIds(new Set(activity.pairs.map((p) => p.id)))
+    const all = new Set(activity.pairs.map((p) => p.id))
+    setMatchedTermIds(all)
+    setMatchedDefinitionIds(all)
     setSelection(emptyMatch)
     setIncorrectSelection(emptyMatch)
     setStatus('revealed')
@@ -138,7 +162,8 @@ export default function MatchingComponent({
   function handleRedo() {
     setSelection(emptyMatch)
     setIncorrectSelection(emptyMatch)
-    setMatchedPairIds(new Set())
+    setMatchedTermIds(new Set())
+    setMatchedDefinitionIds(new Set())
     setStatus(null)
     setMessage(null)
     setAttempts(0)
@@ -168,7 +193,7 @@ export default function MatchingComponent({
                   key={t.id}
                   id={t.id}
                   label={t.label}
-                  isMatched={matchedPairIds.has(t.id)}
+                  isMatched={matchedTermIds.has(t.id)}
                   isSelected={t.id === selection.termId}
                   isIncorrect={t.id === incorrectSelection.termId}
                   revealed={revealed}
@@ -184,7 +209,7 @@ export default function MatchingComponent({
                   key={t.id}
                   id={t.id}
                   label={t.label}
-                  isMatched={matchedPairIds.has(t.id)}
+                  isMatched={matchedDefinitionIds.has(t.id)}
                   isSelected={t.id === selection.definitionId}
                   isIncorrect={t.id === incorrectSelection.definitionId}
                   revealed={revealed}

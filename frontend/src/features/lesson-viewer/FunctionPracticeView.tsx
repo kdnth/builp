@@ -18,9 +18,12 @@ import {
   buildStarterCode,
   parseFunctionSignature,
 } from '../../helpers/functionSignature'
+import { loadDraft, saveDraft } from '../../helpers/readingPlace'
+import { useReaderKey } from '../../hooks/useReaderKey'
 import ActivityHeader from './ActivityHeader'
 import ActivityAlert from './ActivityAlert'
 import ConsolePanel from './ConsolePanel'
+import LessonMarkdown from './LessonMarkdown'
 import classes from './Lesson.module.css'
 
 type FunctionPractice = Extract<CodePractice, { type: 'function' }>
@@ -47,7 +50,8 @@ export default function FunctionPracticeView({
   const starterCode = buildStarterCode(view.functionSignature, view.language)
   const { name: functionName } = parseFunctionSignature(view.functionSignature)
 
-  const [code, setCode] = useState(starterCode)
+  const draftKey = `${useReaderKey()}:code:${view.id}`
+  const [code, setCode] = useState(() => loadDraft(draftKey) ?? starterCode)
   const [status, setStatus] = useState<ActivityStatus>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [results, setResults] = useState<FunctionTestResult[] | null>(null)
@@ -65,6 +69,11 @@ export default function FunctionPracticeView({
 
   const passed = status === 'correct'
 
+  function handleChange(next: string) {
+    setCode(next)
+    saveDraft(draftKey, next === starterCode ? null : next)
+  }
+
   async function handleRun() {
     const token = ++runToken.current
     const outcome = await run(code, functionName, view.testSuite)
@@ -80,7 +89,7 @@ export default function FunctionPracticeView({
 
   function handleRedo() {
     runToken.current += 1
-    setCode(starterCode)
+    handleChange(starterCode)
     setStatus(null)
     setMessage(null)
     setResults(null)
@@ -97,10 +106,10 @@ export default function FunctionPracticeView({
           onRedo={handleRedo}
           extra={<Text size="sm">{isPython ? 'Python' : 'JavaScript'}</Text>}
         />
-        <Text className={classes.question}>{view.description}</Text>
+        <LessonMarkdown>{view.description}</LessonMarkdown>
         <CodeEditor
           value={code}
-          onChange={setCode}
+          onChange={handleChange}
           language={view.language}
           readOnly={passed}
           diagnostics={diagnostics}
@@ -113,6 +122,7 @@ export default function FunctionPracticeView({
                 size="sm"
                 c={result.passed ? 'green' : 'red'}
                 ff="monospace"
+                style={{ overflowWrap: 'anywhere' }}
               >
                 {result.passed ? '✓' : '✗'}{' '}
                 {formatResultLine(result, functionName)}

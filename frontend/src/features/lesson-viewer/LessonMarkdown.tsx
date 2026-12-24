@@ -6,7 +6,7 @@ import {
   BookOpenIcon,
 } from '@phosphor-icons/react'
 import type { ComponentProps, ReactNode } from 'react'
-import { Children, isValidElement, useEffect, useState } from 'react'
+import { Children, isValidElement, useEffect, useMemo, useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
@@ -100,18 +100,30 @@ const inlineComponents: ComponentProps<typeof Markdown>['components'] = {
 interface LessonMarkdownProps {
   children: string
   inline?: boolean
+  /** Added to the usual ones. Pass the same objects on every render. */
+  rehypePlugins?: RehypePlugins
+  components?: ComponentProps<typeof Markdown>['components']
 }
 
 export default function LessonMarkdown({
   children,
   inline = false,
+  rehypePlugins: extraPlugins,
+  components: extraComponents,
 }: LessonMarkdownProps) {
-  const rehypePlugins = useMathPlugins(children)
+  const mathPlugins = useMathPlugins(children)
+  const components = useMemo(
+    () => ({
+      ...(inline ? inlineComponents : { blockquote: Blockquote }),
+      ...extraComponents,
+    }),
+    [inline, extraComponents],
+  )
   const markdown = (
     <Markdown
       remarkPlugins={[remarkGfm, [remarkMath, mathOptions]]}
-      rehypePlugins={rehypePlugins}
-      components={inline ? inlineComponents : { blockquote: Blockquote }}
+      rehypePlugins={[...(mathPlugins ?? []), ...(extraPlugins ?? [])]}
+      components={components}
     >
       {children}
     </Markdown>

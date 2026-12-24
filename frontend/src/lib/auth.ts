@@ -1,6 +1,10 @@
 import { createInternalNeonAuth } from '@neondatabase/auth'
 import { BetterAuthReactAdapter } from '@neondatabase/auth/react/adapters'
 import { useSyncExternalStore } from 'react'
+import { AUTH_PROXY_PATH } from './authProxy'
+
+/** Set in vite.config.ts. */
+declare const __AUTH_PROXY__: boolean
 
 const authUrl = import.meta.env.VITE_NEON_AUTH_URL as string | undefined
 
@@ -11,7 +15,9 @@ if (!authUrl) {
 }
 
 const { adapter: authClient, getJWTToken } = createInternalNeonAuth(
-  authUrl ?? '',
+  __AUTH_PROXY__
+    ? `${window.location.origin}${AUTH_PROXY_PATH}`
+    : (authUrl ?? ''),
   { adapter: BetterAuthReactAdapter() },
 )
 
@@ -41,12 +47,15 @@ function setSessionState(next: SessionState) {
   listeners.forEach((listener) => listener())
 }
 
-export async function refreshSession(): Promise<void> {
+/** Returns whether someone is signed in. */
+export async function refreshSession(): Promise<boolean> {
   try {
     const result = await authClient.getSession()
     setSessionState({ isPending: false, data: result.data })
+    return result.data != null
   } catch {
     setSessionState({ isPending: false, data: null })
+    return false
   }
 }
 

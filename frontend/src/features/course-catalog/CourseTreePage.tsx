@@ -14,6 +14,7 @@ import { CheckIcon, LockIcon } from '@phosphor-icons/react'
 import { useCourse } from '../../hooks/useCourse'
 import { useCourseProgressContext } from '../../hooks/CourseProgressContext'
 import { useAuthSession } from '../../lib/auth'
+import { saveReturnPath } from '../../lib/pendingTopic'
 import {
   ApiError,
   saveCourse,
@@ -275,7 +276,12 @@ export default function CourseTreePage() {
                   Save to My Courses
                 </Button>
               ) : (
-                <Button size="lg" component={Link} to="/sign-in">
+                <Button
+                  size="lg"
+                  component={Link}
+                  to="/sign-in"
+                  onClick={() => saveReturnPath(`/courses/${course.id}`)}
+                >
                   Sign in to start reading
                 </Button>
               )}

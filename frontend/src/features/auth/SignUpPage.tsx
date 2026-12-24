@@ -13,7 +13,10 @@ import {
 } from '@mantine/core'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { authClient, refreshSession } from '../../lib/auth'
-import { signUpErrorMessage } from '../../lib/authErrors'
+import {
+  SESSION_NOT_KEPT_MESSAGE,
+  signUpErrorMessage,
+} from '../../lib/authErrors'
 import { afterSignIn } from '../../lib/pendingTopic'
 
 export default function SignUpPage() {
@@ -46,7 +49,10 @@ export default function SignUpPage() {
         )
         return
       }
-      await refreshSession()
+      if (!(await refreshSession())) {
+        setError(SESSION_NOT_KEPT_MESSAGE)
+        return
+      }
       navigate(afterSignIn())
     } catch (caughtError) {
       setError(signUpErrorMessage(caughtError))

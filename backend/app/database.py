@@ -25,7 +25,9 @@ _connect_args = (
     {"check_same_thread": False} if _database_url.startswith("sqlite") else {}
 )
 
-engine = create_engine(_database_url, connect_args=_connect_args)
+# Neon closes connections when the database goes idle. Without the ping, the
+# first request after a quiet few minutes gets a dead one and fails.
+engine = create_engine(_database_url, connect_args=_connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

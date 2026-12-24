@@ -111,14 +111,7 @@ def test_python_consistency_compares_like_the_browser_runner():
     assert check_function_practice_consistency(practice, language="python") is None
 
 
-def test_python_consistency_catches_dict_key_order_and_sets():
-    key_order = _python_practice(
-        "def f():\n    return {'b': 1, 'a': 2}",
-        [([], {"a": 2, "b": 1}), ([], {"a": 2, "b": 1})],
-        function_signature="f()",
-    )
-    assert check_function_practice_consistency(key_order, language="python")
-
+def test_python_consistency_catches_sets():
     returns_set = _python_practice(
         "def f():\n    return {1, 2}",
         [([], [1, 2]), ([], [1, 2])],
@@ -246,3 +239,32 @@ def test_an_overlong_lesson_is_trimmed_instead_of_rejected():
     cleaned, _ = clean_lesson_content(make_lesson_content(sections=sections))
 
     assert [len(section.activities) for section in cleaned.sections] == [3, 3, 2, 0]
+
+
+def test_a_javascript_solution_may_return_a_promise():
+    solution = "async function add(a, b) { return a + b }"
+    good = _practice(solution, [([1, 2], 3), ([5, 5], 10)])
+    assert check_function_practice_consistency(good, language="javascript") is None
+
+    bad = _practice(solution, [([1, 2], 4), ([5, 5], 10)])
+    problem = check_function_practice_consistency(bad, language="javascript")
+    assert problem is not None
+    assert "returned 3, expected 4" in problem
+
+
+@pytest.mark.parametrize(
+    ("language", "solution"),
+    [
+        ("javascript", "function add(a, b) { return { x: a, y: [{ p: a, q: b }] } }"),
+        ("python", "def add(a, b):\n    return {'x': a, 'y': [{'p': a, 'q': b}]}"),
+    ],
+)
+def test_the_order_of_keys_does_not_matter(language, solution):
+    practice = _practice(
+        solution,
+        [
+            ([1, 2], {"y": [{"q": 2, "p": 1}], "x": 1}),
+            ([3, 4], {"y": [{"q": 4, "p": 3}], "x": 3}),
+        ],
+    )
+    assert check_function_practice_consistency(practice, language=language) is None
