@@ -16,6 +16,7 @@ class AuthenticatedUser:
     # Anyone can type any address at sign-up. Only a verified one proves who
     # they are.
     email_verified: bool = False
+    name: str | None = None
 
 
 def _jwks_url(settings: Settings) -> str:
@@ -82,7 +83,16 @@ def get_current_user(
     return AuthenticatedUser(
         id=user_id,
         email=payload.get("email"),
+        name=payload.get("name"),
         email_verified=payload.get("emailVerified") is True,
+    )
+
+
+def is_admin(user: AuthenticatedUser, settings: Settings) -> bool:
+    return (
+        user.email_verified
+        and user.email is not None
+        and user.email.lower() in settings.admin_email_set
     )
 
 

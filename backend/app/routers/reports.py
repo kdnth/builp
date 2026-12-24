@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.auth import AuthenticatedUser, get_current_user_optional
+from app.auth import AuthenticatedUser, get_current_user_optional, is_admin
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.limits import RollingLimit, sender_key
@@ -58,12 +58,7 @@ def get_reader(
         and secrets.compare_digest(x_reports_key.encode(), key.encode())
     ):
         return "Claude"
-    if (
-        user is not None
-        and user.email
-        and user.email_verified
-        and user.email.lower() in settings.admin_email_set
-    ):
+    if user is not None and is_admin(user, settings):
         return user.email.split("@")[0]
     return None
 

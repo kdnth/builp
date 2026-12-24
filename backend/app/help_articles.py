@@ -181,11 +181,23 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         question="Who can see the courses I make?",
         covers="Privacy of courses, private courses, sharing with friends.",
         answer=(
-            "Everyone. Any course you make shows up in Explore, so leave out "
-            "anything private. To share one, send someone the link to its page. "
-            "Your progress and favorites are only for you."
+            "Everyone. Any course you make shows up in Explore with your author "
+            "name on it, so leave out anything private. To share one, send someone "
+            "the link to its page. Your progress and favorites are only for you."
         ),
         link=("Open Explore", "/explore"),
+    ),
+    "course_authors": HelpArticle(
+        question="Whose name is on a course?",
+        covers=(
+            "Author names, changing or hiding your name, the verified badge or "
+            "check mark next to a name, getting verified."
+        ),
+        answer=(
+            "The person who made it. Yours starts as your first name, and you can "
+            'change it: open a course you made and press "Change name". A check mark '
+            "means the course comes from the people who run builp."
+        ),
     ),
     "find_courses": HelpArticle(
         question="How do I read someone else's course?",

@@ -251,6 +251,17 @@ class Course(BaseModel):
     cover: Annotated[Cover | None, BeforeValidator(readable_cover)] = None
 
 
+class CourseAuthor(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    name: str
+    verified: bool
+
+
+class UpdateAuthorRequest(BaseModel):
+    name: str = Field(max_length=200)
+
+
 class CourseSummary(BaseModel):
     id: str
     title: str
@@ -259,6 +270,7 @@ class CourseSummary(BaseModel):
     lesson_count: int
     tags: list[str] = []
     owner_user_id: str | None = None
+    author: CourseAuthor | None = None
     saved: bool = False
     cover: Cover
 
@@ -276,6 +288,7 @@ class CourseDetail(Course):
 
     tags: list[str] = []
     owner_user_id: str | None = None
+    author: CourseAuthor | None = None
     saved: bool = False
 
 
