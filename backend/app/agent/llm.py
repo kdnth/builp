@@ -1,6 +1,7 @@
-"""Model access for course generation.
+"""Model access for course generation and the help chat.
 
-Two tiers: `fast` screens the topic, `standard` plans and writes. Anthropic
+Three tiers: `fast` screens the topic, `standard` plans and writes, and `help`
+answers someone who is waiting, so it gives up quickly. Anthropic
 is the only supported provider: it backs both the server-managed
 free-credit path and the BYO-API-key path.
 """
@@ -28,15 +29,19 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
-ModelTier = Literal["fast", "standard"]
+ModelTier = Literal["fast", "standard", "help"]
 SupportedProvider = Literal["anthropic"]
-CallPurpose = Literal["screen", "plan", "lesson", "code_practice_fix"]
+CallPurpose = Literal["screen", "plan", "lesson", "code_practice_fix", "help"]
 
 # A lesson is a few thousand tokens. The limit leaves room for thinking and
 # stops a runaway answer. The timeout stops one hung call from holding a job.
-_MAX_TOKENS: dict[ModelTier, int] = {"fast": 2_000, "standard": 32_000}
-_TIMEOUT_SECONDS = 300.0
-_MAX_RETRIES = 3
+_MAX_TOKENS: dict[ModelTier, int] = {"fast": 2_000, "standard": 32_000, "help": 200}
+_TIMEOUT_SECONDS: dict[ModelTier, float] = {
+    "fast": 300.0,
+    "standard": 300.0,
+    "help": 10.0,
+}
+_MAX_RETRIES: dict[ModelTier, int] = {"fast": 3, "standard": 3, "help": 1}
 
 
 @dataclass(frozen=True)
@@ -71,6 +76,7 @@ _PROVIDER_TIER_MODELS: dict[SupportedProvider, dict[ModelTier, str]] = {
     "anthropic": {
         "fast": "claude-haiku-4-5",
         "standard": "claude-sonnet-5",
+        "help": "claude-haiku-4-5",
     },
 }
 
@@ -101,9 +107,9 @@ def _build_model(
     model_name = _model_name_for(provider, tier)
     kwargs: dict[str, object] = {
         "model_name": model_name,
-        "max_retries": _MAX_RETRIES,
+        "max_retries": _MAX_RETRIES[tier],
         "max_tokens": _MAX_TOKENS[tier],
-        "timeout": _TIMEOUT_SECONDS,
+        "timeout": _TIMEOUT_SECONDS[tier],
     }
     # Not every model accepts an effort setting, so it is only sent to the
     # default standard model, never to one named in an env override.

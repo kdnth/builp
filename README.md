@@ -29,6 +29,12 @@ Courses are paperbacks on a dark shelf, and a lesson is an open book.
 - Covers are drawn in code (`features/books/coverArt.tsx`). The names must match `backend/app/covers.py`. The planning step picks one, and the author can change it.
 - Favorites are rows in `displayed_courses`, private to each account.
 
+## Help chat
+
+The chat on the Help page finds answers, it doesn't write them. A small model picks from the articles in `backend/app/help_articles.py`, and the API sends that text word for word, so the chat can't be used for anything else. It uses the same `ANTHROPIC_API_KEY` as free courses. Limits are in `backend/app/routers/help.py`.
+
+When a feature changes, its article has to change too: see [Keeping help answers current](CONTRIBUTING.md#keeping-help-answers-current).
+
 
 ## Setup
 

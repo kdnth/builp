@@ -8,9 +8,7 @@ X-Reports-Key header. With neither set, nobody can read reports.
 
 import logging
 import secrets
-import time
 import uuid
-from collections import defaultdict, deque
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -21,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.auth import AuthenticatedUser, get_current_user_optional
 from app.config import Settings, get_settings
 from app.database import get_db
+from app.limits import RollingLimit, sender_key
 from app.models import GenerationJob, Report, ReportNote
 from app.schemas.report import (
     ReportAccess,
@@ -42,12 +41,8 @@ _LIST_LIMIT = 200
 
 # Sending needs no account, so it is limited per sender, and overall in case
 # someone finds a way to look like many senders.
-_SENDER_LIMIT = 5
-_SENDER_WINDOW_SECONDS = 3600
+_per_sender = RollingLimit(limit=5, window_seconds=3600)
 _DAILY_LIMIT = 200
-
-# In memory: the API runs as one process, and a restart only resets the count.
-_sent_at: defaultdict[str, deque[float]] = defaultdict(deque)
 
 
 def get_reader(
@@ -82,36 +77,18 @@ def require_reader(reader: str | None = Depends(get_reader)) -> str:
     return reader
 
 
-def _sender(request: Request, user: AuthenticatedUser | None) -> str:
-    if user is not None:
-        return f"user:{user.id}"
-    # Railway's proxy sets X-Real-IP.
-    address = request.headers.get("x-real-ip") or (
-        request.client.host if request.client else "unknown"
-    )
-    return f"ip:{address}"
-
-
 def _enforce_send_limit(db: Session, sender: str) -> None:
-    now = time.monotonic()
-    for key in [k for k, v in _sent_at.items() if now - v[-1] > _SENDER_WINDOW_SECONDS]:
-        del _sent_at[key]
-
-    recent = _sent_at.get(sender, deque())
-    while recent and now - recent[0] > _SENDER_WINDOW_SECONDS:
-        recent.popleft()
-
     today = db.scalar(
         select(func.count())
         .select_from(Report)
         .where(Report.created_at >= datetime.now(UTC) - timedelta(hours=24))
     )
-    if len(recent) >= _SENDER_LIMIT or (today or 0) >= _DAILY_LIMIT:
+    if _per_sender.reached(sender) or (today or 0) >= _DAILY_LIMIT:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail="We've had a lot of messages just now. Try again in an hour.",
         )
-    _sent_at[sender].append(now)
+    _per_sender.record(sender)
 
 
 def _with_jobs(db: Session, reports: list[Report]) -> list[ReportOut]:
@@ -158,7 +135,7 @@ def send_report(
     db: Session = Depends(get_db),
     user: AuthenticatedUser | None = Depends(get_current_user_optional),
 ) -> ReportCreated:
-    _enforce_send_limit(db, _sender(request, user))
+    _enforce_send_limit(db, sender_key(request, user))
     report = Report(
         id=str(uuid.uuid4()),
         user_id=user.id if user else None,
