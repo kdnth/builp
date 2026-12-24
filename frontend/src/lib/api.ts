@@ -91,6 +91,11 @@ async function parseVoidOrThrow(
 
 // --- Courses ---------------------------------------------------------
 
+export interface CourseAuthor {
+  name: string
+  verified: boolean
+}
+
 export interface CourseSummary {
   id: string
   title: string
@@ -99,6 +104,8 @@ export interface CourseSummary {
   lesson_count: number
   tags: string[]
   owner_user_id: string | null
+  /** Null until its author has signed in since names were added. */
+  author: CourseAuthor | null
   saved: boolean
   cover: Cover
 }
@@ -112,6 +119,8 @@ export type CourseDetail = Course & {
   cover: Cover
   tags: string[]
   owner_user_id: string | null
+  /** Null until its author has signed in since names were added. */
+  author: CourseAuthor | null
   saved: boolean
 }
 
@@ -378,6 +387,15 @@ export async function sendReport(input: ReportInput): Promise<void> {
     body: JSON.stringify(input),
   })
   return parseVoidOrThrow(response, "That didn't send.")
+}
+
+/** Changes the name on every course they made. */
+export async function renameAuthor(name: string): Promise<CourseAuthor> {
+  const response = await authorizedFetch('/api/authors/me', {
+    method: 'PUT',
+    body: JSON.stringify({ name }),
+  })
+  return parseOrThrow(response, "That didn't save.")
 }
 
 export interface HelpAnswer {
