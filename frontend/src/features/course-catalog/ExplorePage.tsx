@@ -62,6 +62,9 @@ export default function ExplorePage() {
         )}
         {!loading && pageCount > 1 && (
           <Pagination
+            getControlProps={(control) => ({
+              'aria-label': `Go to the ${control} page`,
+            })}
             value={page}
             onChange={(next) => {
               setPage(next)

@@ -113,9 +113,9 @@
 
 .footer {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 10px 8px;
+  gap: 10px 4px;
   padding: 6px 24px 24px;
 }
 .footer > p {
@@ -130,8 +130,13 @@
 .footer > button:first-of-type {
   justify-self: start;
 }
+.footer > button:not(.where),
+.footer > a {
+  --button-padding-x: 13px;
+}
 .where {
   display: inline-flex;
+  justify-self: center;
   align-items: center;
   gap: 6px;
   min-height: 44px;
@@ -244,6 +249,7 @@
     margin-inline: auto;
   }
   .footer {
+    grid-template-columns: 1fr auto 1fr;
     padding: 6px 56px 28px;
   }
   .ribbon {

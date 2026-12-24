@@ -141,7 +141,7 @@ function DisplayedBook({
           type="button"
           className={classes.text}
           onClick={onPutBack}
-          aria-label={`Put ${book.title} back on the shelf`}
+          aria-label={`Put back ${book.title}`}
         >
           Put back
         </button>
@@ -347,7 +347,7 @@ export default function MyCoursesPage() {
             <Spines
               books={onShelf}
               room={room}
-              onDisplay={(book) => void changeDisplay(book, true)}
+              onDisplay={(book, on) => void changeDisplay(book, on)}
             />
           ) : (
             <CoverGrid>

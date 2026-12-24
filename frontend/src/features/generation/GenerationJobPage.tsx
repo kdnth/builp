@@ -16,7 +16,7 @@ import { WarningCircleIcon } from '@phosphor-icons/react'
 import { ApiError, getGenerationJob, type GenerationJob } from '../../lib/api'
 import { Logo } from '../books/Logo'
 import classes from './GenerationJobPage.module.css'
-import { unwatchJobId } from './generationJobsStore'
+import { unwatchJobId, useGenerationJobs } from './generationJobsStore'
 import {
   progressLabel,
   progressPercent,
@@ -108,6 +108,8 @@ export default function GenerationJobPage() {
   const { jobId } = useParams<{ jobId: string }>()
   const navigate = useNavigate()
   const [job, setJob] = useState<GenerationJob | null>(null)
+  // The header usually knows this one already.
+  const listed = useGenerationJobs().jobs.find(({ id }) => id === jobId)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -246,5 +248,5 @@ export default function GenerationJobPage() {
     )
   }
 
-  return <WritingScreen job={job} />
+  return <WritingScreen job={job ?? listed ?? null} />
 }

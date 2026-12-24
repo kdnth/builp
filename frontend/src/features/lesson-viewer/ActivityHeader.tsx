@@ -18,7 +18,7 @@ export default function ActivityHeader({
   title,
   status,
   onRedo,
-  titleOrder = 4,
+  titleOrder = 3,
   extra,
 }: ActivityHeaderProps) {
   const color =

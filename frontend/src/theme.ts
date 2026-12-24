@@ -46,6 +46,8 @@ export const theme = createTheme({
     return colors
   },
   components: {
+    // Color alone doesn't mark a link for everyone.
+    Anchor: { defaultProps: { underline: 'always' } },
     // Mantine skips the colors above unless a button names its variant.
     Button: {
       defaultProps: { variant: 'filled' },

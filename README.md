@@ -21,6 +21,15 @@ backend/    FastAPI app, database, course generation
 docs/       Design notes and plans
 ```
 
+## Design
+
+Courses are paperbacks on a dark shelf, and a lesson is an open book.
+
+- Colors and type live in `frontend/src/index.css` and `frontend/src/theme.ts`. Only lesson pages follow the reader's light or dark choice (`features/layout/place.ts`).
+- Covers are drawn in code (`features/books/coverArt.tsx`). The names must match `backend/app/covers.py`. The planning step picks one, and the author can change it.
+- Favorites are rows in `displayed_courses`, private to each account.
+
+
 ## Setup
 
 You need:

@@ -61,6 +61,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   writing-mode: vertical-rl;
+  /* Some fonts pile upright Chinese and Japanese letters on each other. */
+  text-orientation: sideways;
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -90,10 +92,13 @@
   z-index: 5;
   width: max-content;
   max-width: 320px;
+  overflow-wrap: anywhere;
   padding: 7px 12px;
   background: #fff;
   color: var(--ink);
   border-radius: 4px;
+  /* An edge, for when it lies over the white search box. */
+  box-shadow: 0 0 0 3px var(--shelf);
   font-size: 15px;
   line-height: 20px;
   text-align: left;

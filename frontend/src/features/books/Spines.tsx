@@ -130,14 +130,14 @@ function PulledOut({
         <Button component={Link} to={readPath(book)} ref={read} fullWidth>
           {readAction(book)}
         </Button>
-        {room > 0 ? (
+        {room > 0 || book.displayed_at ? (
           <Button
             variant="outline"
             color="gray.3"
             onClick={onDisplay}
             fullWidth
           >
-            Put on display
+            {book.displayed_at ? 'Take it off display' : 'Put on display'}
           </Button>
         ) : (
           <p className={classes.next}>
@@ -160,7 +160,7 @@ export default function Spines({
 }: {
   books: ShelfBook[]
   room: number
-  onDisplay: (book: ShelfBook) => void
+  onDisplay: (book: ShelfBook, on: boolean) => void
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [available, setAvailable] = useState(0)
@@ -206,7 +206,7 @@ export default function Spines({
                     room={room}
                     onDisplay={() => {
                       setPulledId(null)
-                      onDisplay(book)
+                      onDisplay(book, !book.displayed_at)
                     }}
                     onPutBack={() => putBack(book.id)}
                   />

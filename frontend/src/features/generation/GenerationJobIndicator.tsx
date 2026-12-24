@@ -24,7 +24,7 @@ export default function GenerationJobIndicator() {
           size="xs"
           miw={0}
           leftSection={<Loader size={12} />}
-          aria-label={`Making ${job.topic}: ${progressLabel(job)}`}
+          aria-label={`${shortProgressLabel(job)}: making ${job.topic}`}
         >
           <Box component="span" visibleFrom="xs">
             {shortProgressLabel(job)}
