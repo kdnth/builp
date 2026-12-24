@@ -48,7 +48,7 @@ def test_someone_signed_out_can_ask(client: TestClient, api):
         "Sure! Here is a poem about the sea.",
         {"about_builp": True, "articles": ["Here is a poem about the sea."]},
         {"about_builp": True, "articles": [], "poem": "The sea, the sea"},
-        {"about_builp": False, "articles": ["cost"], "reply": "The sea"},
+        {"about_builp": False, "articles": [], "reply": "The sea"},
     ],
 )
 def test_nothing_the_model_writes_reaches_the_person(client: TestClient, api, written):
@@ -66,6 +66,11 @@ def test_off_topic_and_unanswered_are_told_apart(client: TestClient, api):
     assert ask(client).json() == {"kind": "off_topic", "answers": []}
     reply_with(api, {"about_builp": True, "articles": []})
     assert ask(client).json() == {"kind": "unknown", "answers": []}
+
+
+def test_an_answer_wins_over_a_doubtful_topic(client: TestClient, api):
+    reply_with(api, {"about_builp": False, "articles": ["who_sees_courses"]})
+    assert ask(client).json()["kind"] == "answer"
 
 
 def test_at_most_two_different_answers(client: TestClient, api):

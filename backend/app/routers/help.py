@@ -34,13 +34,14 @@ ArticleId = Literal[tuple(HELP_ARTICLES)]  # type: ignore[valid-type]
 
 
 class HelpMatch(BaseModel):
-    about_builp: bool = Field(
-        description="True when the message is a greeting, or asks about builp: "
-        "what it does, its courses, or using it."
-    )
+    # First, so the model looks for an answer before it judges the question.
     articles: list[ArticleId] = Field(
         description="Names of the articles that answer the question, best first. "
         "One is usually enough, two at most. Empty when none does."
+    )
+    about_builp: bool = Field(
+        description="True when the message is a greeting, or asks about builp: "
+        "what it does, its courses, or using it."
     )
 
 
@@ -125,10 +126,11 @@ def ask(
         ) from exc
 
     names = list(dict.fromkeys(match.articles))[:_MAX_ANSWERS]
-    if not match.about_builp:
-        kind, names = "off_topic", []
+    if names:
+        # Whatever the model made of the question, this is only our own text.
+        kind = "answer"
     else:
-        kind = "answer" if names else "unknown"
+        kind = "unknown" if match.about_builp else "off_topic"
     # Never the question itself: logs are kept longer and seen by more people.
     logger.info("HELP_ASKED kind=%s articles=%s", kind, ",".join(names))
     return HelpReply(kind=kind, answers=[_answer(name) for name in names])
