@@ -61,6 +61,20 @@ class SavedCourse(Base):
     )
 
 
+class DisplayedCourse(Base):
+    """A course the reader put on display at the top of their shelf."""
+
+    __tablename__ = "displayed_courses"
+
+    user_id: Mapped[str] = mapped_column(String, primary_key=True)
+    course_id: Mapped[str] = mapped_column(
+        ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow
+    )
+
+
 class LessonProgress(Base):
     __tablename__ = "lesson_progress"
     __table_args__ = (

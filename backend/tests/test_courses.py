@@ -29,6 +29,7 @@ def test_create_and_fetch_course(client, sample_course):
                 "tags": [],
                 "owner_user_id": "user-1",
                 "saved": True,
+                "cover": created.json()["cover"],
             }
         ],
         "total": 1,

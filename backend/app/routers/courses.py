@@ -8,8 +8,10 @@ from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.auth import AuthenticatedUser, get_current_user, get_current_user_optional
+from app.covers import Cover, cover_for, readable_cover
 from app.database import get_db
 from app.models import Course as CourseModel
+from app.models import DisplayedCourse as DisplayedCourseModel
 from app.models import LessonProgress as LessonProgressModel
 from app.models import SavedCourse as SavedCourseModel
 from app.schemas.course import (
@@ -52,7 +54,7 @@ def is_course_saved_by(db: Session, row: CourseModel, user_id: str) -> bool:
     )
 
 
-def _summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
+def summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
     """Built from the row and a loose look at the document, never a full
     validation: one unreadable course must not empty the whole catalog."""
     units = row.data.get("units") if isinstance(row.data, dict) else None
@@ -68,6 +70,7 @@ def _summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
         tags=row.tags or [],
         owner_user_id=row.owner_user_id,
         saved=saved,
+        cover=cover_for(row.id, row.title, row.data),
     )
 
 
@@ -101,6 +104,7 @@ def _detail(row: CourseModel, course: Course, *, saved: bool) -> CourseDetail:
             "tags": row.tags or [],
             "owner_user_id": row.owner_user_id,
             "saved": saved,
+            "cover": cover_for(row.id, row.title, row.data),
         }
     )
 
@@ -144,7 +148,7 @@ def list_courses(
         saved = current_user is not None and (
             row.owner_user_id == current_user.id or row.id in saved_ids
         )
-        return _summarize(row, saved=saved)
+        return summarize(row, saved=saved)
 
     if tag:
         summaries = [
@@ -228,6 +232,9 @@ def update_course(
     course = _prepare_for_storage(course)
     course.id = row.id
     course.forkedFromId = row.forked_from_id
+    # Only PATCH /cover changes it, so an editor opened before a new cover was
+    # picked does not put the old one back.
+    course.cover = readable_cover(row.data.get("cover"))
     row.title = course.title
     row.course_type = course.courseType
     row.data = course.model_dump(mode="json")
@@ -257,7 +264,32 @@ def update_course_tags(
     row.tags = sorted({t.strip() for t in payload.tags if t.strip()})
     db.commit()
 
-    return _summarize(row, saved=True)
+    return summarize(row, saved=True)
+
+
+@router.patch("/{course_id}/cover", response_model=CourseSummary)
+def update_course_cover(
+    course_id: str,
+    cover: Cover,
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+) -> CourseSummary:
+    row = db.get(CourseModel, course_id)
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="We can't find that course. It may have been deleted.",
+        )
+    if row.owner_user_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the person who made this course can change its cover.",
+        )
+
+    # A new dict, because changes inside a JSON column are not noticed.
+    row.data = {**row.data, "cover": cover.model_dump()}
+    db.commit()
+    return summarize(row, saved=True)
 
 
 @router.post("/{course_id}/save", status_code=status.HTTP_204_NO_CONTENT)
@@ -316,6 +348,12 @@ def unsave_course(
     )
     if existing is not None:
         db.delete(existing)
+    db.execute(
+        delete(DisplayedCourseModel).where(
+            DisplayedCourseModel.user_id == user.id,
+            DisplayedCourseModel.course_id == course_id,
+        )
+    )
     db.execute(
         delete(LessonProgressModel).where(
             LessonProgressModel.user_id == user.id,

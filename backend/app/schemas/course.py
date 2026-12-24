@@ -1,6 +1,14 @@
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    model_validator,
+)
+
+from app.covers import Cover, readable_cover
 
 # Field names below match the course JSON contract shared with the frontend
 # (frontend/src/schemas/course.ts) exactly, camelCase included, so the two
@@ -239,6 +247,8 @@ class Course(BaseModel):
     courseType: CourseType = "programming"
     units: list[Unit] = Field(min_length=1)
     forkedFromId: str | None = None
+    # None until someone picks one. See app/covers.py for what shows then.
+    cover: Annotated[Cover | None, BeforeValidator(readable_cover)] = None
 
 
 class CourseSummary(BaseModel):
@@ -250,6 +260,7 @@ class CourseSummary(BaseModel):
     tags: list[str] = []
     owner_user_id: str | None = None
     saved: bool = False
+    cover: Cover
 
 
 class PaginatedCourses(BaseModel):

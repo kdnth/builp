@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import courses, generation, progress, reports
+from app.routers import courses, generation, progress, reports, shelf
 
 settings = get_settings()
 
@@ -20,6 +20,7 @@ app.include_router(courses.router)
 app.include_router(progress.router)
 app.include_router(generation.router)
 app.include_router(reports.router)
+app.include_router(shelf.router)
 
 
 @app.get("/health")

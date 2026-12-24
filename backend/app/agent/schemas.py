@@ -26,6 +26,8 @@ from pydantic import (
     WithJsonSchema,
 )
 
+from app.covers import ART_GUIDE, COVER_ARTS, CoverArt
+
 logger = logging.getLogger(__name__)
 
 MAX_LESSON_ACTIVITIES = 8
@@ -125,6 +127,14 @@ class CoursePlan(BaseModel):
     )
     code_practice_policy: CodePracticePolicy = Field(
         description="Which language runnable code practices use, or 'none'."
+    )
+    cover_art: Annotated[
+        CoverArt,
+        BeforeValidator(lambda value: value if value in COVER_ARTS else "letter"),
+    ] = Field(
+        default="letter",
+        description="The drawing on the cover that best suits this course's "
+        f"subject. {ART_GUIDE}",
     )
 
 

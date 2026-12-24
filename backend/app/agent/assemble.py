@@ -7,6 +7,7 @@ model has no reason to get right, so they are assigned here.
 import uuid
 
 from app.agent import schemas as gen
+from app.covers import default_cover
 from app.schemas import course as course_schema
 
 
@@ -190,9 +191,14 @@ def assemble_course(
             zip(plan.units, unit_lessons, strict=True), start=1
         )
     ]
+    course_id, title = _new_id(), _title(plan.title, "Untitled course")
+    cover = default_cover(course_id, title)
+    if plan.cover_art != "letter":
+        cover.art = plan.cover_art
     return course_schema.Course(
-        id=_new_id(),
-        title=_title(plan.title, "Untitled course"),
+        id=course_id,
+        title=title,
+        cover=cover,
         courseType=course_type,
         units=units,
     )
