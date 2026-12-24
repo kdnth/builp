@@ -101,7 +101,8 @@ every page. It records the page. A page whose address doesn't say enough adds a
 which refreshes itself.
 
 - `ADMIN_EMAILS` (backend): comma-separated emails that can open `/reports`
-  and whose courses show as verified.
+  and whose courses show as verified. They can also make as many courses as
+  they like on our key, so only list people whose bill you're happy to pay.
   The person signs in with that email, and it has to be verified.
 - `REPORTS_KEY` (backend, optional): lets a script or assistant use
   `/api/reports` by sending it in the `X-Reports-Key` header. At least 20
