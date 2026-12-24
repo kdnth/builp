@@ -7,6 +7,8 @@ import type { LessonView } from '../../types/lessonView'
 import { isInteractivePractice } from '../../helpers/typeGuards'
 import { lessonPages } from '../../helpers/lessonPages'
 import { lessonSpreads } from '../../helpers/spreads'
+import { loadPlace, savePlace } from '../../helpers/readingPlace'
+import { useReaderKey } from '../../hooks/useReaderKey'
 import LessonViewRenderer from './LessonViewRenderer'
 import classes from './Lesson.module.css'
 
@@ -38,11 +40,18 @@ export default function LessonComponent({
   const pages: LessonView[] = lessonPages(lesson)
   const pageCount = pages.length
   // A page, not a spread, so turning a tablet around keeps the reader's place.
-  const [active, setActive] = useState(0)
+  const placeKey = `${useReaderKey()}:lesson:${lesson.id}`
+  const [saved] = useState(() =>
+    loadPlace(
+      placeKey,
+      pages.map((page) => page.id),
+    ),
+  )
+  const [active, setActive] = useState(saved.page)
   const topRef = useRef<HTMLElement>(null)
   const [practiceCompletion, setPracticeCompletion] = useState<
     Record<string, boolean>
-  >({})
+  >(() => Object.fromEntries(saved.done.map((id) => [id, true])))
   const wide =
     useMediaQuery('(min-width: 75em)', undefined, {
       getInitialValueInEffect: false,
@@ -76,6 +85,12 @@ export default function LessonComponent({
       onComplete?.()
     }
   }, [active, pageCount, onComplete])
+
+  const activeId = pages[active]?.id
+  useEffect(() => {
+    const done = Object.keys(practiceCompletion)
+    savePlace(placeKey, activeId ? { pageId: activeId, done } : null)
+  }, [placeKey, activeId, practiceCompletion])
 
   function isReady(page: LessonView) {
     return (
