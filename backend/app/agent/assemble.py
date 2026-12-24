@@ -25,6 +25,9 @@ CourseActivity = (
     | course_schema.OrderingActivity
     | course_schema.CategorizeActivity
     | course_schema.NumericActivity
+    | course_schema.ScenarioActivity
+    | course_schema.SpotMistakeActivity
+    | course_schema.EstimateActivity
 )
 
 
@@ -71,6 +74,52 @@ def _assemble_activity(activity: gen.GeneratedActivity) -> CourseActivity:
             id=_new_id(),
             explanation=activity.explanation or None,
             question=activity.question,
+            answer=activity.answer,
+            tolerance=activity.tolerance,
+            unit=activity.unit or None,
+        )
+
+    if isinstance(activity, gen.GeneratedScenarioActivity):
+        return course_schema.ScenarioActivity(
+            type="scenario",
+            id=_new_id(),
+            explanation=activity.explanation or None,
+            setup=activity.setup,
+            scenes=[
+                course_schema.ScenarioScene(
+                    id=_new_id(),
+                    text=scene.text,
+                    choices=[
+                        course_schema.ScenarioChoice(
+                            text=choice.text, outcome=choice.outcome
+                        )
+                        for choice in scene.choices
+                    ],
+                    correctIndex=scene.correct_index,
+                )
+                for scene in activity.scenes
+            ],
+        )
+
+    if isinstance(activity, gen.GeneratedSpotMistakeActivity):
+        return course_schema.SpotMistakeActivity(
+            type="spotMistake",
+            id=_new_id(),
+            explanation=activity.explanation or None,
+            segments=activity.segments,
+            mistakeIndex=activity.mistake_index,
+            correction=activity.correction,
+        )
+
+    if isinstance(activity, gen.GeneratedEstimateActivity):
+        return course_schema.EstimateActivity(
+            type="estimate",
+            id=_new_id(),
+            explanation=activity.explanation or None,
+            question=activity.question,
+            min=activity.slider_min,
+            max=activity.slider_max,
+            step=activity.slider_step,
             answer=activity.answer,
             tolerance=activity.tolerance,
             unit=activity.unit or None,

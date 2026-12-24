@@ -6,7 +6,7 @@ import pytest
 from anthropic import transform_schema
 from pydantic import ValidationError
 
-from app.agent.schemas import CoursePlan, LessonContent
+from app.agent.schemas import CoursePlan, LessonContent, LessonContentWithGames
 from tests.fake_anthropic import code_practice_answer, lesson_answer, plan_answer
 
 QUESTION = {
@@ -99,7 +99,7 @@ def test_a_lesson_without_sections_is_still_rejected():
         LessonContent.model_validate(lesson_answer(sections=[]))
 
 
-@pytest.mark.parametrize("schema", [CoursePlan, LessonContent])
+@pytest.mark.parametrize("schema", [CoursePlan, LessonContent, LessonContentWithGames])
 def test_schemas_only_use_what_structured_outputs_accepts(schema):
     """The API refuses oneOf, and an `allOf` or open object with it."""
     sent = json.dumps(transform_schema(schema))

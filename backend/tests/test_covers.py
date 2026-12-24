@@ -23,6 +23,7 @@ from tests.fake_anthropic import plan_answer
         ("How Supply and Demand Set Prices", "graph"),
         ("Jazz Guitar Chords", "music"),
         ("The Roman Empire", "column"),
+        ("How to Read a Dog", "paw"),
         ("Knots", "letter"),
         # A keyword inside another word is not a match.
         ("Starting a Party", "letter"),

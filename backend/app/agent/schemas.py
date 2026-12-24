@@ -261,6 +261,68 @@ class GeneratedNumericActivity(_GeneratedActivityBase):
     )
 
 
+class GeneratedScenarioChoice(BaseModel):
+    text: str = Field(description="What the learner could do, in a few words.")
+    outcome: str = Field(
+        description="What happens next because of it, in one or two sentences. "
+        "For a poor choice, the consequence shows why it was poor."
+    )
+
+
+class GeneratedScenarioScene(BaseModel):
+    text: str = Field(
+        description="The situation now, in one to three sentences, ending where "
+        "the learner has to decide."
+    )
+    choices: Annotated[
+        list[GeneratedScenarioChoice], BeforeValidator(_decode_container)
+    ] = Field(min_length=2, max_length=4, description="2 to 4 choices.")
+    correct_index: int = Field(
+        description="0-based index into `choices` of the best one. The story "
+        "goes on from there."
+    )
+
+
+class GeneratedScenarioActivity(_GeneratedActivityBase):
+    type: Literal["scenario"] = _type_field("scenario")
+    setup: str = Field(
+        description="Who the learner is and what is going on, in one or two "
+        "sentences that start with 'You'."
+    )
+    scenes: Annotated[
+        list[GeneratedScenarioScene], BeforeValidator(_decode_container)
+    ] = Field(min_length=1, max_length=5, description="2 or 3 scenes, in order.")
+
+
+class GeneratedSpotMistakeActivity(_GeneratedActivityBase):
+    type: Literal["spotMistake"] = _type_field("spotMistake")
+    segments: Annotated[list[str], BeforeValidator(_decode_container)] = Field(
+        min_length=3,
+        max_length=8,
+        description="4 to 6 full sentences that read as one short passage. "
+        "Exactly one says something wrong.",
+    )
+    mistake_index: int = Field(
+        description="0-based index into `segments` of the wrong sentence."
+    )
+    correction: str = Field(description="That sentence, put right.")
+
+
+class GeneratedEstimateActivity(_GeneratedActivityBase):
+    type: Literal["estimate"] = _type_field("estimate")
+    question: str
+    slider_min: float = Field(description="The low end of the slider.")
+    slider_max: float = Field(description="The high end of the slider.")
+    slider_step: float = Field(description="How far one step of the slider moves.")
+    answer: float = Field(description="The true value, between the two ends.")
+    tolerance: float = Field(
+        ge=0,
+        description="How far from `answer` still counts as close enough. About "
+        "5 percent of the slider.",
+    )
+    unit: str = Field(default="", description="e.g. 'years', or empty for a year.")
+
+
 GeneratedActivity = Annotated[
     GeneratedMatchingActivity
     | GeneratedMultipleChoiceActivity
@@ -270,7 +332,22 @@ GeneratedActivity = Annotated[
     Field(discriminator="type"),
 ]
 
+GeneratedActivityOrGame = Annotated[
+    GeneratedMatchingActivity
+    | GeneratedMultipleChoiceActivity
+    | GeneratedOrderingActivity
+    | GeneratedCategorizeActivity
+    | GeneratedNumericActivity
+    | GeneratedScenarioActivity
+    | GeneratedSpotMistakeActivity
+    | GeneratedEstimateActivity,
+    Field(discriminator="type"),
+]
+
 _ACTIVITY_ADAPTER: TypeAdapter[GeneratedActivity] = TypeAdapter(GeneratedActivity)
+_GAME_ADAPTER: TypeAdapter[GeneratedActivityOrGame] = TypeAdapter(
+    GeneratedActivityOrGame
+)
 
 # A field only one activity type has, for output that left `type` out.
 _TELLTALE_FIELDS = {
@@ -279,10 +356,13 @@ _TELLTALE_FIELDS = {
     "basis": "ordering",
     "categories": "categorize",
     "answer_expression": "numeric",
+    "scenes": "scenario",
+    "segments": "spotMistake",
+    "slider_min": "estimate",
 }
 
 
-def _readable_activities(value: object) -> object:
+def _readable(value: object, adapter: TypeAdapter) -> object:
     """Keep every activity that fits its shape and drop the rest."""
     decoded = _decode_container(value)
     if not isinstance(decoded, list):
@@ -297,10 +377,18 @@ def _readable_activities(value: object) -> object:
                     item = {**item, "type": activity_type}
                     break
         try:
-            kept.append(_ACTIVITY_ADAPTER.validate_python(item))
+            kept.append(adapter.validate_python(item))
         except ValidationError as exc:
             logger.warning("Dropped an unreadable generated activity: %s", exc)
     return kept
+
+
+def _readable_activities(value: object) -> object:
+    return _readable(value, _ACTIVITY_ADAPTER)
+
+
+def _readable_activities_and_games(value: object) -> object:
+    return _readable(value, _GAME_ADAPTER)
 
 
 def _readable_code_practice(value: object) -> object:
@@ -338,6 +426,28 @@ class LessonContent(BaseModel):
     code_practice: Annotated[
         GeneratedFunctionPractice | None, BeforeValidator(_readable_code_practice)
     ] = Field(description="A runnable code exercise, or null when there is none.")
+
+
+class GeneratedSectionWithGames(GeneratedSection):
+    activities: Annotated[
+        list[GeneratedActivityOrGame], BeforeValidator(_readable_activities_and_games)
+    ] = Field(
+        default_factory=list,
+        description="Checks and games the learner does right after this "
+        "section. They test this section only. Can be empty.",
+    )
+
+
+class LessonContentWithGames(LessonContent):
+    """For courses without code. Kept apart because the API limits how much a
+    schema can hold, and a coding lesson is better off with a smaller one."""
+
+    sections: Annotated[
+        list[GeneratedSectionWithGames], BeforeValidator(_decode_container)
+    ] = Field(
+        min_length=1,
+        description="The lesson, split into the parts a learner reads in order.",
+    )
 
 
 # --- Screening ----------------------------------------------------------

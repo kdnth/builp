@@ -78,12 +78,15 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
             "choose them."
         ),
         answer=(
-            "There are six kinds:\n"
+            "There are nine kinds:\n"
             "- Pick one: choose the right answer\n"
             "- Match them up: pair each word with its meaning\n"
             "- Put these in order: arrange the steps\n"
             "- Sort these into groups: decide what goes where\n"
             "- Work it out: answer with a number\n"
+            "- What would you do?: make choices in a short story\n"
+            "- Find the mistake: tap the sentence that's wrong\n"
+            "- Take a guess: slide to a number and see how close you got\n"
             "- Write a function: write real code and run it\n"
             "Each lesson uses the ones that suit it. If you'd like more of one kind, "
             'say so under "Anything to add or skip?" when you make a course.'

@@ -90,7 +90,7 @@ def default_answer(kind: str, body: dict) -> Answer:
         return {"allowed": True, "category": "none", "reason": ""}
     if kind == "CoursePlan":
         return plan_answer()
-    if kind == "LessonContent":
+    if kind in ("LessonContent", "LessonContentWithGames"):
         return lesson_answer()
     if kind == "HelpMatch":
         return {"about_builp": True, "articles": ["practice_types"]}

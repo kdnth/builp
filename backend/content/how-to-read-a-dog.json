@@ -1,0 +1,722 @@
+{
+  "tags": [
+    "animals",
+    "dogs"
+  ],
+  "course": {
+    "id": "how-to-read-a-dog",
+    "title": "How to Read a Dog: What They're Saying Without Words",
+    "courseType": "general",
+    "cover": {
+      "art": "paw",
+      "color": "yellow"
+    },
+    "units": [
+      {
+        "id": "u1",
+        "title": "The basics",
+        "lessons": [
+          {
+            "id": "u1-l1",
+            "title": "The whole dog, not just the tail",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l1-p1",
+                  "title": "A wag is not a smile",
+                  "markdown": "Most of us learn one rule about dogs: a wagging tail means a happy dog. It's the rule that gets people bitten.\n\nA wag means a dog is **worked up about something**. It doesn't say what. To know that, look at *how* the tail moves and what the rest of the body is doing.\n\n- **Loose and sweeping**, with the hips swinging along: friendly.\n- **High, stiff and quick**, like it's vibrating: on alert. This dog is making up its mind.\n- **Low or tucked, with small wags**: worried, and hoping you'll go easy.\n\nA tail also has a normal spot, and it depends on the dog. A husky's sits curled over its back. A greyhound's hangs low all day. So compare a dog to its own normal, not to other dogs."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l1-p2",
+                  "title": "A wag is not a smile check",
+                  "activities": [
+                    {
+                      "id": "u1-l1-p2-a1",
+                      "type": "categorize",
+                      "categories": [
+                        "Friendly",
+                        "On alert",
+                        "Worried"
+                      ],
+                      "items": [
+                        {
+                          "text": "A big, sweeping wag that moves the hips",
+                          "category": "Friendly",
+                          "id": "u1-l1-p2-a1-1"
+                        },
+                        {
+                          "text": "A wag with a loose, wiggly body",
+                          "category": "Friendly",
+                          "id": "u1-l1-p2-a1-2"
+                        },
+                        {
+                          "text": "A high tail making tiny, fast wags",
+                          "category": "On alert",
+                          "id": "u1-l1-p2-a1-3"
+                        },
+                        {
+                          "text": "A stiff tail and a dog standing very still",
+                          "category": "On alert",
+                          "id": "u1-l1-p2-a1-4"
+                        },
+                        {
+                          "text": "A low tail with quick little wags",
+                          "category": "Worried",
+                          "id": "u1-l1-p2-a1-5"
+                        },
+                        {
+                          "text": "A tail tucked under the belly",
+                          "category": "Worried",
+                          "id": "u1-l1-p2-a1-6"
+                        }
+                      ],
+                      "explanation": "Loose means relaxed and stiff means tense. That holds for the whole body, not only the tail."
+                    },
+                    {
+                      "id": "u1-l1-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "A greyhound you've just met is standing quietly with its tail hanging low. What does the tail tell you?",
+                      "options": [
+                        "It is scared of you",
+                        "Not much, until you know how it usually carries its tail",
+                        "It is about to bite",
+                        "It is unwell"
+                      ],
+                      "correctIndex": 1,
+                      "explanation": "Greyhounds carry their tails low when they're perfectly happy. Low only means something when it's lower than usual."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l1-p3",
+                  "title": "Read from nose to tail",
+                  "markdown": "One signal is like one word. You need the sentence.\n\nGet in the habit of a quick scan, front to back:\n\n1. **Eyes:** soft and blinking, or wide and hard?\n2. **Mouth:** open and loose, or shut tight?\n3. **Ears:** in their usual place, pinned back, or pushed forward?\n4. **Body:** curvy and loose, or straight and stiff?\n5. **Tail:** where is it, compared with normal?\n\nIf most of them agree, trust it. If they don't, **believe the tense one**. A dog with a wagging tail, a shut mouth and a hard stare is not a friendly dog."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l1-p4",
+                  "title": "Read from nose to tail check",
+                  "activities": [
+                    {
+                      "id": "u1-l1-p4-a1",
+                      "type": "scenario",
+                      "setup": "You're at a friend's barbecue. Their neighbor walks in with a dog you've never met.",
+                      "scenes": [
+                        {
+                          "text": "The dog's tail is up and wagging fast. Its mouth is shut and it's staring at you without moving. What do you do?",
+                          "choices": [
+                            {
+                              "text": "Reach out and pet it. It's wagging!",
+                              "outcome": "It goes even stiffer and gives a low growl. The tail was the only friendly part, and it wasn't friendly."
+                            },
+                            {
+                              "text": "Look away and give it some room",
+                              "outcome": "It holds still for a moment, then sniffs the grass. You took the pressure off."
+                            },
+                            {
+                              "text": "Crouch down and look it in the eye",
+                              "outcome": "Now you're face to face with a tense dog. It backs up and barks."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u1-l1-p4-a1-1"
+                        },
+                        {
+                          "text": "Ten minutes later the same dog trots over. Its mouth is open, its body is loose, and its whole back end is swinging. Now what?",
+                          "choices": [
+                            {
+                              "text": "Hold still and let it sniff you",
+                              "outcome": "It sniffs your hand, leans on your leg, and stays there. You've made a friend."
+                            },
+                            {
+                              "text": "Walk away. It was tense before",
+                              "outcome": "It follows you with a toy. It had already changed its mind about you, and you missed it."
+                            }
+                          ],
+                          "correctIndex": 0,
+                          "id": "u1-l1-p4-a1-2"
+                        }
+                      ],
+                      "explanation": "Same dog, same tail, two very different messages. The rest of the body told you which."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u1-l2",
+            "title": "The quiet signs of stress",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l2-p1",
+                  "title": "Small things that mean \"I'm not OK\"",
+                  "markdown": "Dogs rarely go from fine to furious. They ask for space first, politely, and most people miss it.\n\nWatch for these when nothing else explains them:\n\n- **Licking their lips** when there's no food around\n- **Yawning** when they aren't tired\n- **Turning their head away** from you\n- **Whale eye:** the head points one way while the eyes look another, so you see a crescent of white\n- **Shaking off**, as if they were wet, right after something tense\n\nAny of these can be innocent. A dog that just woke up yawns. The question is always *does it fit what's going on?* A yawn on the couch at 10 pm is a yawn. A yawn while a toddler hugs them is a request."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l2-p2",
+                  "title": "Small things that mean \"I'm not OK\" check",
+                  "activities": [
+                    {
+                      "id": "u1-l2-p2-a1",
+                      "type": "matching",
+                      "pairs": [
+                        {
+                          "term": "Whale eye",
+                          "definition": "You can see the whites as they look sideways",
+                          "id": "u1-l2-p2-a1-1"
+                        },
+                        {
+                          "term": "Lip licking",
+                          "definition": "A quick tongue flick with no food nearby",
+                          "id": "u1-l2-p2-a1-2"
+                        },
+                        {
+                          "term": "Shaking off",
+                          "definition": "A full-body shake when they are dry",
+                          "id": "u1-l2-p2-a1-3"
+                        },
+                        {
+                          "term": "Head turn",
+                          "definition": "Looking away from whatever is bothering them",
+                          "id": "u1-l2-p2-a1-4"
+                        }
+                      ],
+                      "explanation": "These are all ways to cool a situation down before it becomes a problem."
+                    },
+                    {
+                      "id": "u1-l2-p2-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "Rosie is on the rug while a visitor's toddler hugs her neck.",
+                        "She licks her lips and turns her head away.",
+                        "She yawns, which shows she is relaxed enough to nap.",
+                        "You can see the whites of her eyes.",
+                        "She is asking for some space."
+                      ],
+                      "mistakeIndex": 2,
+                      "correction": "She yawns, which is a sign of stress here, not sleepiness.",
+                      "explanation": "Everything else about Rosie says she's uncomfortable. The yawn belongs with the rest."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l2-p3",
+                  "title": "Why a growl is good news",
+                  "markdown": "When the quiet signs don't work, a dog turns up the volume. Roughly, it goes like this:\n\n> look away → walk away → go stiff → growl → snap → bite\n\nA growl is a dog **using its words**. It's telling you exactly where the line is, while there's still time to do something about it.\n\nThat's why telling a dog off for growling backfires. It doesn't make the dog any happier about the thing that upset it. It only teaches the dog to **skip the warning**. People then say the bite \"came out of nowhere.\"\n\nIf a dog growls at you, stop what you're doing, stay calm and give it room. Work out the cause afterwards. If it keeps happening, a vet is the first call, because pain is a common reason."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l2-p4",
+                  "title": "Why a growl is good news check",
+                  "activities": [
+                    {
+                      "id": "u1-l2-p4-a1",
+                      "type": "ordering",
+                      "basis": "quietest signal to loudest",
+                      "items": [
+                        "Looks away",
+                        "Walks away",
+                        "Goes stiff",
+                        "Growls",
+                        "Snaps at the air",
+                        "Bites"
+                      ],
+                      "explanation": "Not every dog uses every step, and one that has been punished for growling may skip it."
+                    },
+                    {
+                      "id": "u1-l2-p4-a2",
+                      "type": "multipleChoice",
+                      "question": "Your dog growls when your cousin leans over its bed. What helps most?",
+                      "options": [
+                        "Tell the dog \"no\" firmly",
+                        "Hold the dog so your cousin can pet it",
+                        "Ask your cousin to step back",
+                        "Take the bed away"
+                      ],
+                      "correctIndex": 2,
+                      "explanation": "The growl was a clear request for space. Granting it shows the dog that a warning is enough."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u1-l3",
+            "title": "A nose with a dog attached",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l3-p1",
+                  "title": "Their world is made of smell",
+                  "markdown": "We look at things. Dogs sniff them.\n\nA human nose has around 6 million smell receptors. A dog's can have **up to 300 million**, depending on the breed. Dogs also have a second scent organ in the roof of the mouth, which picks up chemical messages from other animals.\n\nSo when your dog spends two minutes on one lamp post, it isn't being slow. It's catching up on who came by, how long ago, and what they were like.\n\nThat makes sniffing the best part of a walk. Let a dog use its nose and it often comes home calmer than it would from a longer, faster march."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l3-p2",
+                  "title": "Their world is made of smell check",
+                  "activities": [
+                    {
+                      "id": "u1-l3-p2-a1",
+                      "type": "estimate",
+                      "question": "Humans hear sounds up to about 20,000 hertz. About how high can a dog hear?",
+                      "min": 10000,
+                      "max": 100000,
+                      "step": 1000,
+                      "answer": 45000,
+                      "tolerance": 5000,
+                      "unit": "hertz",
+                      "explanation": "A dog whistle works in the gap between our limit and theirs: loud to them, close to silent to us."
+                    },
+                    {
+                      "id": "u1-l3-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "You have 20 minutes to walk a restless dog. What's the best use of them?",
+                      "options": [
+                        "Walk fast and don't let it stop",
+                        "A shorter route, with time to sniff",
+                        "Stay home and throw a ball indoors",
+                        "Walk the longest loop you can"
+                      ],
+                      "correctIndex": 1,
+                      "explanation": "Sniffing is work for a dog's brain, and it settles them."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l3-p3",
+                  "title": "Saying hello the dog way",
+                  "markdown": "People greet head-on: eye contact, big smile, hand out, lean in. To a dog, that's a stranger looming over it.\n\nTry it their way:\n\n1. **Ask the person** holding the leash.\n2. **Turn side-on** and look slightly away.\n3. **Let the dog come to you.** If it doesn't, that's your answer.\n4. **Pet the chest or shoulder**, not the top of the head.\n5. **Stop after three seconds.** If the dog leans in or nudges you, carry on. If it moves off or just stands there, you're done.\n\nThat last step is the one worth stealing. It turns petting into a conversation."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l3-p4",
+                  "title": "Saying hello the dog way check",
+                  "activities": [
+                    {
+                      "id": "u1-l3-p4-a1",
+                      "type": "ordering",
+                      "basis": "the steps of a polite greeting",
+                      "items": [
+                        "Ask the person holding the leash",
+                        "Turn side-on and look slightly away",
+                        "Let the dog come over",
+                        "Pet the chest or shoulder",
+                        "Stop, and see if the dog wants more"
+                      ],
+                      "explanation": "Every step gives the dog a chance to say no."
+                    },
+                    {
+                      "id": "u1-l3-p4-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "Asking the owner first is polite, and it also tells you what to expect.",
+                        "Standing side-on feels less like a threat than facing a dog directly.",
+                        "If a dog won't come over, hold your hand out right by its nose to help.",
+                        "The chest is a better place to pet than the top of the head.",
+                        "Pausing lets the dog tell you if it wants more."
+                      ],
+                      "mistakeIndex": 2,
+                      "correction": "If a dog won't come over, leave it be. That was its answer.",
+                      "explanation": "Pushing a hand at a dog that has already said no is how a polite greeting goes wrong."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "title": "Everyday situations",
+        "lessons": [
+          {
+            "id": "u2-l1",
+            "title": "Is this play or a fight?",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l1-p1",
+                  "title": "What good play looks like",
+                  "markdown": "Dog play is noisy, toothy and rough. That's normal. What you're looking for is **give and take**.\n\n- **The play bow:** elbows down, rear end up. It means \"everything after this is a joke.\"\n- **Taking turns:** the chaser becomes the chased.\n- **Going easy:** a big dog flops over so a small one can win.\n- **Tiny breaks:** they stop, shake off, and go again.\n- **Bouncy bodies:** lots of wasted, silly movement.\n\nTrouble looks like the opposite. The movement gets **straight and efficient**, the mouths close, the bodies stiffen, and one dog keeps trying to leave while the other won't let it."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l1-p2",
+                  "title": "What good play looks like check",
+                  "activities": [
+                    {
+                      "id": "u2-l1-p2-a1",
+                      "type": "categorize",
+                      "categories": [
+                        "Good play",
+                        "Step in"
+                      ],
+                      "items": [
+                        {
+                          "text": "They swap who chases",
+                          "category": "Good play",
+                          "id": "u2-l1-p2-a1-1"
+                        },
+                        {
+                          "text": "A bow with the rear end up",
+                          "category": "Good play",
+                          "id": "u2-l1-p2-a1-2"
+                        },
+                        {
+                          "text": "They stop, shake off, and start again",
+                          "category": "Good play",
+                          "id": "u2-l1-p2-a1-3"
+                        },
+                        {
+                          "text": "One keeps hiding and is followed every time",
+                          "category": "Step in",
+                          "id": "u2-l1-p2-a1-4"
+                        },
+                        {
+                          "text": "Both go stiff and silent",
+                          "category": "Step in",
+                          "id": "u2-l1-p2-a1-5"
+                        },
+                        {
+                          "text": "One pins the other and won't let it up",
+                          "category": "Step in",
+                          "id": "u2-l1-p2-a1-6"
+                        }
+                      ],
+                      "explanation": "Good play has breaks and turns. When only one dog is having fun, it isn't play anymore."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l1-p3",
+                  "title": "Not sure? Ask them",
+                  "markdown": "There's a simple test for when you can't tell. Gently **hold back the dog that's coming on strong**, and see what the other one does.\n\n- It bounces straight back in? They were both having fun. Let go.\n- It slips away? It was looking for a way out. Give it one.\n\nAnd if a real fight breaks out, **never reach for the collars**. A dog in a fight bites whatever touches it. A loud noise, a splash of water or a chair pushed between them is safer."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l1-p4",
+                  "title": "Not sure? Ask them check",
+                  "activities": [
+                    {
+                      "id": "u2-l1-p4-a1",
+                      "type": "scenario",
+                      "setup": "You're at the dog park with Biscuit, a young lab. He's wrestling with a small terrier called Pip.",
+                      "scenes": [
+                        {
+                          "text": "Biscuit has been on top for a while, and it's loud. You can't tell if Pip is enjoying it.",
+                          "choices": [
+                            {
+                              "text": "Leave them. Dogs sort it out",
+                              "outcome": "Pip yelps and hides under a bench. She'd been trying to leave."
+                            },
+                            {
+                              "text": "Hold Biscuit back for a moment and watch Pip",
+                              "outcome": "Pip shakes off, does a play bow, and barks at Biscuit to come back. She was having a great time."
+                            },
+                            {
+                              "text": "Grab Pip and pick her up",
+                              "outcome": "Biscuit thinks it's part of the game and jumps at you both."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l1-p4-a1-1"
+                        },
+                        {
+                          "text": "They play on. Then another dog runs over, and it goes quiet. All three stand stiff, mouths shut, staring.",
+                          "choices": [
+                            {
+                              "text": "Call Biscuit away, cheerfully, right now",
+                              "outcome": "He turns, the spell breaks, and everyone goes back to sniffing. Good timing."
+                            },
+                            {
+                              "text": "Wait. At least they're not barking",
+                              "outcome": "The quiet was the warning. It turns into a scuffle a second later."
+                            },
+                            {
+                              "text": "Step in and grab Biscuit by the collar",
+                              "outcome": "He spins around and his teeth hit your hand. He didn't mean it, but it still hurts."
+                            }
+                          ],
+                          "correctIndex": 0,
+                          "id": "u2-l1-p4-a1-2"
+                        }
+                      ],
+                      "explanation": "Loud and bouncy is usually fine. Quiet and stiff is when to act."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u2-l2",
+            "title": "Dogs and kids",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l2-p1",
+                  "title": "Why hugs are complicated",
+                  "markdown": "Children show love with hugs, faces and squeals. Dogs hear a different message.\n\nA hug **pins** a dog. A face right up close is a **challenge**. A squeal and a run is what **prey** does. Plenty of family dogs put up with it. Putting up with it isn't the same as liking it.\n\nThree house rules cover most of it:\n\n- **Leave a dog alone** when it's eating, sleeping or chewing something.\n- **Pet with one hand**, and sit beside the dog instead of over it.\n- **Give the dog somewhere to go** where no child may follow, like a crate or a room.\n\nThe most important rule is for grown-ups: small children and dogs need an adult **watching**, not just in the house."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l2-p2",
+                  "title": "Why hugs are complicated check",
+                  "activities": [
+                    {
+                      "id": "u2-l2-p2-a1",
+                      "type": "matching",
+                      "pairs": [
+                        {
+                          "term": "A tight hug",
+                          "definition": "Being pinned down",
+                          "id": "u2-l2-p2-a1-1"
+                        },
+                        {
+                          "term": "A face up close",
+                          "definition": "A challenge",
+                          "id": "u2-l2-p2-a1-2"
+                        },
+                        {
+                          "term": "Squealing and running",
+                          "definition": "Something to chase",
+                          "id": "u2-l2-p2-a1-3"
+                        },
+                        {
+                          "term": "One hand on the shoulder",
+                          "definition": "A polite hello",
+                          "id": "u2-l2-p2-a1-4"
+                        }
+                      ],
+                      "explanation": "The child means the same thing each time. The dog hears four different things."
+                    },
+                    {
+                      "id": "u2-l2-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "A five-year-old wants to pet the family dog, who is asleep in its crate. What's the best answer?",
+                      "options": [
+                        "Yes, but only gently",
+                        "Yes, if a grown-up holds the dog",
+                        "Wake the dog with a treat first",
+                        "Not now. The crate is the dog's own place"
+                      ],
+                      "correctIndex": 3,
+                      "explanation": "A safe spot only works if it is always safe."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l2-p3",
+                  "title": "Teach kids to be a tree",
+                  "markdown": "What should a child do when a strange dog runs up? Running and screaming make it a game. So teach them to **be a tree**:\n\n1. **Stop** where you are.\n2. **Fold in your branches:** hands together in front.\n3. **Watch your roots grow:** look at your feet.\n4. **Stay quiet** until the dog leaves or a grown-up comes.\n\nTrees are boring. Most dogs sniff and move on. Practice it at home, with you playing the dog. It's silly, and that's why they'll remember."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l2-p4",
+                  "title": "Teach kids to be a tree check",
+                  "activities": [
+                    {
+                      "id": "u2-l2-p4-a1",
+                      "type": "scenario",
+                      "setup": "You're at the park with your niece Ada, who is six. A big, excited dog with no leash runs straight at you both.",
+                      "scenes": [
+                        {
+                          "text": "Ada grabs your arm. What do you tell her?",
+                          "choices": [
+                            {
+                              "text": "\"Run to the car!\"",
+                              "outcome": "The dog thinks it's a chase and catches her easily. It only wants to play, but it knocks her flat."
+                            },
+                            {
+                              "text": "\"Be a tree!\"",
+                              "outcome": "She freezes, folds her hands and looks at her shoes. The dog sniffs her knee and loses interest."
+                            },
+                            {
+                              "text": "\"Shout at it!\"",
+                              "outcome": "Her shouting winds the dog up. It bounces around her, barking."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l2-p4-a1-1"
+                        }
+                      ],
+                      "explanation": "Standing still works because it gives the dog nothing to react to."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u2-l3",
+            "title": "When you're the one teaching",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l3-p1",
+                  "title": "Timing is everything",
+                  "markdown": "Dogs learn from **what happens right after** they do something. Right after means about a second.\n\nSay your dog sits. You dig in your pocket, find a treat, and hand it over four seconds later. By then the dog has stood up and is looking at a squirrel. You've just rewarded *that*.\n\nSo have treats ready, or use a short word like **\"yes!\"** the instant they get it right, then fetch the treat. The word buys you time.\n\nIt works the other way, too. Come home to a chewed shoe and get angry, and your dog learns that *you coming home* is bad news. The guilty look? It's a worried dog reading your face."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l3-p2",
+                  "title": "Timing is everything check",
+                  "activities": [
+                    {
+                      "id": "u2-l3-p2-a1",
+                      "type": "estimate",
+                      "question": "Your dog sits when you ask. For the clearest lesson, how many seconds do you have to reward it?",
+                      "min": 0,
+                      "max": 10,
+                      "step": 0.5,
+                      "answer": 1,
+                      "tolerance": 0.5,
+                      "unit": "seconds",
+                      "explanation": "About a second. After that, you may be rewarding whatever the dog did next."
+                    },
+                    {
+                      "id": "u2-l3-p2-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "Dogs connect a reward to whatever they did just before it.",
+                        "A quick \"yes!\" can mark the moment until you find a treat.",
+                        "The guilty look shows a dog knows it did wrong hours ago.",
+                        "Telling a dog off long after the fact mostly teaches it to be wary of you."
+                      ],
+                      "mistakeIndex": 2,
+                      "correction": "The guilty look shows a dog is reacting to how you look and sound right now.",
+                      "explanation": "When people act upset, dogs show the \"guilty\" look whether or not they did anything."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l3-p3",
+                  "title": "Put it all together",
+                  "markdown": "Reading a dog comes down to three questions:\n\n1. **Loose or stiff?** That's the headline.\n2. **Compared with what?** This dog's normal, in this situation.\n3. **What is it asking for?** More, less, or space.\n\nThen answer it. Every time you notice a quiet signal and respond, the dog learns that quiet signals work. That's a dog that never needs to shout."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l3-p4",
+                  "title": "Put it all together check",
+                  "activities": [
+                    {
+                      "id": "u2-l3-p4-a1",
+                      "type": "scenario",
+                      "setup": "You're looking after Moose, a friend's old cattle dog, for the weekend.",
+                      "scenes": [
+                        {
+                          "text": "You reach over to clip on his leash. He licks his lips and turns his head away.",
+                          "choices": [
+                            {
+                              "text": "Clip it on quickly and get it over with",
+                              "outcome": "He lets you, but tomorrow he walks away when he sees the leash."
+                            },
+                            {
+                              "text": "Crouch side-on and call him over",
+                              "outcome": "He thinks about it, walks up, and stands still for the clip."
+                            },
+                            {
+                              "text": "Say \"bad boy\" and try again",
+                              "outcome": "He's confused. He was asking nicely."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l3-p4-a1-1"
+                        },
+                        {
+                          "text": "On the walk he stops at a hedge and sniffs. And sniffs. You're getting cold.",
+                          "choices": [
+                            {
+                              "text": "Pull him along. A walk is for walking",
+                              "outcome": "He trudges home and paces all evening."
+                            },
+                            {
+                              "text": "Give him another minute",
+                              "outcome": "He finishes, shakes off and trots on, tail loose. He naps all evening."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l3-p4-a1-2"
+                        },
+                        {
+                          "text": "Back home, you walk past while he's chewing a bone. He goes stiff and growls.",
+                          "choices": [
+                            {
+                              "text": "Take the bone to show him who's boss",
+                              "outcome": "He snaps. Now he'll guard it harder next time."
+                            },
+                            {
+                              "text": "Keep walking and give him space",
+                              "outcome": "He relaxes and goes back to chewing. You make a note to tell your friend."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l3-p4-a1-3"
+                        }
+                      ],
+                      "explanation": "Three small requests, all said without a sound until the last. You'd have missed them a few lessons ago."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

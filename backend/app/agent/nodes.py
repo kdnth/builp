@@ -18,7 +18,12 @@ from app.agent.llm import (
     UnreadableOutput,
     invoke_structured,
 )
-from app.agent.schemas import CoursePlan, GeneratedFunctionPractice, LessonContent
+from app.agent.schemas import (
+    CoursePlan,
+    GeneratedFunctionPractice,
+    LessonContent,
+    LessonContentWithGames,
+)
 from app.schemas.course import CourseType
 from app.schemas.generation import CodePracticeChoice, LearnerLevel, ReadingStyle
 
@@ -123,9 +128,10 @@ def write_lesson(
         lesson_index=lesson_index,
         reading_style=reading_style,
     )
+    schema = LessonContentWithGames if prompts.uses_games(plan) else LessonContent
     content = _retry_unreadable(
         lambda: invoke_structured(
-            schema=LessonContent,
+            schema=schema,
             messages=messages,
             tier="standard",
             model_config=model_config,

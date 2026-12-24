@@ -161,13 +161,91 @@ class NumericActivity(BaseModel):
     unit: str | None = None
 
 
+class ScenarioChoice(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    text: str = Field(min_length=1)
+    outcome: str = Field(min_length=1, description="What happens if you pick this.")
+
+
+class ScenarioScene(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+
+    id: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+    choices: list[ScenarioChoice] = Field(min_length=2, max_length=4)
+    correctIndex: int = Field(ge=0)
+
+
+class ScenarioActivity(BaseModel):
+    """A short story. The best choice in a scene leads to the next one."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["scenario"]
+    id: str = Field(min_length=1)
+    description: str | None = None
+    explanation: str | None = None
+    setup: str = Field(min_length=1)
+    scenes: list[ScenarioScene] = Field(min_length=1, max_length=5)
+
+
+class SpotMistakeActivity(BaseModel):
+    """`segments` read as one passage, and one of them is wrong."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["spotMistake"]
+    id: str = Field(min_length=1)
+    description: str | None = None
+    explanation: str | None = None
+    segments: list[str] = Field(min_length=3, max_length=8)
+    mistakeIndex: int = Field(ge=0)
+    correction: str = Field(min_length=1)
+
+
+class EstimateActivity(BaseModel):
+    """A guess on a slider. Within `tolerance` of the answer is close enough."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    type: Literal["estimate"]
+    id: str = Field(min_length=1)
+    description: str | None = None
+    explanation: str | None = None
+    question: str = Field(min_length=1)
+    min: float
+    max: float
+    step: float = Field(gt=0)
+    answer: float
+    tolerance: float = Field(ge=0)
+    unit: str | None = None
+
+
+def estimate_problem(
+    *, low: float, high: float, step: float, answer: float, tolerance: float
+) -> str | None:
+    """Why no spot on the slider would count as right, or None."""
+    if not low < answer < high:
+        return "the answer is not between the two ends of the slider"
+    if step > high - low:
+        return "the slider step is bigger than the slider"
+    nearest = low + round((answer - low) / step) * step
+    if abs(nearest - answer) > tolerance + 1e-9:
+        return "the slider steps over the answer"
+    return None
+
+
 InteractiveActivity = Annotated[
     MatchingActivity
     | FillBlankActivity
     | MultipleChoiceActivity
     | OrderingActivity
     | CategorizeActivity
-    | NumericActivity,
+    | NumericActivity
+    | ScenarioActivity
+    | SpotMistakeActivity
+    | EstimateActivity,
     Field(discriminator="type"),
 ]
 
@@ -359,6 +437,8 @@ def ensure_unique_ids(course: Course) -> Course:
                 rename(activity.pairs)
             elif isinstance(activity, CategorizeActivity):
                 rename(activity.items)
+            elif isinstance(activity, ScenarioActivity):
+                rename(activity.scenes)
     return course
 
 
@@ -373,6 +453,21 @@ def _activity_problem(activity: InteractiveActivity) -> str | None:
                     f'"{item.text}" is in "{item.category}", which is not one of '
                     "the categories"
                 )
+    elif isinstance(activity, ScenarioActivity):
+        for number, scene in enumerate(activity.scenes, start=1):
+            if scene.correctIndex >= len(scene.choices):
+                return f"the best choice in scene {number} is not one of the choices"
+    elif isinstance(activity, SpotMistakeActivity):
+        if activity.mistakeIndex >= len(activity.segments):
+            return "the mistake is not one of the sentences"
+    elif isinstance(activity, EstimateActivity):
+        return estimate_problem(
+            low=activity.min,
+            high=activity.max,
+            step=activity.step,
+            answer=activity.answer,
+            tolerance=activity.tolerance,
+        )
     elif isinstance(activity, FillBlankActivity):
         count = activity.text.count("{{blank}}")
         if count != len(activity.blanks):

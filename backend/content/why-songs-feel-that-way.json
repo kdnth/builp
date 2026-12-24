@@ -1,0 +1,680 @@
+{
+  "tags": [
+    "music",
+    "songwriting"
+  ],
+  "course": {
+    "id": "why-songs-feel-that-way",
+    "title": "Why Songs Feel That Way: Chords Without the Jargon",
+    "courseType": "general",
+    "cover": {
+      "art": "music",
+      "color": "blue"
+    },
+    "units": [
+      {
+        "id": "u1",
+        "title": "Notes, distance and mood",
+        "lessons": [
+          {
+            "id": "u1-l1",
+            "title": "Music is distance",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l1-p1",
+                  "title": "Twelve notes and a ruler",
+                  "markdown": "Look at a piano and you'll see the same pattern of keys over and over. There are only **twelve different notes**. After the twelfth, they start again, higher up.\n\nThe gap between one key and the very next one, black or white, is a **half step**. On a guitar it's one fret. Two half steps make a **whole step**.\n\nThat's the only ruler you need. Nearly everything in this course is a matter of counting half steps.\n\nGo up twelve of them and you land on the same note again, just higher. That distance is an **octave**. It's the first jump in \"Somewhere Over the Rainbow\": *some-WHERE*."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l1-p2",
+                  "title": "Twelve notes and a ruler check",
+                  "activities": [
+                    {
+                      "id": "u1-l1-p2-a1",
+                      "type": "numeric",
+                      "question": "A guitar string is tuned to E. You press the 5th fret. How many half steps above E is that note?",
+                      "answer": 5,
+                      "tolerance": 0,
+                      "unit": "half steps",
+                      "explanation": "Each fret is one half step, so the fret number is the distance."
+                    },
+                    {
+                      "id": "u1-l1-p2-a2",
+                      "type": "estimate",
+                      "question": "How many keys does a full-size piano have?",
+                      "min": 40,
+                      "max": 160,
+                      "step": 1,
+                      "answer": 88,
+                      "tolerance": 4,
+                      "unit": "keys",
+                      "explanation": "88: seven octaves and a bit. The lowest notes are almost a rumble, and the highest are almost a click."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l1-p3",
+                  "title": "What an octave really is",
+                  "markdown": "Sound is air shaking. Shake it faster and the note goes up.\n\nThe note most orchestras tune to is an A, at **440 shakes a second**. The next A up is 880. Double the speed and you get the same note, an octave higher.\n\nThis is why a man and a child can sing \"the same tune\" with voices nowhere near each other. Their notes are an octave or two apart, and our ears hear that as a match."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l1-p4",
+                  "title": "What an octave really is check",
+                  "activities": [
+                    {
+                      "id": "u1-l1-p4-a1",
+                      "type": "numeric",
+                      "question": "An A shakes the air 440 times a second. How many times a second does the A two octaves higher shake it?",
+                      "answer": 1760,
+                      "tolerance": 0,
+                      "unit": "times",
+                      "explanation": "Each octave doubles it: 440, then 880, then 1,760."
+                    },
+                    {
+                      "id": "u1-l1-p4-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "There are twelve different notes before the pattern repeats.",
+                        "A half step is the distance to the very next key, black or white.",
+                        "Going up an octave doubles how fast the air shakes.",
+                        "Two half steps make an octave.",
+                        "One fret on a guitar is one half step."
+                      ],
+                      "mistakeIndex": 3,
+                      "correction": "Twelve half steps make an octave.",
+                      "explanation": "Two half steps make a whole step. It takes twelve to get back to the same note."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u1-l2",
+            "title": "The major scale is a recipe",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l2-p1",
+                  "title": "Whole, whole, half",
+                  "markdown": "Play only the white keys from C to the next C and you'll hear *do re mi fa so la ti do*. That's a **major scale**.\n\nWhat makes it sound that way isn't the notes. It's the **steps between them**:\n\n> whole, whole, half, whole, whole, whole, half\n\nStart on any note, follow that recipe, and out comes a major scale. Start on G and you'll need one black key, F sharp, to keep the steps right. Same recipe, different starting point.\n\nThat starting note is the **key** of a song. \"In the key of G\" just means the recipe began on G."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l2-p2",
+                  "title": "Whole, whole, half check",
+                  "activities": [
+                    {
+                      "id": "u1-l2-p2-a1",
+                      "type": "ordering",
+                      "basis": "from the starting note upward",
+                      "items": [
+                        "Whole step from the first note",
+                        "Whole step from the second note",
+                        "Half step from the third note",
+                        "Whole step from the fourth note"
+                      ],
+                      "explanation": "The first half step comes early, between the third and fourth notes. In C, that's E to F, two white keys with no black key between them."
+                    },
+                    {
+                      "id": "u1-l2-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "A singer says a song is too high and asks to move it from D to C. What changes?",
+                      "options": [
+                        "The recipe of steps",
+                        "The starting note, and every note with it",
+                        "Only the highest notes",
+                        "The speed"
+                      ],
+                      "correctIndex": 1,
+                      "explanation": "Everything slides down by the same distance, so it's still the same song."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l2-p3",
+                  "title": "Numbers beat letters",
+                  "markdown": "Musicians often **number** the notes of a scale from 1 to 7. In C major, C is 1, D is 2, E is 3, and so on up to B, which is 7.\n\nWhy bother? Because letters change with the key, and numbers don't. \"Start on 1, go to 5\" works in any key. That's how a band can play a song in a key they've never tried: they remember the numbers.\n\nThe number to know first is **1**. It's home. Tunes wander off and come back to it, and when they land there, you can feel that they've finished."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l2-p4",
+                  "title": "Numbers beat letters check",
+                  "activities": [
+                    {
+                      "id": "u1-l2-p4-a1",
+                      "type": "matching",
+                      "pairs": [
+                        {
+                          "term": "1 in C major",
+                          "definition": "C",
+                          "id": "u1-l2-p4-a1-1"
+                        },
+                        {
+                          "term": "3 in C major",
+                          "definition": "E",
+                          "id": "u1-l2-p4-a1-2"
+                        },
+                        {
+                          "term": "4 in C major",
+                          "definition": "F",
+                          "id": "u1-l2-p4-a1-3"
+                        },
+                        {
+                          "term": "5 in C major",
+                          "definition": "G",
+                          "id": "u1-l2-p4-a1-4"
+                        }
+                      ],
+                      "explanation": "Count up the white keys, starting with C as 1."
+                    },
+                    {
+                      "id": "u1-l2-p4-a2",
+                      "type": "categorize",
+                      "categories": [
+                        "Same in every key",
+                        "Depends on the key"
+                      ],
+                      "items": [
+                        {
+                          "text": "The recipe of whole and half steps",
+                          "category": "Same in every key",
+                          "id": "u1-l2-p4-a2-1"
+                        },
+                        {
+                          "text": "1 feels like home",
+                          "category": "Same in every key",
+                          "id": "u1-l2-p4-a2-2"
+                        },
+                        {
+                          "text": "Which letter is number 1",
+                          "category": "Depends on the key",
+                          "id": "u1-l2-p4-a2-3"
+                        },
+                        {
+                          "text": "How many black keys you need",
+                          "category": "Depends on the key",
+                          "id": "u1-l2-p4-a2-4"
+                        }
+                      ],
+                      "explanation": "The pattern is the constant. The letters are where you happen to start."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u1-l3",
+            "title": "Happy, sad and one little step",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l3-p1",
+                  "title": "Three notes make a chord",
+                  "markdown": "A **chord** is a few notes played together. The basic kind has three: take a scale, play 1, skip 2, play 3, skip 4, play 5.\n\nIn C that's **C, E and G**. Count the half steps: 4 from C to E, then 3 from E to G. That's a **major** chord, and most people would call it bright, or happy.\n\nNow lower the middle note by a single half step, from E to E flat. The gaps are now 3 and then 4. That's a **minor** chord. Most people would call it darker, or sad.\n\nTwo of the three notes didn't change. The whole mood swings on **one half step in the middle**."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l3-p2",
+                  "title": "Three notes make a chord check",
+                  "activities": [
+                    {
+                      "id": "u1-l3-p2-a1",
+                      "type": "categorize",
+                      "categories": [
+                        "Major",
+                        "Minor"
+                      ],
+                      "items": [
+                        {
+                          "text": "4 half steps, then 3",
+                          "category": "Major",
+                          "id": "u1-l3-p2-a1-1"
+                        },
+                        {
+                          "text": "C, E and G",
+                          "category": "Major",
+                          "id": "u1-l3-p2-a1-2"
+                        },
+                        {
+                          "text": "Often called bright",
+                          "category": "Major",
+                          "id": "u1-l3-p2-a1-3"
+                        },
+                        {
+                          "text": "3 half steps, then 4",
+                          "category": "Minor",
+                          "id": "u1-l3-p2-a1-4"
+                        },
+                        {
+                          "text": "C, E flat and G",
+                          "category": "Minor",
+                          "id": "u1-l3-p2-a1-5"
+                        },
+                        {
+                          "text": "Often called dark",
+                          "category": "Minor",
+                          "id": "u1-l3-p2-a1-6"
+                        }
+                      ],
+                      "explanation": "The bottom and top notes are the same. The one in the middle decides."
+                    },
+                    {
+                      "id": "u1-l3-p2-a2",
+                      "type": "numeric",
+                      "question": "A major chord is 4 half steps, then 3. How many half steps is it from the bottom note to the top one?",
+                      "answer": 7,
+                      "tolerance": 0,
+                      "unit": "half steps",
+                      "explanation": "4 + 3 = 7. A minor chord is 3 + 4, which is 7 as well. That's why their outer notes match."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l3-p3",
+                  "title": "Is minor always sad?",
+                  "markdown": "No. \"Minor means sad\" is a good first guess and a bad rule.\n\nSpeed, rhythm, volume and words all pull on the mood. A fast minor song with a big beat can be fierce, sly or a great night out. Plenty of dance music is minor. A slow major song can break your heart.\n\nA better way to put it: minor adds **shade**. What the shade means depends on everything around it."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l3-p4",
+                  "title": "Is minor always sad? check",
+                  "activities": [
+                    {
+                      "id": "u1-l3-p4-a1",
+                      "type": "scenario",
+                      "setup": "You're writing a song for a friend's birthday video. You have a slow tune in a major key.",
+                      "scenes": [
+                        {
+                          "text": "Your friend listens and says: \"It's nice, but the middle part should ache a bit. She moved away this year.\"",
+                          "choices": [
+                            {
+                              "text": "Play the whole thing slower",
+                              "outcome": "Now it's sleepy, not sad. The middle still sounds like the rest."
+                            },
+                            {
+                              "text": "Use minor chords in the middle part",
+                              "outcome": "There it is. The light goes down for a few seconds, then comes back up."
+                            },
+                            {
+                              "text": "Play the middle louder",
+                              "outcome": "Now the middle sounds proud. That's a different feeling."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u1-l3-p4-a1-1"
+                        },
+                        {
+                          "text": "\"Yes! But now the ending makes me sad too,\" she says. The last chord is still a minor one.",
+                          "choices": [
+                            {
+                              "text": "End on the major chord on 1",
+                              "outcome": "It comes home, and it's warm. She tears up, in the good way."
+                            },
+                            {
+                              "text": "Cut the ending",
+                              "outcome": "It just stops. She asks if the file is broken."
+                            }
+                          ],
+                          "correctIndex": 0,
+                          "id": "u1-l3-p4-a1-2"
+                        }
+                      ],
+                      "explanation": "Minor chords gave the middle its ache, and going home to 1 let it go again."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "title": "How chords tell a story",
+        "lessons": [
+          {
+            "id": "u2-l1",
+            "title": "Home, away and almost home",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l1-p1",
+                  "title": "Three chords with three jobs",
+                  "markdown": "You can build a chord on every note of a scale. Musicians name them with Roman numerals: **I, IV, V** and so on. Say \"one, four, five\".\n\nThree of them do most of the work:\n\n- **I is home.** It sounds settled.\n- **IV is away.** You've stepped outside. It's open and easy.\n- **V is almost home.** It leans, hard, toward I.\n\nIn C, those are C, F and G. Thousands of songs use nothing else.\n\nYou already know what V feels like. Sing \"Happy birthday dear so-and-so, happy birthday *to...*\" and stop there. The itch you feel is V, waiting for I."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l1-p2",
+                  "title": "Three chords with three jobs check",
+                  "activities": [
+                    {
+                      "id": "u2-l1-p2-a1",
+                      "type": "matching",
+                      "pairs": [
+                        {
+                          "term": "I",
+                          "definition": "Home. It sounds settled",
+                          "id": "u2-l1-p2-a1-1"
+                        },
+                        {
+                          "term": "IV",
+                          "definition": "Away from home, but relaxed",
+                          "id": "u2-l1-p2-a1-2"
+                        },
+                        {
+                          "term": "V",
+                          "definition": "Leaning hard toward home",
+                          "id": "u2-l1-p2-a1-3"
+                        }
+                      ],
+                      "explanation": "Home, away, almost home. Listen for it in the next song you hear."
+                    },
+                    {
+                      "id": "u2-l1-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "A song ends on V. How does it probably feel?",
+                      "options": [
+                        "Finished",
+                        "Unfinished, like a question",
+                        "Sad",
+                        "Louder"
+                      ],
+                      "correctIndex": 1,
+                      "explanation": "V points at I. Stop before you get there and listeners are left hanging. Some songs do it on purpose."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l1-p3",
+                  "title": "Why V pulls so hard",
+                  "markdown": "Add one more note to V and you get **V7**, and the pull gets even stronger.\n\nIn C, V7 is G, B, D and F. Look at two of those notes. **B** is a half step below C. **F** is a half step above E. Both are sitting right next door to notes in the home chord, and they badly want to move in.\n\nPlayed together, B and F also grate on each other. They're six half steps apart, exactly half an octave. That rub is **tension**. When they slide to C and E, it melts. That's **release**.\n\nTension and release is the engine under nearly all of this music. You'll hear it in hymns, blues and pop."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l1-p4",
+                  "title": "Why V pulls so hard check",
+                  "activities": [
+                    {
+                      "id": "u2-l1-p4-a1",
+                      "type": "ordering",
+                      "basis": "from settled, to tense, to settled again",
+                      "items": [
+                        "I: at home",
+                        "IV: step outside",
+                        "V: lean back toward home",
+                        "V7: lean harder",
+                        "I: home again"
+                      ],
+                      "explanation": "Each step adds a little more pull, until the last chord lets it go."
+                    },
+                    {
+                      "id": "u2-l1-p4-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "I is the chord that sounds like home.",
+                        "V7 has one more note than V.",
+                        "In C, the B in V7 is a half step below C.",
+                        "Tension is what you hear when V7 finally moves to I.",
+                        "Many songs use only I, IV and V."
+                      ],
+                      "mistakeIndex": 3,
+                      "correction": "Release is what you hear when V7 finally moves to I.",
+                      "explanation": "Tension is the lean. Release is the landing."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u2-l2",
+            "title": "Four chords, a thousand songs",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l2-p1",
+                  "title": "The progression you already know",
+                  "markdown": "A **progression** is a series of chords that repeats. One is so common that comedians have built whole acts around it:\n\n> I, V, vi, IV\n\nIn C: **C, G, A minor, F**. It's the opening of \"Let It Be.\" The small letters in *vi* mean that chord is minor.\n\nWhy does it work so well? Follow the jobs. You start at home. V leans, and you expect to go home. But it goes to **vi** instead, a minor chord that shares two of its three notes with I. It's like home with the lights off. Then IV opens the door, and round you go again.\n\nIt never quite settles, so it can loop forever."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l2-p2",
+                  "title": "The progression you already know check",
+                  "activities": [
+                    {
+                      "id": "u2-l2-p2-a1",
+                      "type": "ordering",
+                      "basis": "the order they're played in",
+                      "items": [
+                        "I: home",
+                        "V: leaning toward home",
+                        "vi: home with the lights off",
+                        "IV: the door opens"
+                      ],
+                      "explanation": "The surprise is the third chord. Your ear expects I and gets its darker cousin."
+                    },
+                    {
+                      "id": "u2-l2-p2-a2",
+                      "type": "numeric",
+                      "question": "The I chord in C is C, E, G. The vi chord is A, C, E. How many notes do they share?",
+                      "answer": 2,
+                      "tolerance": 0,
+                      "unit": "notes",
+                      "explanation": "C and E are in both. That's why one can stand in for the other."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l2-p3",
+                  "title": "Same chords, new order",
+                  "markdown": "Start the same four chords from a different spot and the mood changes:\n\n- **I, V, vi, IV** starts at home. It sounds sure of itself.\n- **vi, IV, I, V** starts in the dark. It sounds more dramatic.\n\nThey're the same four chords going round the same circle. Only the **front door** moved.\n\nIt's a cheap trick for writing, too. If your verse and chorus use the same chords and feel too alike, start one of them somewhere else."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l2-p4",
+                  "title": "Same chords, new order check",
+                  "activities": [
+                    {
+                      "id": "u2-l2-p4-a1",
+                      "type": "scenario",
+                      "setup": "Your band has a song that goes I, V, vi, IV the whole way through.",
+                      "scenes": [
+                        {
+                          "text": "The drummer says the verse and the chorus sound the same. You have ten minutes before the show.",
+                          "choices": [
+                            {
+                              "text": "Learn four new chords",
+                              "outcome": "Two of you are still learning them when the lights go up."
+                            },
+                            {
+                              "text": "Start the verse on vi instead",
+                              "outcome": "The verse is moodier now, and the chorus sounds like the sun coming out. Nobody had to learn a new chord."
+                            },
+                            {
+                              "text": "Play the chorus twice as fast",
+                              "outcome": "The singer runs out of air by the second line."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l2-p4-a1-1"
+                        },
+                        {
+                          "text": "Last chorus. You want the crowd to know it's the end.",
+                          "choices": [
+                            {
+                              "text": "Finish on I and let it ring",
+                              "outcome": "The room lands with you. Big cheer."
+                            },
+                            {
+                              "text": "Finish on V",
+                              "outcome": "Everyone waits for one more chord. Somebody coughs."
+                            }
+                          ],
+                          "correctIndex": 0,
+                          "id": "u2-l2-p4-a1-2"
+                        }
+                      ],
+                      "explanation": "Where you start sets the mood. Where you stop tells people it's over."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u2-l3",
+            "title": "Blues, jazz and your own ears",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l3-p1",
+                  "title": "Twelve bars of blues",
+                  "markdown": "A **bar** is a small chunk of time, most often four beats: *one, two, three, four*. The **12-bar blues** is a twelve-bar loop with a fixed plan:\n\n| Bars | Chords |\n| --- | --- |\n| 1 to 4 | I, I, I, I |\n| 5 to 8 | IV, IV, I, I |\n| 9 to 12 | V, IV, I, I |\n\nIt works like telling someone a story. Say a thing. Say it again with a twist. Then deliver the punch line.\n\nBecause everyone knows the plan, strangers can walk on stage, agree on a key, and play together."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l3-p2",
+                  "title": "Twelve bars of blues check",
+                  "activities": [
+                    {
+                      "id": "u2-l3-p2-a1",
+                      "type": "numeric",
+                      "question": "In the 12-bar plan above, how many bars are spent on the I chord?",
+                      "answer": 8,
+                      "tolerance": 0,
+                      "unit": "bars",
+                      "explanation": "Four in the first row, two in the second and two in the third. The blues spends most of its time at home."
+                    },
+                    {
+                      "id": "u2-l3-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "You're sitting in on a 12-bar blues in A. It's bar 5. Which chord do you play?",
+                      "options": [
+                        "I",
+                        "IV",
+                        "V",
+                        "vi"
+                      ],
+                      "correctIndex": 1,
+                      "explanation": "Bars 5 and 6 are IV. That's the first time the song leaves home."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l3-p3",
+                  "title": "Jazz likes to take the stairs",
+                  "markdown": "Jazz loves one move above all: **ii, V, I**. Say \"two, five, one.\"\n\nIn C that's **D minor 7, G7, C major 7**. It's the same tension and release you know, with one more step before it. *ii* sets up V, V leans on I, and I lands.\n\nThe 7s mean each chord has a fourth note. It makes them richer, a bit like adding cream.\n\nNow the real lesson. Put on a song you love and ask three things:\n\n1. Where is **home**?\n2. When do you feel it **lean**?\n3. Does it **land**, or does it dodge?\n\nYou don't need to name a single chord. If you can hear those three, you can hear how the song works."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l3-p4",
+                  "title": "Jazz likes to take the stairs check",
+                  "activities": [
+                    {
+                      "id": "u2-l3-p4-a1",
+                      "type": "categorize",
+                      "categories": [
+                        "Tension",
+                        "Release"
+                      ],
+                      "items": [
+                        {
+                          "text": "V7 before the last chord",
+                          "category": "Tension",
+                          "id": "u2-l3-p4-a1-1"
+                        },
+                        {
+                          "text": "B and F played together",
+                          "category": "Tension",
+                          "id": "u2-l3-p4-a1-2"
+                        },
+                        {
+                          "text": "Landing on I",
+                          "category": "Release",
+                          "id": "u2-l3-p4-a1-3"
+                        },
+                        {
+                          "text": "F sliding down to E in the home chord",
+                          "category": "Release",
+                          "id": "u2-l3-p4-a1-4"
+                        }
+                      ],
+                      "explanation": "Tension asks and release answers."
+                    },
+                    {
+                      "id": "u2-l3-p4-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "A 12-bar blues uses mainly I, IV and V.",
+                        "In jazz, ii often sets up V.",
+                        "In C, ii-V-I is D minor 7, G7, C major 7.",
+                        "Jazz stops using tension and release.",
+                        "The 7 means the chord has a fourth note."
+                      ],
+                      "mistakeIndex": 3,
+                      "correction": "Jazz still runs on tension and release, often in longer chains.",
+                      "explanation": "ii-V-I is tension and release with an extra step before it."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

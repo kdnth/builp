@@ -212,11 +212,37 @@ Write an `explanation` for every activity. The learner reads it after they \
 answer, so it should teach, not repeat the answer."""
 
 
+# Only for courses without code, along with LessonContentWithGames.
+_GAME_RULES = """Three more kinds of activity suit this subject:
+
+- scenario: a short story where the learner decides what to do and sees what \
+comes of it. One choice in each scene is clearly best by what the lesson \
+taught. The others are things a real beginner would do, never silly. Each \
+scene carries on from the best choice of the one before.
+- spotMistake: the wrong sentence is a believable misunderstanding of this \
+lesson, wrong by what the lesson says. Every other sentence is fully right. Do \
+not hint at which one it is.
+- estimate: a real quantity that surprises people, taught in the lesson. Put \
+the answer somewhere other than the middle or the ends of the slider.
+
+Make practice something to look forward to. Include at least one of these \
+three in every lesson. When a lesson has 3 or more activities, use at least 3 \
+different types and no more than 2 multipleChoice. A procedure, a \
+conversation, or a turning point in history makes a good scenario. Set them \
+in real situations, with real names, places, and amounts."""
+
+
+def uses_games(plan: CoursePlan) -> bool:
+    return plan.code_practice_policy == "none"
+
+
 def _lesson_system_message(
     plan: CoursePlan, reading_style: ReadingStyle
 ) -> SystemMessage:
     parts = [_LESSON_SYSTEM, READING_STYLE_PLAN[reading_style]]
-    if plan.code_practice_policy != "none":
+    if uses_games(plan):
+        parts.append(_GAME_RULES)
+    else:
         parts += [
             f"Write code examples in {LANGUAGE_NAMES[plan.code_practice_policy]}.",
             _CODE_PRACTICE_RULES[plan.code_practice_policy],

@@ -58,6 +58,14 @@ uv run alembic upgrade head
 Always read the generated migration before running it. Autogenerate is a
 starting point, not a guarantee.
 
+### Starter courses
+
+`content/` holds hand-written courses. A migration adds each one once, for the
+verified author, so later edits and deletes in the app stick. Changing a file
+does not change a course that is already live. To add another, put its file in
+`content/` and copy `a7d2e5b9c310_add_first_general_courses.py` with a new
+course id. Tests check that every file is one the app would accept.
+
 ## API shape
 
 - `GET /api/courses?q=&tag=` - list courses (id, title, unit/lesson count, tags, owner). No auth. `q` matches the title, `tag` filters to an exact tag.

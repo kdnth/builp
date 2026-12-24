@@ -78,7 +78,7 @@ def test_a_course_takes_one_call_per_lesson_plus_two(api, db):
 def test_calls_are_held_to_the_schema_and_share_a_cached_prompt(api, db):
     _run_job(db)
 
-    lessons = [body for kind, body in api.requests if kind == "LessonContent"]
+    lessons = [body for kind, body in api.requests if kind == "LessonContentWithGames"]
     assert all(b["output_config"]["format"]["type"] == "json_schema" for b in lessons)
     assert all(b["max_tokens"] <= 32_000 for b in lessons)
     systems = {json.dumps(body["system"]) for body in lessons}
@@ -118,12 +118,12 @@ def test_stringified_and_half_broken_output_still_makes_a_course(api, db):
     activities.append({"type": "ordering", "items": ["1"]})
     lesson["sections"][0]["activities"] = json.dumps(activities)
     lesson["sections"] = json.dumps(lesson["sections"])
-    api.respond = _answer_with(LessonContent=lesson)
+    api.respond = _answer_with(LessonContentWithGames=lesson)
 
     job = _run_job(db)
 
     assert job.status == "succeeded"
-    assert api.count("LessonContent") == 2
+    assert api.count("LessonContentWithGames") == 2
     pages = db.get(Course, job.course_id).data["units"][0]["lessons"][0]["pages"]
     assert [page["kind"] for page in pages] == ["written", "interactive"]
     assert len(pages[1]["practice"]["activities"]) == 1
@@ -212,7 +212,7 @@ def test_running_out_of_budget_keeps_the_lessons_already_written(api, db, monkey
     job = _run_job(db, lessons_per_unit=3)
 
     assert job.status == "succeeded"
-    assert api.count("LessonContent") == 2
+    assert api.count("LessonContentWithGames") == 2
 
 
 def test_sanitize_error_redacts_secret_values():
@@ -228,3 +228,21 @@ def test_sanitize_error_ignores_empty_secret_inputs():
     sanitized = _sanitize_error(message, secrets=["", "   "])
 
     assert sanitized == message
+
+
+@pytest.mark.parametrize(
+    ("policy", "schema"),
+    [("none", "LessonContentWithGames"), ("python", "LessonContent")],
+)
+def test_only_courses_without_code_are_offered_the_games(api, db, policy, schema):
+    api.respond = _answer_with(CoursePlan=plan_answer(code_practice_policy=policy))
+
+    course_type = "general" if policy == "none" else "programming"
+    assert _run_job(db, course_type=course_type).status == "succeeded"
+
+    lessons = [body for kind, body in api.requests if kind.startswith("Lesson")]
+    assert {kind for kind, _ in api.requests if kind.startswith("Lesson")} == {schema}
+    offered = policy == "none"
+    for body in lessons:
+        assert ("spotMistake" in json.dumps(body["output_config"])) is offered
+        assert ("spotMistake" in json.dumps(body["system"])) is offered

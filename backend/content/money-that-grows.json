@@ -1,0 +1,669 @@
+{
+  "tags": [
+    "money",
+    "life skills"
+  ],
+  "course": {
+    "id": "money-that-grows",
+    "title": "Money That Grows: Interest, Debt and Time",
+    "courseType": "general",
+    "cover": {
+      "art": "coin",
+      "color": "green"
+    },
+    "units": [
+      {
+        "id": "u1",
+        "title": "How money grows",
+        "lessons": [
+          {
+            "id": "u1-l1",
+            "title": "Interest on interest",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l1-p1",
+                  "title": "The snowball",
+                  "markdown": "Put $100 somewhere that pays 5% a year. After a year you have $105. So after two years you have $110, right?\n\nNot quite. You have **$110.25**.\n\nIn the second year you earn 5% on $105, not on $100. The extra 25 cents is **interest on your interest**. That's compounding, and 25 cents is how it always looks at first: too small to care about.\n\nThen it isn't. Leave that $100 alone and it grows by $5 in the first year, and by more every year after that. It's a snowball. It isn't rolling faster. There's just more snow for new snow to stick to."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l1-p2",
+                  "title": "The snowball check",
+                  "activities": [
+                    {
+                      "id": "u1-l1-p2-a1",
+                      "type": "numeric",
+                      "question": "You have $200 in an account that pays 10% a year. How much is there after two years?",
+                      "answer": 242,
+                      "tolerance": 0,
+                      "unit": "dollars",
+                      "explanation": "Year one: 200 + 20 = 220. Year two: 10% of 220 is 22, so 242."
+                    },
+                    {
+                      "id": "u1-l1-p2-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "Interest is a percentage of what's in the account.",
+                        "In year one, $100 at 5% earns $5.",
+                        "In year two it earns $5 again, because the rate didn't change.",
+                        "The longer you leave it, the bigger each year's interest gets."
+                      ],
+                      "mistakeIndex": 2,
+                      "correction": "In year two it earns $5.25, because there is more in the account.",
+                      "explanation": "The rate stayed the same. The amount it applies to went up."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l1-p3",
+                  "title": "The rule of 72",
+                  "markdown": "Want to know how long money takes to **double**? Divide 72 by the interest rate.\n\n- At 3%, 72 ÷ 3 = **24 years**\n- At 6%, 72 ÷ 6 = **12 years**\n- At 8%, 72 ÷ 8 = **9 years**\n\nIt's a shortcut, not exact math, but it's close enough to do in your head while somebody is trying to sell you something.\n\nIt works on anything that grows by a percentage. That includes debt."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l1-p4",
+                  "title": "The rule of 72 check",
+                  "activities": [
+                    {
+                      "id": "u1-l1-p4-a1",
+                      "type": "numeric",
+                      "question": "Using the rule of 72, about how many years does money take to double at 4%?",
+                      "answer": 18,
+                      "tolerance": 0,
+                      "unit": "years",
+                      "explanation": "72 ÷ 4 = 18."
+                    },
+                    {
+                      "id": "u1-l1-p4-a2",
+                      "type": "estimate",
+                      "question": "A credit card charges 24% a year. If you paid nothing, about how many years until you owed double?",
+                      "min": 1,
+                      "max": 20,
+                      "step": 1,
+                      "answer": 3,
+                      "tolerance": 1,
+                      "unit": "years",
+                      "explanation": "72 ÷ 24 = 3. The same rule that grows savings slowly grows card debt very fast."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u1-l2",
+            "title": "Why starting early beats starting big",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l2-p1",
+                  "title": "Time does the heavy lifting",
+                  "markdown": "Say two friends each put away **$200 a month**, and it grows 7% a year.\n\n- **Maya** does it for 40 years. She puts in $96,000 and ends up with about **$525,000**.\n- **Leo** starts ten years later and does it for 30 years. He puts in $72,000 and ends up with about **$244,000**.\n\nMaya put in $24,000 more than Leo. She ended up with about **$281,000** more.\n\nThose last ten years aren't worth more because she tried harder. They're worth more because her snowball was already huge when they started.\n\nOne honest note: nobody pays you a steady 7%. Investments go up and down, and some years they lose money. The picture is real, but the road is bumpy."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l2-p2",
+                  "title": "Time does the heavy lifting check",
+                  "activities": [
+                    {
+                      "id": "u1-l2-p2-a1",
+                      "type": "estimate",
+                      "question": "Someone saves $200 a month for 30 years at 7% a year. They put in $72,000 themselves. About how much do they end up with?",
+                      "min": 72000,
+                      "max": 500000,
+                      "step": 1000,
+                      "answer": 244000,
+                      "tolerance": 25000,
+                      "unit": "$",
+                      "explanation": "About $244,000. More than two thirds of it is growth."
+                    },
+                    {
+                      "id": "u1-l2-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "Why did Maya end up with so much more than Leo?",
+                      "options": [
+                        "She got a better rate",
+                        "She put in far more each month",
+                        "Her money had ten more years to grow",
+                        "She was lucky with the timing"
+                      ],
+                      "correctIndex": 2,
+                      "explanation": "Same rate and same monthly amount. The difference is time."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l2-p3",
+                  "title": "Start small, on purpose",
+                  "markdown": "If you wait until you can save \"a proper amount,\" you wait through your most valuable years.\n\nWhat works is smaller and duller:\n\n1. **Pick an amount you won't notice.** $20 counts.\n2. **Make it automatic**, on payday, so there's nothing to decide.\n3. **Raise it when your pay goes up**, before you get used to the extra.\n\nThe first step is not about the $20. It's about being someone whose money moves by itself."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l2-p4",
+                  "title": "Start small, on purpose check",
+                  "activities": [
+                    {
+                      "id": "u1-l2-p4-a1",
+                      "type": "scenario",
+                      "setup": "It's your first real paycheck. Rent is paid, and there's about $150 you could do something with.",
+                      "scenes": [
+                        {
+                          "text": "You'd like to start saving, but $150 a month doesn't feel like it would change your life.",
+                          "choices": [
+                            {
+                              "text": "Wait until you earn more",
+                              "outcome": "Three years later you earn more. You also spend more. You haven't started."
+                            },
+                            {
+                              "text": "Set up $50 a month, automatically",
+                              "outcome": "You forget about it in a week. By December there's $600 you never missed."
+                            },
+                            {
+                              "text": "Save all $150",
+                              "outcome": "It works until the car needs tires. You take it all back out and feel like you failed."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u1-l2-p4-a1-1"
+                        },
+                        {
+                          "text": "A year on, you get a raise: $200 more a month.",
+                          "choices": [
+                            {
+                              "text": "Send half of the raise to savings before you see it",
+                              "outcome": "You still feel richer, and you now save $150 a month."
+                            },
+                            {
+                              "text": "Enjoy it now and sort out savings later",
+                              "outcome": "By spring you can't say where it goes."
+                            }
+                          ],
+                          "correctIndex": 0,
+                          "id": "u1-l2-p4-a1-2"
+                        }
+                      ],
+                      "explanation": "Neither choice took much willpower. The money moved before you could spend it."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u1-l3",
+            "title": "The quiet thief",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l3-p1",
+                  "title": "What inflation does",
+                  "markdown": "Prices creep up. That's **inflation**. At 3% a year you'd hardly see it from one month to the next.\n\nBut the rule of 72 works here too. At 3%, prices double in about **24 years**. Groceries that cost $100 now would cost about $200.\n\nTurn it around and it's more worrying. **$100 in a drawer** is still $100 in 24 years. It just buys half as much.\n\nSo money has two numbers: what it **says**, and what it **buys**. Only the second one matters."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l3-p2",
+                  "title": "What inflation does check",
+                  "activities": [
+                    {
+                      "id": "u1-l3-p2-a1",
+                      "type": "numeric",
+                      "question": "Your savings earn 5% this year. Prices go up 3%. By about how many percent did your buying power grow?",
+                      "answer": 2,
+                      "tolerance": 0,
+                      "unit": "%",
+                      "explanation": "5 - 3 = 2. That's close enough for small numbers, and it's the figure that counts."
+                    },
+                    {
+                      "id": "u1-l3-p2-a2",
+                      "type": "categorize",
+                      "categories": [
+                        "Loses buying power at 3% inflation",
+                        "Keeps up or gains"
+                      ],
+                      "items": [
+                        {
+                          "text": "Cash in a drawer",
+                          "category": "Loses buying power at 3% inflation",
+                          "id": "u1-l3-p2-a2-1"
+                        },
+                        {
+                          "text": "An account that pays 0.5%",
+                          "category": "Loses buying power at 3% inflation",
+                          "id": "u1-l3-p2-a2-2"
+                        },
+                        {
+                          "text": "An account that pays 4%",
+                          "category": "Keeps up or gains",
+                          "id": "u1-l3-p2-a2-3"
+                        },
+                        {
+                          "text": "A wage that rises 3% a year",
+                          "category": "Keeps up or gains",
+                          "id": "u1-l3-p2-a2-4"
+                        }
+                      ],
+                      "explanation": "Anything growing slower than prices is shrinking, even when the number goes up."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u1-l3-p3",
+                  "title": "Safe from what?",
+                  "markdown": "\"Safe\" can mean two things, and they pull in opposite directions.\n\n- **Safe from ups and downs:** a savings account. You know what you'll have next month.\n- **Safe from inflation:** things that tend to grow faster than prices over decades, like a broad mix of stocks. Next month is anybody's guess.\n\nThe usual way to choose is by **when you need the money**. Soon, say within a few years? You can't afford a bad year, so keep it steady. Not for decades? A bad year has time to heal, and inflation is the bigger danger."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u1-l3-p4",
+                  "title": "Safe from what? check",
+                  "activities": [
+                    {
+                      "id": "u1-l3-p4-a1",
+                      "type": "matching",
+                      "pairs": [
+                        {
+                          "term": "Rent due in three weeks",
+                          "definition": "A checking account",
+                          "id": "u1-l3-p4-a1-1"
+                        },
+                        {
+                          "term": "An emergency fund",
+                          "definition": "A savings account you can reach quickly",
+                          "id": "u1-l3-p4-a1-2"
+                        },
+                        {
+                          "term": "Retirement, 35 years away",
+                          "definition": "Investments with time to recover",
+                          "id": "u1-l3-p4-a1-3"
+                        }
+                      ],
+                      "explanation": "The question behind each one is the same: when will you need it?"
+                    },
+                    {
+                      "id": "u1-l3-p4-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "Inflation means the same money buys less over time.",
+                        "At 3% a year, prices double in roughly 24 years.",
+                        "Cash in a drawer is safe from inflation because the amount never changes.",
+                        "Money you need next month should be somewhere steady."
+                      ],
+                      "mistakeIndex": 2,
+                      "correction": "Cash in a drawer loses to inflation because the amount never changes.",
+                      "explanation": "The amount stays the same while prices climb. That's exactly the problem."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "u2",
+        "title": "When it works against you",
+        "lessons": [
+          {
+            "id": "u2-l1",
+            "title": "Debt is the snowball in reverse",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l1-p1",
+                  "title": "The other side of compounding",
+                  "markdown": "When you owe money, compounding works for **the lender**.\n\nSay you owe $3,000 on a card that charges 24% a year. That's 2% a month, or **$60 in interest** for the first month. If you pay $75, only $15 of it touches what you owe. The other $60 just keeps the lights on.\n\nKeep paying $75 and it takes about **82 months**. That's almost seven years, and you'll have paid around $6,100 for $3,000 worth of things.\n\nPay $150 instead and it's gone in about **26 months**, for around $3,900. You doubled the payment. The time didn't halve. It fell by more than two thirds."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l1-p2",
+                  "title": "The other side of compounding check",
+                  "activities": [
+                    {
+                      "id": "u2-l1-p2-a1",
+                      "type": "numeric",
+                      "question": "You owe $2,000 at 2% a month, and you pay $100. How much of that first payment goes toward the $2,000 itself?",
+                      "answer": 60,
+                      "tolerance": 0,
+                      "unit": "dollars",
+                      "explanation": "Interest is 2% of 2,000, which is $40. The other $60 lowers what you owe."
+                    },
+                    {
+                      "id": "u2-l1-p2-a2",
+                      "type": "estimate",
+                      "question": "You owe $3,000 at 24% a year and pay $75 a month. In total, about how much will you pay back?",
+                      "min": 3000,
+                      "max": 12000,
+                      "step": 100,
+                      "answer": 6100,
+                      "tolerance": 500,
+                      "unit": "$",
+                      "explanation": "Around $6,100. Slightly more than double, because most of each early payment is interest."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l1-p3",
+                  "title": "Good debt, bad debt?",
+                  "markdown": "You'll hear debt sorted into \"good\" and \"bad.\" A more useful pair of questions:\n\n1. **What's the rate?** 4% and 24% are different animals.\n2. **What's left when it's paid off?** A home or a trade, or a dinner you've forgotten?\n\nA low rate on something that lasts can make sense. A high rate on something that doesn't is a leak.\n\nAnd there's a catch to watch for: **\"only $40 a month.\"** The monthly payment is the number sellers want you to look at. Ask for the **total**."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l1-p4",
+                  "title": "Good debt, bad debt? check",
+                  "activities": [
+                    {
+                      "id": "u2-l1-p4-a1",
+                      "type": "scenario",
+                      "setup": "Your phone just died. The store has the one you want.",
+                      "scenes": [
+                        {
+                          "text": "\"It's only $45 a month,\" says the salesperson, smiling. What do you ask?",
+                          "choices": [
+                            {
+                              "text": "\"Can you do $40?\"",
+                              "outcome": "Sure! They stretch it over more months. You pay less each month and more overall."
+                            },
+                            {
+                              "text": "\"What does it cost in total?\"",
+                              "outcome": "A pause. It's $1,620 over three years. The same phone is $1,100 to buy outright."
+                            },
+                            {
+                              "text": "\"Where do I sign?\"",
+                              "outcome": "You find out the total a year later, from a letter."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l1-p4-a1-1"
+                        },
+                        {
+                          "text": "You have $400 saved. Last year's model is $380 and does everything you need.",
+                          "choices": [
+                            {
+                              "text": "Buy last year's model",
+                              "outcome": "It rings, it takes photos, and nothing is due next month."
+                            },
+                            {
+                              "text": "Take the new one, on the plan",
+                              "outcome": "It's lovely. So is the one that comes out next year, while you're still paying for this one."
+                            }
+                          ],
+                          "correctIndex": 0,
+                          "id": "u2-l1-p4-a1-2"
+                        }
+                      ],
+                      "explanation": "The monthly number hides the total. Once you'd asked for it, the choice was easier."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u2-l2",
+            "title": "Climbing out",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l2-p1",
+                  "title": "Two ways to pay off several debts",
+                  "markdown": "First, pay at least the **minimum on everything**. Missing one means fees, and it hurts your credit.\n\nThen put every spare dollar on **one** debt. Which one?\n\n- **Highest rate first** (people call it the *avalanche*). It costs you the least overall.\n- **Smallest balance first** (the *snowball*). You finish one quickly, which feels great and keeps you going.\n\nThe math says avalanche. But a plan you stick to beats a perfect plan you drop in March. If you need an early win, take it.\n\nEither way, when one debt is gone, **move its whole payment to the next one**. Don't let that money wander off."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l2-p2",
+                  "title": "Two ways to pay off several debts check",
+                  "activities": [
+                    {
+                      "id": "u2-l2-p2-a1",
+                      "type": "matching",
+                      "pairs": [
+                        {
+                          "term": "Avalanche",
+                          "definition": "Highest rate first",
+                          "id": "u2-l2-p2-a1-1"
+                        },
+                        {
+                          "term": "Snowball",
+                          "definition": "Smallest balance first",
+                          "id": "u2-l2-p2-a1-2"
+                        },
+                        {
+                          "term": "Minimum payment",
+                          "definition": "The least you must pay to avoid fees",
+                          "id": "u2-l2-p2-a1-3"
+                        }
+                      ],
+                      "explanation": "Both plans start with the minimums. They only differ in where the spare money goes."
+                    },
+                    {
+                      "id": "u2-l2-p2-a2",
+                      "type": "multipleChoice",
+                      "question": "Sam owes $400 at 10% and $5,000 at 25%. Sam wants to pay the least interest overall. Where should the spare money go?",
+                      "options": [
+                        "The $400 debt",
+                        "The $5,000 debt",
+                        "Half to each",
+                        "Neither, save it"
+                      ],
+                      "correctIndex": 1,
+                      "explanation": "25% is costing far more. Paying off the $400 first would feel good, but it's not what Sam asked for."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l2-p3",
+                  "title": "Keep a small cushion",
+                  "markdown": "It sounds backwards to save while you owe money. But think about what happens without a cushion: the car breaks, you've no cash, and it goes on the card. You're back where you started, and now you're discouraged too.\n\nSo many people start with a **small emergency fund**, perhaps a few hundred dollars up to a month's costs. Then they go hard at expensive debt. Then they build the cushion up to **three to six months** of what they need to live on.\n\nIt's not there to earn anything. It's there so that bad luck stays a bad day and doesn't turn into a bad year."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l2-p4",
+                  "title": "Keep a small cushion check",
+                  "activities": [
+                    {
+                      "id": "u2-l2-p4-a1",
+                      "type": "ordering",
+                      "basis": "what a common plan does first to last",
+                      "items": [
+                        "Pay the minimum on every debt",
+                        "Save a small cushion",
+                        "Pay off the highest-rate debt",
+                        "Build the cushion to a few months of costs"
+                      ],
+                      "explanation": "The small cushion comes early because it stops the next surprise from becoming new debt."
+                    },
+                    {
+                      "id": "u2-l2-p4-a2",
+                      "type": "numeric",
+                      "question": "Your basic costs are $2,100 a month. How much is a three-month cushion?",
+                      "answer": 6300,
+                      "tolerance": 0,
+                      "unit": "dollars",
+                      "explanation": "2,100 × 3 = 6,300. Count what you need, not what you usually spend."
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "u2-l3",
+            "title": "Spotting a bad deal",
+            "pages": [
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l3-p1",
+                  "title": "If it sounds too good",
+                  "markdown": "You now have a tool most scams can't survive: a feel for what growth looks like.\n\nIf someone promises **1% a day**, run it through the rule of 72. Money that doubles every 72 days would turn $1,000 into $32,000 in a year. If that were real, they wouldn't need your $1,000.\n\nWarning signs that travel together:\n\n- **\"Guaranteed\"** and **\"high return\"** in the same sentence\n- **Hurry:** the offer ends tonight\n- **Secrecy:** don't tell your bank, or your family\n- **Odd payments:** gift cards, crypto, a wire to a stranger\n\nReal investments can wait until Thursday. Scams can't."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l3-p2",
+                  "title": "If it sounds too good check",
+                  "activities": [
+                    {
+                      "id": "u2-l3-p2-a1",
+                      "type": "categorize",
+                      "categories": [
+                        "Walk away",
+                        "Normal"
+                      ],
+                      "items": [
+                        {
+                          "text": "Guaranteed 10% a month",
+                          "category": "Walk away",
+                          "id": "u2-l3-p2-a1-1"
+                        },
+                        {
+                          "text": "Pay with gift cards",
+                          "category": "Walk away",
+                          "id": "u2-l3-p2-a1-2"
+                        },
+                        {
+                          "text": "You must decide tonight",
+                          "category": "Walk away",
+                          "id": "u2-l3-p2-a1-3"
+                        },
+                        {
+                          "text": "The value may go down as well as up",
+                          "category": "Normal",
+                          "id": "u2-l3-p2-a1-4"
+                        },
+                        {
+                          "text": "Here are the fees, in writing",
+                          "category": "Normal",
+                          "id": "u2-l3-p2-a1-5"
+                        },
+                        {
+                          "text": "Take a week to think it over",
+                          "category": "Normal",
+                          "id": "u2-l3-p2-a1-6"
+                        }
+                      ],
+                      "explanation": "Honest offers tell you about the risk and give you time. Scams do the opposite."
+                    },
+                    {
+                      "id": "u2-l3-p2-a2",
+                      "type": "spotMistake",
+                      "segments": [
+                        "All investments carry some risk.",
+                        "A guaranteed high return is a sign that a company is confident.",
+                        "Being rushed is a reason to slow down.",
+                        "You can always check a company with your state or national regulator."
+                      ],
+                      "mistakeIndex": 1,
+                      "correction": "A guaranteed high return is a sign that something is wrong.",
+                      "explanation": "Nobody can promise a high return with no risk. It's the oldest line there is."
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "written",
+                "written": {
+                  "id": "u2-l3-p3",
+                  "title": "The whole course on one card",
+                  "markdown": "1. **Growth builds on growth.** Give it time.\n2. **72 ÷ the rate** tells you when it doubles.\n3. **Start small and make it automatic.**\n4. **Prices grow too.** Ask what money buys.\n5. **High-rate debt** is the same force, against you.\n6. **Ask for the total**, never just the monthly.\n7. **Guaranteed plus high** means no.\n\nThis course explains how things work. It can't tell you what's right for your own situation. For a big decision, talk to someone who'll look at yours, and ask how they get paid."
+                }
+              },
+              {
+                "kind": "interactive",
+                "practice": {
+                  "id": "u2-l3-p4",
+                  "title": "The whole course on one card check",
+                  "activities": [
+                    {
+                      "id": "u2-l3-p4-a1",
+                      "type": "scenario",
+                      "setup": "Your cousin Dev calls. He's excited.",
+                      "scenes": [
+                        {
+                          "text": "\"There's this fund. Guaranteed 8% a month! But I have to join by midnight.\" What do you say?",
+                          "choices": [
+                            {
+                              "text": "\"8% a month? Let's work that out.\"",
+                              "outcome": "72 ÷ 8 is 9. It would double every nine months. \"Huh,\" says Dev. \"That's... a lot.\""
+                            },
+                            {
+                              "text": "\"Put in a little and see\"",
+                              "outcome": "The app says his $500 is now $540. Thrilled, he puts in $3,000."
+                            },
+                            {
+                              "text": "\"You're an idiot\"",
+                              "outcome": "He hangs up and joins anyway."
+                            }
+                          ],
+                          "correctIndex": 0,
+                          "id": "u2-l3-p4-a1-1"
+                        },
+                        {
+                          "text": "\"But my friend really got paid,\" he says.",
+                          "choices": [
+                            {
+                              "text": "\"Then it must be real\"",
+                              "outcome": "Early members often do get paid, with the money of later ones. Dev would be a later one."
+                            },
+                            {
+                              "text": "\"Ask them to wait a week. If it's real, it'll still be there\"",
+                              "outcome": "He asks. They call him six times that night, angrier each time. That settles it."
+                            }
+                          ],
+                          "correctIndex": 1,
+                          "id": "u2-l3-p4-a1-2"
+                        }
+                      ],
+                      "explanation": "You didn't need to know anything about the fund. The rule of 72 and one week of patience did the work."
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

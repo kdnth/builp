@@ -31,6 +31,7 @@ CoverArt = Literal[
     "virus",
     "heart",
     "leaf",
+    "paw",
     "moon",
     "globe",
     "speech",
@@ -66,7 +67,8 @@ ART_GUIDE = (
     "money, business. bars: statistics, data. shapes: math, geometry. atom: "
     "physics. flask: chemistry, general science. virus: disease, cells, "
     "microbes. heart: health, the body, relationships. leaf: plants, nature, "
-    "climate. moon: space, astronomy. globe: geography, travel, politics. "
+    "climate. paw: pets, animals. moon: space, astronomy. globe: geography, "
+    "travel, politics. "
     "speech: languages, talking. music: music, instruments. palette: art, "
     "design. camera: photography, film. food: cooking, nutrition. ball: "
     "sports, fitness, games. column: history, philosophy, architecture. "
@@ -95,7 +97,8 @@ _KEYWORDS: tuple[tuple[CoverArt, str], ...] = (
     ("flask", "chemistry|chemical|science|lab"),
     ("virus", "vaccine|virus|bacteria|cell|immune|disease|biology|dna|genetic"),
     ("heart", "health|anatomy|medical|medicine|nursing|first aid|heart|relationship"),
-    ("leaf", "plant|garden(?:ing)?|tree|climate|ecolog(?:y|ical)|nature|animal"),
+    ("leaf", "plant|garden(?:ing)?|tree|climate|ecolog(?:y|ical)|nature"),
+    ("paw", "dog|cat|pupp(?:y|ie)|kitten|pet|animal|wildlife|horse|bird"),
     ("moon", "moon|space|astronomy|planet|star|solar"),
     ("music", "music|guitar|piano|drum|chord|singing|jazz|song"),
     (

@@ -22,7 +22,7 @@ from app.agent.schemas import (
     GeneratedNumericActivity,
     LessonContent,
 )
-from app.schemas.course import CodeLanguage
+from app.schemas.course import CodeLanguage, estimate_problem
 
 
 def _function_name(signature: str) -> str:
@@ -305,6 +305,44 @@ def activity_problem(activity: GeneratedActivity) -> str | None:
         if not activity.question.strip():
             return "the question is empty"
         return check_numeric_consistency(activity)
+    elif activity.type == "scenario":
+        if not activity.setup.strip():
+            return "the setup is empty"
+        for scene in activity.scenes:
+            texts = [choice.text for choice in scene.choices]
+            outcomes = [choice.outcome for choice in scene.choices]
+            if not all(text.strip() for text in [scene.text, *texts, *outcomes]):
+                return "part of a scene is empty"
+            if _has_duplicates(texts):
+                return "two choices are the same"
+            if not 0 <= scene.correct_index < len(scene.choices):
+                return "correct_index is out of range"
+    elif activity.type == "spotMistake":
+        if not all(segment.strip() for segment in activity.segments):
+            return "a sentence is empty"
+        if not 0 <= activity.mistake_index < len(activity.segments):
+            return "mistake_index is out of range"
+        if not activity.correction.strip():
+            return "the correction is empty"
+        if _has_duplicates(
+            [activity.segments[activity.mistake_index], activity.correction]
+        ):
+            return "the correction is the same as the mistake"
+    elif activity.type == "estimate":
+        if not activity.question.strip():
+            return "the question is empty"
+        if activity.slider_step <= 0:
+            return "slider_step is not above zero"
+        width = activity.slider_max - activity.slider_min
+        if activity.tolerance > width / 4:
+            return "almost any guess would count as right"
+        return estimate_problem(
+            low=activity.slider_min,
+            high=activity.slider_max,
+            step=activity.slider_step,
+            answer=activity.answer,
+            tolerance=activity.tolerance,
+        )
     return None
 
 
