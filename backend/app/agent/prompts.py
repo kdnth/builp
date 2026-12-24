@@ -115,9 +115,8 @@ def _size_instruction(num_units: int | None, lessons_per_unit: int | None) -> st
         )
     else:
         size = (
-            f"you decide. Use at most {limits.lessons} lessons in all, in at most "
-            f"{limits.units} units of at most {limits.lessons_per_unit} lessons. "
-            "Units may differ in length."
+            f"you decide. Use at most {limits.units} units of at most "
+            f"{limits.lessons_per_unit} lessons. Units may differ in length."
         )
     return (
         f"Size: {size} Choose what this topic and this learner need. A narrow "

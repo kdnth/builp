@@ -106,13 +106,10 @@ def fit_plan(
     size was left to us. The size decides what a job costs and the language
     was the user's choice, so neither is left to the model."""
     limits = size_limits(num_units, lessons_per_unit)
-    units = []
-    left = limits.lessons
-    for unit in plan.units[: limits.units]:
-        lessons = unit.lessons[: min(limits.lessons_per_unit, left)]
-        if lessons:
-            units.append(unit.model_copy(update={"lessons": lessons}))
-            left -= len(lessons)
+    units = [
+        unit.model_copy(update={"lessons": unit.lessons[: limits.lessons_per_unit]})
+        for unit in plan.units[: limits.units]
+    ]
     policy = plan.code_practice_policy if language == "auto" else language
     return plan.model_copy(update={"units": units, "code_practice_policy": policy})
 

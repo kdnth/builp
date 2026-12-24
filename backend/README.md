@@ -99,7 +99,7 @@ never need a schema migration on the frontend side.
 
 A course of 3 units with 3 lessons takes 11 calls. When the author leaves the
 size to us, the plan step picks it, within the limits in `app/agent/size.py`.
-With both left open that is at most 9 lessons, so it never costs more. There is no model review
+With both left open that is at most 5 units of 4 lessons, or 22 calls. There is no model review
 step. Quality problems are the author's to fix in the course editor.
 
 What code does instead of a reviewer, all of it free:

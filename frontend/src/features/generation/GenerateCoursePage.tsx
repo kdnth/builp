@@ -104,7 +104,9 @@ export default function GenerateCoursePage() {
   const [readingStyle, setReadingStyle] = useState<ReadingStyle>(
     previous?.reading_style ?? 'single',
   )
-  const [moreOptionsOpen, setMoreOptionsOpen] = useState(false)
+  const [moreOptionsOpen, setMoreOptionsOpen] = useState(
+    Boolean(previous?.num_units || previous?.lessons_per_unit),
+  )
   const [generationMode, setGenerationMode] =
     useState<GenerationMode>('free_credit')
   const [providerApiKey, setProviderApiKey] = useState('')
@@ -318,6 +320,18 @@ export default function GenerateCoursePage() {
                   { label: 'Advanced', value: 'advanced' },
                 ]}
               />
+              <SizeSelect
+                label="Units"
+                max={10}
+                value={numUnits}
+                onChange={setNumUnits}
+              />
+              <SizeSelect
+                label="Lessons per unit"
+                max={8}
+                value={lessonsPerUnit}
+                onChange={setLessonsPerUnit}
+              />
               <Textarea
                 label="What should you be able to do by the end?"
                 placeholder="Read a supply and demand chart and explain a price change"
@@ -354,18 +368,6 @@ export default function GenerateCoursePage() {
               />
             </Stack>
           </Collapse>
-          <SizeSelect
-            label="Units"
-            max={10}
-            value={numUnits}
-            onChange={setNumUnits}
-          />
-          <SizeSelect
-            label="Lessons per unit"
-            max={8}
-            value={lessonsPerUnit}
-            onChange={setLessonsPerUnit}
-          />
           {error && (
             <Alert color="red" icon={<WarningCircleIcon weight="fill" />}>
               {error}
