@@ -103,7 +103,17 @@ export default function LessonComponent({
 
   return (
     // Clears the fixed header when scrolled to.
-    <Stack gap="md" ref={topRef} style={{ scrollMarginTop: 80 }}>
+    <Stack
+      gap="md"
+      ref={topRef}
+      style={{ scrollMarginTop: 80 }}
+      data-report-detail={
+        `Lesson: ${lesson.title}, ` +
+        (currentPage
+          ? `step ${active + 1} of ${pageCount}: ${currentPage.title}`
+          : 'finished')
+      }
+    >
       <Title order={2}>{lesson.title}</Title>
       {compact && (
         <Text size="sm" c="dimmed">

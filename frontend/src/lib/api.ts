@@ -308,6 +308,7 @@ export interface ReportInput {
   message: string
   contact_email: string | null
   page: string | null
+  page_detail: string | null
   job_id: string | null
 }
 

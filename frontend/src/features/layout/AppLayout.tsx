@@ -27,9 +27,12 @@ import {
 import { useEffect, useState } from 'react'
 import { canReadReports } from '../../lib/api'
 import { useAuthSession } from '../../lib/auth'
+import ReportButton from '../help/ReportButton'
 import AuthStatus from './AuthStatus'
 import GenerationJobIndicator from '../generation/GenerationJobIndicator'
 import GenerationJobsWatcher from '../generation/GenerationJobsWatcher'
+import { isActiveJob } from '../generation/generationProgress'
+import { useGenerationJobs } from '../generation/generationJobsStore'
 import logo from '../../assets/logo.png'
 
 interface NavItem {
@@ -100,6 +103,7 @@ function ColorSchemeToggle() {
 export default function AppLayout() {
   const [opened, { toggle, close }] = useDisclosure(false)
   const { pathname } = useLocation()
+  const making = useGenerationJobs().jobs.some(isActiveJob)
   const navItems = useCanReadReports()
     ? [...baseNavItems, reportsNavItem]
     : baseNavItems
@@ -116,7 +120,7 @@ export default function AppLayout() {
     >
       <AppShell.Header>
         <Group h="100%" px="md" justify="space-between" wrap="nowrap">
-          <Group gap={'lg'} wrap="nowrap">
+          <Group gap={'lg'} wrap="nowrap" flex="none">
             <Burger
               opened={opened}
               onClick={toggle}
@@ -133,7 +137,13 @@ export default function AppLayout() {
             >
               <Group gap="xs" wrap="nowrap">
                 <Image src={logo} w={48} h={48} fit="contain" />
-                <Title order={2}>builp</Title>
+                <Title
+                  order={2}
+                  // A phone has no room for this next to the progress button.
+                  visibleFrom={making ? 'sm' : undefined}
+                >
+                  builp
+                </Title>
               </Group>
             </Anchor>
             <Group gap={'md'} visibleFrom="sm">
@@ -154,12 +164,15 @@ export default function AppLayout() {
               ))}
             </Group>
           </Group>
-          <Group gap="sm" wrap="nowrap">
+          <Group gap="sm" wrap="nowrap" miw={0}>
             <GenerationJobIndicator />
             <Box visibleFrom="sm">
               <AuthStatus />
             </Box>
-            <ColorSchemeToggle />
+            <ReportButton />
+            <Box visibleFrom="sm">
+              <ColorSchemeToggle />
+            </Box>
           </Group>
         </Group>
       </AppShell.Header>
@@ -178,6 +191,9 @@ export default function AppLayout() {
         ))}
         <Box mt="md" onClick={close}>
           <AuthStatus />
+        </Box>
+        <Box mt="md">
+          <ColorSchemeToggle />
         </Box>
       </AppShell.Navbar>
       <AppShell.Main>

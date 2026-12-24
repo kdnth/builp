@@ -31,14 +31,19 @@ def test_someone_signed_out_can_send_a_report(client: TestClient):
     sign_in(None)
 
     response = send(
-        client, kind="question", contact_email=" me@example.com ", page="/verify-email"
+        client,
+        kind="question",
+        contact_email=" me@example.com ",
+        page="/courses/c/units/u",
+        page_detail="Lesson: Loops, step 2 of 4",
     )
 
     assert response.status_code == 201
     [report] = client.get("/api/reports", headers=WITH_KEY).json()["items"]
     assert report["message"] == "It broke"
     assert report["contact_email"] == "me@example.com"
-    assert report["page"] == "/verify-email"
+    assert report["page"] == "/courses/c/units/u"
+    assert report["page_detail"] == "Lesson: Loops, step 2 of 4"
     assert report["user_id"] is None
     assert report["status"] == "new"
 

@@ -70,8 +70,10 @@ Password reset is available when email authentication is enabled.
 
 ### Help reports
 
-Anyone can write in from the **Help** page, signed in or not. Messages show up
-on `/reports`, which refreshes itself.
+Anyone can write in, signed in or not, with the **Report** button at the top of
+every page. It records the page. A page whose address doesn't say enough adds a
+`data-report-detail` attribute (lessons do). Messages show up on `/reports`,
+which refreshes itself.
 
 - `ADMIN_EMAILS` (backend): comma-separated emails that can open `/reports`.
   The person signs in with that email, and it has to be verified.

@@ -16,6 +16,7 @@ import {
   Title,
 } from '@mantine/core'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   addReportNote,
   ApiError,
@@ -110,7 +111,19 @@ function ReportCard({
           </Text>
           {report.page && (
             <Text size="xs" c="dimmed" style={wrap}>
-              Page: {report.page}
+              Page: {/* Sent by the browser, so only link to our own pages. */}
+              {/^\/(?!\/)/.test(report.page) ? (
+                <Anchor component={Link} to={report.page} size="xs">
+                  {report.page}
+                </Anchor>
+              ) : (
+                report.page
+              )}
+            </Text>
+          )}
+          {report.page_detail && (
+            <Text size="xs" c="dimmed" style={wrap}>
+              {report.page_detail}
             </Text>
           )}
           {report.user_agent && (
