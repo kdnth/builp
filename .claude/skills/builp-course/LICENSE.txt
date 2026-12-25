@@ -1,0 +1,11 @@
+Copyright (c) 2026 kdnth. All rights reserved, except as follows.
+
+You may download this skill, use it, and change your own copy of it, for free,
+to write courses. The courses you write with it are yours.
+
+You may not sell this skill, or publish or share copies of it, changed or not.
+Send people to https://builp.kdnth.co/courses/new to get their own.
+
+THE SKILL IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM THE SKILL OR ITS USE.

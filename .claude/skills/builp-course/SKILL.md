@@ -1,6 +1,7 @@
 ---
 name: builp-course
 description: Write a complete, interactive course for builp (builp.kdnth.co) as a file ready to upload, with short lessons, games, quizzes, and runnable code practice, checked before it's handed over. Use this whenever someone wants to make, write, draft, extend, or fix a builp course or course file, or asks to turn notes, a document, a syllabus, or something they know into a course, lessons, or a learning game for builp, even if they don't say "skill" or mention the file format. Not for slide decks, essays, or courses on other platforms.
+license: Free to use for writing courses. Terms in LICENSE.txt
 ---
 
 # Writing a builp course

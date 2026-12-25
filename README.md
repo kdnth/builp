@@ -137,4 +137,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+All rights reserved. See [LICENSE](LICENSE). The course-writing skill is free to
+use under [its own terms](.claude/skills/builp-course/LICENSE.txt).

@@ -6,6 +6,7 @@ it('packs the skill the way Claude wants it', () => {
   const files = unzipSync(zipCourseSkill())
 
   expect(Object.keys(files).toSorted()).toEqual([
+    'builp-course/LICENSE.txt',
     'builp-course/SKILL.md',
     'builp-course/references/format.md',
     'builp-course/scripts/finish_course.py',
