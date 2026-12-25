@@ -6,6 +6,7 @@ const COURSE = {
   title: 'Dogs',
   author: { name: 'Sam' },
   units: [{ lessons: [{}, {}] }, { lessons: [{}] }],
+  cover: { art: 'paw', color: 'yellow' },
 }
 
 function open(api: () => Promise<Response>, apiUrl?: string) {
@@ -44,7 +45,9 @@ describe('addCoursePreview', () => {
     )
     expect(html).toContain('<meta property="og:title" content="Dogs" />')
     expect(html).toContain('content="A free course by Sam with 3 lessons."')
-    expect(html).toContain('content="https://builp.example.com/courses/abc"')
+    expect(html).toContain(
+      'content="https://builp.example.com/link-cards/paw-yellow.png"',
+    )
     expect(html.indexOf('og:title')).toBeLessThan(html.indexOf('</head>'))
     expect(page.headers.get('etag')).toBeNull()
   })

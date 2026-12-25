@@ -169,7 +169,9 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         covers="Cover picture, color, uploading an image.",
         answer=(
             'Yes, if you made the course. Open it and tap "Change the cover" to '
-            "pick another picture or color. You can't upload your own picture."
+            "pick another picture or color. You can't upload your own picture. If "
+            'you\'ve already shared the course, press "Share" again to send a link '
+            "with the new cover. Messages you've sent may keep the old one."
         ),
     ),
     "delete_course": HelpArticle(

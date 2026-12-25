@@ -1,4 +1,6 @@
+import type { Cover } from '../types/cover.ts'
 import { normalizeApiBaseUrl } from './apiBaseUrl.ts'
+import { LINK_CARD_SIZE, linkCardPath } from './linkCard.ts'
 
 /** Apps that show a preview of a link read the page without running it, so
  * what they show has to be in the HTML. This runs in a Netlify edge function
@@ -11,6 +13,7 @@ interface PreviewCourse {
   title: string
   author?: { name: string } | null
   units: { lessons: unknown[] }[]
+  cover: Cover
 }
 
 function escapeHtml(value: string): string {
@@ -33,9 +36,12 @@ export function previewTags(course: PreviewCourse, pageUrl: URL): string {
     ['property', 'og:type', 'website'],
     ['property', 'og:title', course.title],
     ['property', 'og:description', description],
-    ['property', 'og:url', pageUrl.origin + pageUrl.pathname],
-    ['property', 'og:image', `${pageUrl.origin}/android-chrome-512x512.png`],
-    ['name', 'twitter:card', 'summary'],
+    // No og:url: apps would look the preview up by it, and lose the version
+    // that keeps a shared link current (linkVersion in helpers/shareCourse.ts).
+    ['property', 'og:image', pageUrl.origin + linkCardPath(course.cover)],
+    ['property', 'og:image:width', String(LINK_CARD_SIZE.width)],
+    ['property', 'og:image:height', String(LINK_CARD_SIZE.height)],
+    ['name', 'twitter:card', 'summary_large_image'],
     ['name', 'description', description],
   ]
   return tags

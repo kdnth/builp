@@ -36,7 +36,14 @@ export function Logo({ className }: { className?: string }) {
 }
 
 /** The logo pressed into a cover: one thin line, in a darker shade of it. */
-export function Stamp({ className }: { className?: string }) {
+export function Stamp({
+  className,
+  lineScale = 1,
+}: {
+  className?: string
+  /** Thickens the line where it can't keep its weight (linkCard.tsx). */
+  lineScale?: number
+}) {
   // The line keeps its weight at every size.
   const thin = { vectorEffect: 'non-scaling-stroke' as const }
   return (
@@ -51,11 +58,11 @@ export function Stamp({ className }: { className?: string }) {
         d={LENSES}
         fill="var(--stamp)"
         stroke="var(--stamp)"
-        strokeWidth="2.5"
+        strokeWidth={2.5 * lineScale}
         style={thin}
       />
       <path d={LENSES} fill="var(--cover)" />
-      <g fill="none" stroke="var(--stamp)" strokeWidth="1.25">
+      <g fill="none" stroke="var(--stamp)" strokeWidth={1.25 * lineScale}>
         <path
           style={thin}
           d="M252 700C222 600 262 535 340 535 400 535 440 580 460 640 370 580 290 610 252 700z"

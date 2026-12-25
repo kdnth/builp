@@ -1,16 +1,38 @@
 import { describe, expect, it } from 'vitest'
-import { emailLink, shareContent, textMessageLink } from './shareCourse'
+import {
+  emailLink,
+  linkVersion,
+  shareContent,
+  textMessageLink,
+  type SharedCourse,
+} from './shareCourse'
+
+const COURSE: SharedCourse = {
+  id: 'abc-1',
+  title: 'How to Read a Dog',
+  cover: { art: 'paw', color: 'yellow' },
+}
 
 describe('shareContent', () => {
   it('names the course and links to its page', () => {
-    const content = shareContent(
-      { id: 'abc-1', title: 'How to Read a Dog' },
-      'https://builp.kdnth.co',
-    )
+    const content = shareContent(COURSE, 'https://builp.kdnth.co')
     expect(content.message).toBe(
       'I think you\'d like this course on builp! It\'s called "How to Read a Dog".',
     )
-    expect(content.url).toBe('https://builp.kdnth.co/courses/abc-1')
+    expect(content.url).toBe(
+      `https://builp.kdnth.co/courses/abc-1?v=${linkVersion(COURSE)}`,
+    )
+  })
+
+  it('gives a new link after the cover or title changes, and only then', () => {
+    const versions = [
+      COURSE,
+      { ...COURSE, cover: { art: 'paw', color: 'red' } as const },
+      { ...COURSE, cover: { art: 'leaf', color: 'yellow' } as const },
+      { ...COURSE, title: 'How to Read a Cat' },
+    ].map(linkVersion)
+    expect(new Set(versions).size).toBe(4)
+    expect(linkVersion({ ...COURSE })).toBe(versions[0])
   })
 })
 

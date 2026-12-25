@@ -7,6 +7,7 @@ import {
   shareContent,
   textMessageLink,
   type ShareContent,
+  type SharedCourse,
 } from '../../helpers/shareCourse'
 
 /** Phones and tablets have a share menu that already lists the person's apps.
@@ -18,11 +19,7 @@ function hasShareMenu(): boolean {
   )
 }
 
-export default function ShareCourse({
-  course,
-}: {
-  course: { id: string; title: string }
-}) {
+export default function ShareCourse({ course }: { course: SharedCourse }) {
   const [opened, setOpened] = useState(false)
   const content = shareContent(course, window.location.origin)
 

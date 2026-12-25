@@ -1,9 +1,10 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { courseSkillPlugin } from './courseSkillPlugin.ts'
+import { linkCardsPlugin } from './linkCardsPlugin.ts'
 
 export default defineConfig({
-  plugins: [react(), courseSkillPlugin()],
+  plugins: [react(), courseSkillPlugin(), linkCardsPlugin()],
   define: {
     // The sign-in proxy is a Netlify edge function, so it exists only there.
     __AUTH_PROXY__: JSON.stringify(process.env.NETLIFY === 'true'),

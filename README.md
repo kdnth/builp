@@ -41,7 +41,9 @@ The skill has its own checker so that it works on any computer. `backend/tests/t
 
 ## Shared links
 
-Messages, Slack and the like read a link's HTML without running the app, so an edge function adds the course's title and author to the page (`frontend/src/lib/coursePreview.ts`). It needs `VITE_API_URL` to be available to Netlify functions as well as builds. Without it, links still work and just show no preview.
+Messages, Slack and the like read a link's HTML without running the app, so an edge function adds the course's title, author and picture to the page (`frontend/src/lib/coursePreview.ts`). It needs `VITE_API_URL` to be available to Netlify functions as well as builds. Without it, links still work and just show no preview.
+
+The pictures are one PNG per drawing and color, made from the cover drawings by the frontend build (`frontend/linkCardsPlugin.ts`). A course with a new cover points to a different file, and the Share button's link carries a `?v=` that changes with the title and cover, so apps don't reuse an old preview.
 
 ## Help chat
 
