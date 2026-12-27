@@ -186,16 +186,33 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
     "who_sees_courses": HelpArticle(
         question="Who can see the courses I make?",
         covers=(
-            "Privacy of courses, making a course public or private, publishing or "
-            "hiding a course, who can find a course."
+            "Privacy of courses, making a course public or private, unlisted "
+            "courses, sharing with only some people, who can find a course."
         ),
         answer=(
-            "Only you, until you make it public. The people who run builp can also "
-            'open a private course. To change it, open your course and press "Make '
-            'public" or "Make private". A public course shows up in Explore with '
-            "your author name on it, and anyone can read it. If you make it private "
-            "again, people who saved it can't open it anymore. Your progress and "
-            "favorites are only for you."
+            "Only you, until you change it. The people who run builp can also open "
+            "a private course. To change it, open your course and press the button "
+            "that says who can see it:\n"
+            "- Private: only you\n"
+            "- Anyone with the link: people you send the link to. It isn't in "
+            "Explore, but they can pass the link on\n"
+            "- Public: anyone, and it shows up in Explore with your author name\n"
+            "If you make a course private again, people who saved it can't open it "
+            "anymore. Your progress and favorites are only for you."
+        ),
+        link=("Go to my courses", "/"),
+    ),
+    "locked_course": HelpArticle(
+        question="Why is my course locked?",
+        covers=(
+            "A locked course, a course the people who run builp made private, not "
+            "being able to share or publish your own course, appealing a lock."
+        ),
+        answer=(
+            "The people who run builp made it private. You can still read and edit "
+            "it, but you can't share it. To ask why, or to ask us to unlock it, "
+            'open the course and press "Ask about this". You can also pick "Locked '
+            'course" in the form below.'
         ),
         link=("Go to my courses", "/"),
     ),
@@ -208,10 +225,10 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         ),
         answer=(
             'Open the course and press "Share". We\'ll write a short message with '
-            "the link in it, and you choose how to send it. You can share any "
-            "public course, not just your own. A course you made starts out "
-            "private, so make it public first. Then anyone can open the link, but "
-            "they'll need a free account to read the lessons."
+            "the link in it, and you choose how to send it. A course you made "
+            "starts out private, so we'll ask whether to open it to anyone with "
+            "the link or to everyone. People you send it to need a free account to "
+            "read the lessons."
         ),
     ),
     "course_authors": HelpArticle(

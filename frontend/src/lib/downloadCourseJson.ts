@@ -20,6 +20,7 @@ export function downloadCourseJson(course: CourseDetail): void {
     tags: _tags,
     saved: _saved,
     visibility: _visibility,
+    visibility_locked: _visibility_locked,
     can_set_visibility: _can_set_visibility,
     ...cleanedCourse
   } = course

@@ -18,6 +18,8 @@ import {
   type Report,
   type ReportStatus,
 } from '../../lib/api'
+import { useAuthSession } from '../../lib/auth'
+import VisibilityMenu from '../course-catalog/VisibilityMenu'
 import { errorText } from './useLive'
 
 const STATUS: Record<ReportStatus, { label: string; color: string }> = {
@@ -41,6 +43,7 @@ export default function ReportCard({
   report: Report
   onChanged: () => Promise<void>
 }) {
+  const userId = useAuthSession().data?.user.id
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -69,7 +72,7 @@ export default function ReportCard({
               {label}
             </Badge>
             <Badge color="gray" variant="light">
-              {report.kind}
+              {report.kind === 'appeal' ? 'locked course' : report.kind}
             </Badge>
           </Group>
           <Text size="xs" c="dimmed">
@@ -117,6 +120,36 @@ export default function ReportCard({
             </Text>
           )}
         </Stack>
+
+        {report.course && (
+          <Stack gap={6}>
+            <Text size="xs" c="dimmed" style={wrap}>
+              Course:{' '}
+              <Anchor
+                component={Link}
+                to={`/courses/${encodeURIComponent(report.course.id)}`}
+                size="xs"
+              >
+                {report.course.title}
+              </Anchor>
+              {report.course.sent_by_author
+                ? ', sent by its author'
+                : ', not sent by its author'}
+            </Text>
+            <VisibilityMenu
+              course={report.course}
+              someoneElses={report.course.owner_user_id !== userId}
+              onChanged={onChanged}
+            />
+          </Stack>
+        )}
+        {report.kind === 'appeal' && !report.course && (
+          <Text size="xs" c="dimmed">
+            {report.course_id
+              ? 'The course they mean is gone.'
+              : "They didn't send this from a course's page."}
+          </Text>
+        )}
 
         {report.job && (
           <Stack gap={4}>

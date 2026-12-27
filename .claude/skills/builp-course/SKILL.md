@@ -73,7 +73,7 @@ The script can't tell whether the course is *true*, so do that yourself. Work ev
 
 Give them the file, and tell them:
 - to upload it at https://builp.kdnth.co/courses/new, signed in
-- that only they can see it at first, and "Make public" on its page lets anyone on builp read it
+- that only they can see it at first, and "Share" on its page opens it to people with the link or to everyone
 - any facts you weren't able to confirm, by lesson
 
 They can change anything afterwards with "Edit course", so small fixes don't need a new file.

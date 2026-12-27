@@ -340,7 +340,7 @@ class UpdateAuthorRequest(BaseModel):
     name: str = Field(max_length=200)
 
 
-CourseVisibility = Literal["public", "private"]
+CourseVisibility = Literal["public", "link", "private"]
 
 
 class CourseSummary(BaseModel):
@@ -354,6 +354,7 @@ class CourseSummary(BaseModel):
     author: CourseAuthor | None = None
     saved: bool = False
     visibility: CourseVisibility
+    visibility_locked: bool = False
     cover: Cover
 
 
@@ -373,7 +374,9 @@ class CourseDetail(Course):
     author: CourseAuthor | None = None
     saved: bool = False
     visibility: CourseVisibility
-    # Whether the person asking may change it: the author, or an admin.
+    visibility_locked: bool = False
+    # Whether the person asking may change it: an admin, or the author of a
+    # course that isn't locked.
     can_set_visibility: bool = False
 
 
@@ -383,6 +386,9 @@ class UpdateTagsRequest(BaseModel):
 
 class UpdateVisibilityRequest(BaseModel):
     visibility: CourseVisibility
+    # Only for admins, and only with "private". Left out, an admin making
+    # someone else's course private locks it.
+    locked: bool | None = None
 
 
 def lesson_pages(lesson: Lesson) -> list[LessonPage]:

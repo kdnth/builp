@@ -1,9 +1,15 @@
-"""Who can open a course.
+"""Who can open a course, and who can change that.
 
-Everyone can open a public one. A private one opens only for the person who
-made it and for admins; to anyone else it looks like it doesn't exist. Every
-route that takes a course id gets its course from here, so the rule lives in
-one place.
+- public: everyone, and it's in Explore.
+- link: everyone who has the link. Nothing else on the site leads to it.
+- private: only the person who made it, and admins. To anyone else it looks
+  like it doesn't exist.
+
+An admin can lock someone's course as private. Its author can still read and
+edit it, but only an admin can open it up again.
+
+Every route that takes a course id gets its course from here, so the rules
+live in one place.
 """
 
 from fastapi import Depends, HTTPException, status
@@ -20,19 +26,23 @@ from app.config import Settings, get_settings
 from app.database import get_db
 from app.models import Course
 
+# Anything else is closed, so a bad value can't expose a course.
+_OPEN_TO_ANYONE = ("public", "link")
+
 
 def is_public() -> ColumnElement[bool]:
     return Course.visibility == "public"
 
 
 def openable_by(user: AuthenticatedUser, settings: Settings) -> ColumnElement[bool]:
-    """The same rule as `_can_open`, for a query."""
+    """The same rule as `_can_open`, for a query. It includes courses shared by
+    link, so only use it on ones the person already has: made or saved."""
     if is_admin(user, settings):
         return true()
-    return or_(is_public(), Course.owner_user_id == user.id)
+    return or_(Course.visibility.in_(_OPEN_TO_ANYONE), Course.owner_user_id == user.id)
 
 
-def can_set_visibility(
+def _in_charge_of(
     course: Course, user: AuthenticatedUser | None, settings: Settings
 ) -> bool:
     return user is not None and (
@@ -40,11 +50,18 @@ def can_set_visibility(
     )
 
 
+def can_set_visibility(
+    course: Course, user: AuthenticatedUser | None, settings: Settings
+) -> bool:
+    if user is None or not _in_charge_of(course, user, settings):
+        return False
+    return not course.visibility_locked or is_admin(user, settings)
+
+
 def _can_open(
     course: Course, user: AuthenticatedUser | None, settings: Settings
 ) -> bool:
-    # Anything but "public" is closed, so a bad value can't expose a course.
-    return course.visibility == "public" or can_set_visibility(course, user, settings)
+    return course.visibility in _OPEN_TO_ANYONE or _in_charge_of(course, user, settings)
 
 
 def find_course(

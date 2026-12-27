@@ -23,3 +23,9 @@ export function currentPlace(
     jobId: /^\/courses\/generate\/([^/]+)/.exec(pathname)?.[1],
   }
 }
+
+/** The course a page belongs to, or null. */
+export function courseOnPage(page: string | undefined): string | null {
+  const id = /^\/courses\/([^/]+)/.exec(page ?? '')?.[1]
+  return id && id !== 'new' && id !== 'generate' ? id : null
+}

@@ -1,14 +1,11 @@
 import { useState } from 'react'
-import { Button, Group, Text } from '@mantine/core'
-import { GlobeIcon, LockIcon } from '@phosphor-icons/react'
-import {
-  ApiError,
-  setCourseVisibility,
-  type CourseDetail,
-  type CourseVisibility,
-} from '../../lib/api'
+import { Button, Group, Modal, Text } from '@mantine/core'
+import { LockKeyIcon } from '@phosphor-icons/react'
+import type { CourseDetail, CourseSummary } from '../../lib/api'
+import ReportForm from '../help/ReportForm'
+import VisibilityMenu from './VisibilityMenu'
 
-/** Who can open the course, and the button to change it. */
+/** On a course's page: who can see it, for whoever is in charge of it. */
 export default function CoursePrivacy({
   course,
   isOwner,
@@ -17,59 +14,61 @@ export default function CoursePrivacy({
   course: CourseDetail
   /** Otherwise it's an admin looking. */
   isOwner: boolean
-  onChanged: (visibility: CourseVisibility) => void
+  onChanged: (course: CourseSummary) => void
 }) {
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const isPrivate = course.visibility === 'private'
-
-  async function toggle() {
-    setSaving(true)
-    setError(null)
-    try {
-      const next = isPrivate ? 'public' : 'private'
-      onChanged((await setCourseVisibility(course.id, next)).visibility)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "That didn't save. Try again.",
-      )
-    } finally {
-      setSaving(false)
-    }
+  if (course.can_set_visibility) {
+    return (
+      <VisibilityMenu
+        course={course}
+        someoneElses={!isOwner}
+        onChanged={onChanged}
+      />
+    )
   }
+  return isOwner && course.visibility_locked ? (
+    <LockedNotice course={course} />
+  ) : null
+}
 
-  const Icon = isPrivate ? LockIcon : GlobeIcon
+function LockedNotice({ course }: { course: CourseDetail }) {
+  const [asking, setAsking] = useState(false)
   return (
-    <div>
+    <>
       <Group gap="sm">
-        <Group gap={8} wrap="nowrap" role="status">
-          <Icon
+        <Group gap={8} wrap="nowrap" style={{ flex: '0 1 auto' }}>
+          <LockKeyIcon
             size={20}
             weight="bold"
             aria-hidden="true"
             style={{ flex: 'none' }}
           />
           <Text>
-            {isPrivate
-              ? `Private. Only ${isOwner ? 'you' : 'its author'} can find it.`
-              : 'Public. Anyone can find and read it.'}
+            We've locked this course as private. You can still read and edit it.
           </Text>
         </Group>
         <Button
-          size="xs"
+          size="sm"
           variant="outline"
           color="gray.3"
-          loading={saving}
-          onClick={() => void toggle()}
+          onClick={() => setAsking(true)}
         >
-          {isPrivate ? 'Make public' : 'Make private'}
+          Ask about this
         </Button>
       </Group>
-      {error && (
-        <Text c="red.3" role="alert">
-          {error}
-        </Text>
-      )}
-    </div>
+      <Modal
+        opened={asking}
+        onClose={() => setAsking(false)}
+        title="Ask about your locked course"
+        // A stray tap should not throw away what they wrote.
+        closeOnClickOutside={false}
+      >
+        <ReportForm
+          page={`/courses/${course.id}`}
+          appealCourseId={course.id}
+          doneLabel="Close"
+          onDone={() => setAsking(false)}
+        />
+      </Modal>
+    </>
   )
 }

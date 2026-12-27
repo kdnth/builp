@@ -156,3 +156,73 @@ def test_an_unverified_admin_email_opens_nothing(client, course_id):
 def test_only_public_and_private_are_accepted(client, course_id, db_session):
     assert set_visibility(client, course_id, "secret").status_code == 422
     assert db_session.get(Course, course_id).visibility == "private"
+
+
+def test_a_link_opens_for_anyone_but_nothing_leads_to_it(client, course_id):
+    assert set_visibility(client, course_id, "link").json()["visibility"] == "link"
+    for query in ("", "?q=Test", "?owner_user_id=author", "?for_user_id=author"):
+        sign_in("stranger")
+        assert listed(client, query) == []
+        sign_out()
+        assert listed(client, query) == []
+    assert client.get(f"/api/courses/{course_id}").status_code == 200
+
+    sign_in("friend")
+    assert client.post(f"/api/courses/{course_id}/save").status_code == 204
+    assert shelf(client) == [course_id]
+    lesson = f"/api/courses/{course_id}/progress/lessons/l1/complete"
+    assert client.post(lesson).status_code == 200
+    assert set_visibility(client, course_id, "public").status_code == 403
+
+
+def lock_state(client: TestClient, course_id: str) -> tuple[str, bool, bool]:
+    body = client.get(f"/api/courses/{course_id}").json()
+    return body["visibility"], body["visibility_locked"], body["can_set_visibility"]
+
+
+def test_an_admins_private_locks_the_author_out_of_sharing(
+    client, sample_course, course_id
+):
+    set_visibility(client, course_id, "public")
+    sign_in("admin", **ADMIN)
+    assert set_visibility(client, course_id, "private").json()["visibility_locked"]
+    assert lock_state(client, course_id) == ("private", True, True)
+
+    sign_in("author")
+    assert lock_state(client, course_id) == ("private", True, False)
+    for visibility in ("public", "link", "private"):
+        response = set_visibility(client, course_id, visibility)
+        assert response.status_code == 403
+        assert "locked" in response.json()["detail"]
+    # They can still fix what's wrong with it, and that opens nothing.
+    edited = client.put(f"/api/courses/{course_id}", json=sample_course).json()
+    assert (edited["visibility_locked"], edited["can_set_visibility"]) == (True, False)
+    assert lock_state(client, course_id) == ("private", True, False)
+
+
+@pytest.mark.parametrize(
+    "opened",
+    [{"visibility": "private", "locked": False}, {"visibility": "public"}],
+)
+def test_an_admin_can_give_it_back(client, course_id, opened):
+    sign_in("admin", **ADMIN)
+    set_visibility(client, course_id, "private")
+    client.patch(f"/api/courses/{course_id}/visibility", json=opened)
+    sign_in("author")
+    assert lock_state(client, course_id) == (opened["visibility"], False, True)
+    assert set_visibility(client, course_id, "link").status_code == 200
+
+
+def test_only_admins_lock_and_not_their_own_by_accident(client, course_id):
+    lock = {"visibility": "private", "locked": True}
+    path = f"/api/courses/{course_id}/visibility"
+    assert client.patch(path, json=lock).status_code == 403
+    sign_in("author", **ADMIN)
+    assert not set_visibility(client, course_id, "private").json()["visibility_locked"]
+
+
+def test_a_lock_only_goes_with_private(client, course_id):
+    sign_in("admin", **ADMIN)
+    path = f"/api/courses/{course_id}/visibility"
+    body = client.patch(path, json={"visibility": "public", "locked": True}).json()
+    assert (body["visibility"], body["visibility_locked"]) == ("public", False)

@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from app.auth import AuthenticatedUser, get_current_user_optional
 from app.config import Settings, get_settings
 from app.main import app
-from app.models import GenerationJob, Report
+from app.models import Course, GenerationJob, Report
 from app.routers import reports
 
 KEY = "a-long-random-reports-key"
@@ -158,3 +158,35 @@ def test_a_crash_report_carries_the_browsers_error(client: TestClient):
     [report] = client.get("/api/reports", headers=WITH_KEY).json()["items"]
 
     assert report["error_detail"] == "TypeError: x is null\n  at Page"
+
+
+def test_an_appeal_shows_the_course_and_whether_its_really_theirs(
+    client: TestClient, db_session
+):
+    db_session.add(
+        Course(
+            id="c",
+            title="Knots",
+            data={},
+            owner_user_id="ada",
+            visibility_locked=True,
+        )
+    )
+    db_session.commit()
+    for sender in ("ada", "mallory"):
+        sign_in(AuthenticatedUser(sender))
+        sent = send(client, kind="appeal", course_id="c")
+        assert sent.status_code == 201
+        # What was sent back says nothing about the course.
+        assert set(sent.json()) == {"id"}
+    send(client, kind="appeal", course_id="gone")
+
+    items = client.get("/api/reports", headers=WITH_KEY).json()["items"]
+    found = {
+        item["user_id"]: item["course"] for item in items if item["course_id"] == "c"
+    }
+    assert found["ada"]["title"] == "Knots"
+    assert found["ada"]["visibility_locked"] is True
+    assert found["ada"]["sent_by_author"] is True
+    assert found["mallory"]["sent_by_author"] is False
+    assert [i["course"] for i in items if i["course_id"] == "gone"] == [None]

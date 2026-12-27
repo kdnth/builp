@@ -49,9 +49,13 @@ class Course(Base):
     tags: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=list, server_default="[]"
     )
-    # "public" or "private". See app/access.py.
+    # "public", "link" or "private". See app/access.py.
     visibility: Mapped[str] = mapped_column(
         String, nullable=False, default="private", server_default="private"
+    )
+    # An admin made it private, so its author can't change that.
+    visibility_locked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
     forked_from_id: Mapped[str | None] = mapped_column(
         ForeignKey("courses.id", ondelete="SET NULL"), nullable=True
@@ -222,6 +226,8 @@ class Report(Base):
     user_agent: Mapped[str | None] = mapped_column(String, nullable=True)
     # Sent by the browser, so it may name no job. Not a foreign key.
     job_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # The locked course someone is asking about. Also only what they sent.
+    course_id: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, index=True
     )

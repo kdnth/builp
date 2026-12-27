@@ -149,8 +149,9 @@ def test_overview_compares_this_week_with_last(client: TestClient, db_session):
             Author(user_id="cy", created_at=ago(days=30)),
             report("r1", ago(days=1)),
             report("r2", ago(days=1), status="done"),
-            course("c1", ago(days=1)),
+            course("c1", ago(days=1), visibility_locked=True),
             course("c2", ago(days=9), visibility="public"),
+            course("c3", ago(days=30), visibility="link"),
             job("ours", "failed", ago(days=1), metrics={"error": crash}),
             job("theirs", "failed", ago(days=8), uses_free_credit=False, error="Stop"),
             job("no", "refused", ago(days=1)),
@@ -186,7 +187,8 @@ def test_overview_compares_this_week_with_last(client: TestClient, db_session):
 
     assert body["open_reports"] == 1
     assert body["people"] == 3
-    assert (body["public_courses"], body["private_courses"]) == (1, 1)
+    kinds = ("public_courses", "link_courses", "private_courses", "locked_courses")
+    assert [body[kind] for kind in kinds] == [1, 1, 1, 1]
     weeks = {
         name: (value["this_week"], value["last_week"])
         for name, value in body.items()

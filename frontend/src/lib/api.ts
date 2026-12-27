@@ -86,7 +86,7 @@ export interface CourseAuthor {
   verified: boolean
 }
 
-export type CourseVisibility = 'public' | 'private'
+export type CourseVisibility = 'public' | 'link' | 'private'
 
 export interface CourseSummary {
   id: string
@@ -100,6 +100,8 @@ export interface CourseSummary {
   author: CourseAuthor | null
   saved: boolean
   visibility: CourseVisibility
+  /** An admin made it private, and only an admin can change that. */
+  visibility_locked: boolean
   cover: Cover
 }
 
@@ -116,7 +118,9 @@ export type CourseDetail = Course & {
   author: CourseAuthor | null
   saved: boolean
   visibility: CourseVisibility
-  /** They made it, or they're an admin. */
+  /** An admin made it private, and only an admin can change that. */
+  visibility_locked: boolean
+  /** They're an admin, or they made it and it isn't locked. */
   can_set_visibility: boolean
 }
 
@@ -208,10 +212,11 @@ export async function updateCourseCover(
 export async function setCourseVisibility(
   courseId: string,
   visibility: CourseVisibility,
+  locked?: boolean,
 ): Promise<CourseSummary> {
   const response = await authorizedFetch(
     `/api/courses/${encodeURIComponent(courseId)}/visibility`,
-    { method: 'PATCH', body: JSON.stringify({ visibility }) },
+    { method: 'PATCH', body: JSON.stringify({ visibility, locked }) },
   )
   return parseOrThrow(response, "That didn't save.")
 }
@@ -361,7 +366,7 @@ export async function getGenerationJob(jobId: string): Promise<GenerationJob> {
   return parseOrThrow(response, "We couldn't check on your course.")
 }
 
-export type ReportKind = 'problem' | 'question' | 'idea'
+export type ReportKind = 'problem' | 'question' | 'idea' | 'appeal'
 export type ReportStatus = 'new' | 'working' | 'done'
 
 export interface ReportInput {
@@ -372,6 +377,8 @@ export interface ReportInput {
   page_detail: string | null
   error_detail: string | null
   job_id: string | null
+  /** The locked course it is about. */
+  course_id: string | null
 }
 
 export interface Report extends ReportInput {
@@ -384,6 +391,15 @@ export interface Report extends ReportInput {
     topic: string
     stage: string | null
     error: Record<string, unknown> | null
+  } | null
+  course: {
+    id: string
+    title: string
+    visibility: CourseVisibility
+    visibility_locked: boolean
+    owner_user_id: string | null
+    /** False when someone sent a course that isn't theirs. */
+    sent_by_author: boolean
   } | null
   created_at: string
   updated_at: string
@@ -487,6 +503,9 @@ export interface AdminCourse {
   title: string
   author: CourseAuthor | null
   visibility: CourseVisibility
+  /** An admin made it private, and only an admin can change that. */
+  visibility_locked: boolean
+  owner_user_id: string | null
   created_at: string
   written_by_ai: boolean
   saved_count: number
@@ -519,7 +538,9 @@ export interface AdminOverview {
   open_reports: number
   people: number
   public_courses: number
+  link_courses: number
   private_courses: number
+  locked_courses: number
   new_people: WeekCount
   new_courses: WeekCount
   readers: WeekCount

@@ -14,6 +14,7 @@ interface PreviewCourse {
   author?: { name: string } | null
   units: { lessons: unknown[] }[]
   cover: Cover
+  visibility?: 'public' | 'link'
 }
 
 function escapeHtml(value: string): string {
@@ -43,6 +44,8 @@ export function previewTags(course: PreviewCourse, pageUrl: URL): string {
     ['property', 'og:image:height', String(LINK_CARD_SIZE.height)],
     ['name', 'twitter:card', 'summary_large_image'],
     ['name', 'description', description],
+    // Found by its link and nowhere else, so not in a search engine either.
+    ...(course.visibility === 'link' ? [['name', 'robots', 'noindex']] : []),
   ]
   return tags
     .map(([key, name, value]) => {

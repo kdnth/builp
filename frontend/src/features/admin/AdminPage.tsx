@@ -74,8 +74,12 @@ function Numbers({ overview }: { overview: AdminOverview }) {
         <Stat label="People" value={overview.people} note="all time" />
         <Stat
           label="Courses"
-          value={overview.public_courses + overview.private_courses}
-          note={`${overview.public_courses} public, ${overview.private_courses} private`}
+          value={
+            overview.public_courses +
+            overview.link_courses +
+            overview.private_courses
+          }
+          note={`${overview.public_courses} public, ${overview.link_courses} by link, ${overview.private_courses} private (${overview.locked_courses} locked)`}
         />
       </SimpleGrid>
       <Title order={2} size="h5" mt="xs">

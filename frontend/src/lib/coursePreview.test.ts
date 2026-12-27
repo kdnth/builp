@@ -33,6 +33,22 @@ afterEach(() => {
 })
 
 describe('addCoursePreview', () => {
+  it.each([
+    ['link', true],
+    ['public', false],
+  ])(
+    'keeps a course shared by link out of search (%s)',
+    async (visibility, hidden) => {
+      const { result } = open(
+        () => Promise.resolve(Response.json({ ...COURSE, visibility })),
+        API,
+      )
+      expect((await (await result).text()).includes('content="noindex"')).toBe(
+        hidden,
+      )
+    },
+  )
+
   it('describes the course in the head', async () => {
     const { result, fetchMock } = open(
       () => Promise.resolve(Response.json(COURSE)),

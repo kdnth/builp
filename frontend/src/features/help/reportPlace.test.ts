@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { currentPlace } from './reportPlace'
+import { describe, expect, it, test } from 'vitest'
+import { courseOnPage, currentPlace } from './reportPlace'
 
 const pageWith = (attributes: Record<string, string>) =>
   ({
@@ -47,4 +47,17 @@ test('fits what the server accepts', () => {
 test('carries the error from a crashed page', () => {
   const crashed = pageWith({ 'data-report-error': 'TypeError: x' })
   expect(currentPlace('/', crashed).errorDetail).toBe('TypeError: x')
+})
+
+describe('courseOnPage', () => {
+  it.each([
+    ['/courses/abc', 'abc'],
+    ['/courses/abc/units/u1', 'abc'],
+    ['/courses/new', null],
+    ['/courses/generate/job', null],
+    ['/help', null],
+    [undefined, null],
+  ])('%s is about %s', (page, id) => {
+    expect(courseOnPage(page)).toBe(id)
+  })
 })

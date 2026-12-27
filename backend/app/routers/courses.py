@@ -14,7 +14,12 @@ from app.access import (
     is_public,
     openable_by,
 )
-from app.auth import AuthenticatedUser, get_current_user, get_current_user_optional
+from app.auth import (
+    AuthenticatedUser,
+    get_current_user,
+    get_current_user_optional,
+    is_admin,
+)
 from app.authors import get_current_author
 from app.config import Settings, get_settings
 from app.covers import Cover, cover_for, readable_cover
@@ -89,6 +94,7 @@ def summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
         author=author_of(row),
         saved=saved,
         visibility=row.visibility,
+        visibility_locked=row.visibility_locked,
         cover=cover_for(row.id, row.title, row.data),
     )
 
@@ -127,6 +133,7 @@ def _detail(
             "author": author_of(row),
             "saved": saved,
             "visibility": row.visibility,
+            "visibility_locked": row.visibility_locked,
             "can_set_visibility": can_set_visibility,
             "cover": cover_for(row.id, row.title, row.data),
         }
@@ -150,8 +157,8 @@ def list_courses(
     if current_user is not None and current_user.id in (owner_user_id, for_user_id):
         query = query.where(openable_by(current_user, settings))
     else:
-        # Private courses stay out of the shared catalog, even for the people
-        # who can open them. Otherwise theirs would look public.
+        # Only public courses are in the shared catalog, even for people who
+        # can open more. Otherwise theirs would look public.
         query = query.where(is_public())
     if q:
         query = query.where(CourseModel.title.ilike(f"%{q}%"))
@@ -250,6 +257,7 @@ def update_course(
     row: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
 ) -> CourseDetail:
     """Replace a course's content. Lessons keep their ids, so learners keep
     their progress."""
@@ -269,7 +277,12 @@ def update_course(
     row.course_type = course.courseType
     row.data = course.model_dump(mode="json")
     db.commit()
-    return _detail(row, course, saved=True, can_set_visibility=True)
+    return _detail(
+        row,
+        course,
+        saved=True,
+        can_set_visibility=can_set_visibility(row, user, settings),
+    )
 
 
 @router.patch("/{course_id}/tags", response_model=CourseSummary)
@@ -320,13 +333,30 @@ def update_course_visibility(
 ) -> CourseSummary:
     """Going private hides the course from people who saved it. Their saves and
     progress are kept, and come back if it's public again."""
+    # Held until the commit, so an author's change can't slip in behind a lock
+    # placed at the same moment.
+    db.refresh(row, with_for_update=True)
+    admin = is_admin(user, settings)
     if not can_set_visibility(row, user, settings):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Only the person who made this course can change who sees it.",
+            detail=(
+                "This course is locked, so you can't change who sees it."
+                if row.owner_user_id == user.id
+                else "Only the person who made this course can change who sees it."
+            ),
+        )
+    if payload.locked is not None and not admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the people who run builp can lock a course.",
         )
 
+    lock = payload.locked
+    if lock is None:
+        lock = admin and row.owner_user_id != user.id
     row.visibility = payload.visibility
+    row.visibility_locked = lock and payload.visibility == "private"
     if payload.visibility == "private":
         # A hidden favorite would use up a place they can't see or clear.
         db.execute(

@@ -11,6 +11,8 @@ class AdminCourse(BaseModel):
     title: str
     author: CourseAuthor | None
     visibility: CourseVisibility
+    visibility_locked: bool
+    owner_user_id: str | None
     created_at: datetime
     # False when it was uploaded, or when nobody knows any more.
     written_by_ai: bool
@@ -54,7 +56,9 @@ class AdminOverview(BaseModel):
     open_reports: int
     people: int
     public_courses: int
+    link_courses: int
     private_courses: int
+    locked_courses: int
     new_people: WeekCount
     new_courses: WeekCount
     readers: WeekCount

@@ -35,6 +35,7 @@ def test_create_and_fetch_course(client, sample_course):
                 "author": None,
                 "saved": True,
                 "visibility": "public",
+                "visibility_locked": False,
                 "cover": created.json()["cover"],
             }
         ],

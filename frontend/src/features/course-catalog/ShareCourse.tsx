@@ -5,6 +5,7 @@ import { ShareNetworkIcon } from '@phosphor-icons/react'
 import {
   ApiError,
   setCourseVisibility,
+  type CourseSummary,
   type CourseVisibility,
 } from '../../lib/api'
 import {
@@ -26,13 +27,14 @@ function hasShareMenu(): boolean {
 
 export default function ShareCourse({
   course,
-  onPublished,
+  onOpened,
 }: {
   course: SharedCourse & { visibility: CourseVisibility }
-  onPublished: () => void
+  /** They let others in so they could share it. */
+  onOpened: (course: CourseSummary) => void
 }) {
   const [opened, setOpened] = useState(false)
-  const [publishing, setPublishing] = useState(false)
+  const [asking, setAsking] = useState(false)
   const content = shareContent(course, window.location.origin)
 
   async function handleShare() {
@@ -61,20 +63,18 @@ export default function ShareCourse({
         color="gray.3"
         leftSection={<ShareNetworkIcon size={20} weight="bold" />}
         onClick={() =>
-          course.visibility === 'private'
-            ? setPublishing(true)
-            : void handleShare()
+          course.visibility === 'private' ? setAsking(true) : void handleShare()
         }
       >
         Share
       </Button>
-      {publishing && (
-        <PublishModal
+      {asking && (
+        <OpenUpModal
           courseId={course.id}
-          onClose={() => setPublishing(false)}
-          onPublished={() => {
-            setPublishing(false)
-            onPublished()
+          onClose={() => setAsking(false)}
+          onOpened={(changed) => {
+            setAsking(false)
+            onOpened(changed)
             void handleShare()
           }}
         />
@@ -88,29 +88,28 @@ export default function ShareCourse({
 
 /** A link to a private course opens for nobody else, so ask before sending
  * one. */
-function PublishModal({
+function OpenUpModal({
   courseId,
   onClose,
-  onPublished,
+  onOpened,
 }: {
   courseId: string
   onClose: () => void
-  onPublished: () => void
+  onOpened: (course: CourseSummary) => void
 }) {
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState<CourseVisibility | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  async function publish() {
-    setSaving(true)
+  async function openTo(visibility: CourseVisibility) {
+    setSaving(visibility)
     setError(null)
     try {
-      await setCourseVisibility(courseId, 'public')
-      onPublished()
+      onOpened(await setCourseVisibility(courseId, visibility))
     } catch (err) {
       setError(
         err instanceof ApiError ? err.message : "That didn't save. Try again.",
       )
-      setSaving(false)
+      setSaving(null)
     }
   }
 
@@ -118,8 +117,8 @@ function PublishModal({
     <Modal opened onClose={onClose} title="This course is private" centered>
       <Stack gap="md">
         <Text size="sm">
-          The link won't work for anyone else until you make it public. Then it
-          shows up in Explore, and anyone can read it.
+          The link won't work for anyone else yet. You can open it to people who
+          have the link, or make it public so anyone can find it in Explore.
         </Text>
         {error && (
           <Text c="red.3" role="alert">
@@ -127,11 +126,21 @@ function PublishModal({
           </Text>
         )}
         <Group justify="flex-end" gap="sm">
-          <Button variant="outline" color="gray.3" onClick={onClose}>
-            Cancel
+          <Button
+            variant="outline"
+            color="gray.3"
+            loading={saving === 'public'}
+            disabled={saving !== null}
+            onClick={() => void openTo('public')}
+          >
+            Make it public
           </Button>
-          <Button loading={saving} onClick={() => void publish()}>
-            Make public and share
+          <Button
+            loading={saving === 'link'}
+            disabled={saving !== null}
+            onClick={() => void openTo('link')}
+          >
+            Anyone with the link
           </Button>
         </Group>
       </Stack>

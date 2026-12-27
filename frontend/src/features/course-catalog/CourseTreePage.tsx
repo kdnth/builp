@@ -20,6 +20,7 @@ import {
   saveCourse,
   unsaveCourse,
   updateCourseTags,
+  type CourseSummary,
 } from '../../lib/api'
 import LoadError from '../layout/LoadError'
 import BookCover from '../books/BookCover'
@@ -140,6 +141,12 @@ export default function CourseTreePage() {
     }
   }, [loading, course, start])
 
+  function handleAccess({ visibility, visibility_locked }: CourseSummary) {
+    setCourse(
+      (current) => current && { ...current, visibility, visibility_locked },
+    )
+  }
+
   async function handleSaveCourse() {
     if (!course) return
     setSaveError(null)
@@ -246,13 +253,11 @@ export default function CourseTreePage() {
               )}
             </div>
           )}
-          {course.can_set_visibility && (
-            <CoursePrivacy
-              course={course}
-              isOwner={isOwner}
-              onChanged={(visibility) => setCourse({ ...course, visibility })}
-            />
-          )}
+          <CoursePrivacy
+            course={course}
+            isOwner={isOwner}
+            onChanged={handleAccess}
+          />
           <p className={`soft ${classes.progress}`} data-tour="course-progress">
             {course.saved
               ? completed === 0
@@ -296,10 +301,10 @@ export default function CourseTreePage() {
                 Sign in to start reading
               </Button>
             )}
-            <ShareCourse
-              course={course}
-              onPublished={() => setCourse({ ...course, visibility: 'public' })}
-            />
+            {/* A locked course has nobody to share it with. */}
+            {(course.visibility !== 'private' || course.can_set_visibility) && (
+              <ShareCourse course={course} onOpened={handleAccess} />
+            )}
           </Group>
           {saveError && (
             <Text c="red.3" role="alert">

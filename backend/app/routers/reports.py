@@ -14,15 +14,16 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.auth import AuthenticatedUser, get_current_user_optional, is_admin
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.limits import RollingLimit, sender_key
-from app.models import GenerationJob, Report, ReportNote
+from app.models import Course, GenerationJob, Report, ReportNote
 from app.schemas.report import (
     ReportAccess,
+    ReportCourse,
     ReportCreate,
     ReportCreated,
     ReportJob,
@@ -86,7 +87,7 @@ def _enforce_send_limit(db: Session, sender: str) -> None:
     _per_sender.record(sender)
 
 
-def with_jobs(db: Session, reports: list[Report]) -> list[ReportOut]:
+def with_context(db: Session, reports: list[Report]) -> list[ReportOut]:
     job_ids = {report.job_id for report in reports if report.job_id}
     jobs = (
         {
@@ -96,6 +97,19 @@ def with_jobs(db: Session, reports: list[Report]) -> list[ReportOut]:
             )
         }
         if job_ids
+        else {}
+    )
+    course_ids = {report.course_id for report in reports if report.course_id}
+    courses = (
+        {
+            course.id: course
+            for course in db.scalars(
+                select(Course)
+                .options(defer(Course.data))
+                .where(Course.id.in_(course_ids))
+            )
+        }
+        if course_ids
         else {}
     )
     items = []
@@ -108,6 +122,17 @@ def with_jobs(db: Session, reports: list[Report]) -> list[ReportOut]:
                 topic=job.topic,
                 stage=job.stage,
                 error=(job.metrics or {}).get("error"),
+            )
+        course = courses.get(report.course_id or "")
+        if course is not None:
+            item.course = ReportCourse(
+                id=course.id,
+                title=course.title,
+                visibility=course.visibility,
+                visibility_locked=course.visibility_locked,
+                owner_user_id=course.owner_user_id,
+                sent_by_author=report.user_id is not None
+                and report.user_id == course.owner_user_id,
             )
         items.append(item)
     return items
@@ -164,7 +189,7 @@ def list_reports(
         select(func.count()).select_from(Report).where(Report.status != "done")
     )
     return ReportList(
-        items=with_jobs(db, list(db.scalars(query))), open_count=open_count or 0
+        items=with_context(db, list(db.scalars(query))), open_count=open_count or 0
     )
 
 
@@ -178,7 +203,7 @@ def update_report(
     report = _get_report(db, report_id)
     report.status = payload.status
     db.commit()
-    return with_jobs(db, [report])[0]
+    return with_context(db, [report])[0]
 
 
 @router.post("/{report_id}/notes", response_model=ReportOut)
@@ -191,7 +216,7 @@ def add_note(
     report = _get_report(db, report_id)
     report.notes.append(ReportNote(author=reader, body=payload.body))
     db.commit()
-    return with_jobs(db, [report])[0]
+    return with_context(db, [report])[0]
 
 
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)

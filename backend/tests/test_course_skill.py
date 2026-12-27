@@ -94,6 +94,7 @@ def test_a_downloaded_course_can_be_changed(client, sample_course) -> None:
         "tags",
         "saved",
         "visibility",
+        "visibility_locked",
         "can_set_visibility",
     ):
         created.pop(key)

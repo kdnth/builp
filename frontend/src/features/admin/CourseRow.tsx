@@ -1,8 +1,8 @@
-import { useState } from 'react'
-import { Anchor, Badge, Button, Group, Paper, Text } from '@mantine/core'
+import { Anchor, Group, Paper, Text } from '@mantine/core'
 import { Link } from 'react-router-dom'
-import { setCourseVisibility, type AdminCourse } from '../../lib/api'
-import { errorText } from './useLive'
+import type { AdminCourse } from '../../lib/api'
+import { useAuthSession } from '../../lib/auth'
+import VisibilityMenu from '../course-catalog/VisibilityMenu'
 
 const people = (count: number) =>
   `${count} ${count === 1 ? 'person' : 'people'}`
@@ -14,23 +14,7 @@ export default function CourseRow({
   course: AdminCourse
   onChanged: () => Promise<void>
 }) {
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const isPrivate = course.visibility === 'private'
-
-  async function toggle() {
-    setSaving(true)
-    setError(null)
-    try {
-      await setCourseVisibility(course.id, isPrivate ? 'public' : 'private')
-      await onChanged()
-    } catch (err) {
-      setError(errorText(err))
-    } finally {
-      setSaving(false)
-    }
-  }
-
+  const userId = useAuthSession().data?.user.id
   const facts = [
     course.author?.name ? `by ${course.author.name}` : 'no author name',
     new Date(course.created_at).toLocaleString(undefined, {
@@ -56,29 +40,17 @@ export default function CourseRow({
             >
               {course.title}
             </Anchor>
-            <Badge color={isPrivate ? 'gray' : 'green'} variant="light">
-              {isPrivate ? 'Private' : 'Public'}
-            </Badge>
           </Group>
           <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
             {facts.join(' · ')}
           </Text>
         </div>
-        <Button
-          size="xs"
-          variant="default"
-          loading={saving}
-          aria-label={`Make ${course.title} ${isPrivate ? 'public' : 'private'}`}
-          onClick={() => void toggle()}
-        >
-          {isPrivate ? 'Make public' : 'Make private'}
-        </Button>
+        <VisibilityMenu
+          course={course}
+          someoneElses={course.owner_user_id !== userId}
+          onChanged={onChanged}
+        />
       </Group>
-      {error && (
-        <Text size="sm" c="red.3" role="alert">
-          {error}
-        </Text>
-      )}
     </Paper>
   )
 }

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { ActionIcon, Skeleton } from '@mantine/core'
-import { LockIcon } from '@phosphor-icons/react'
+import { LinkIcon, LockIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router-dom'
 import type { CourseAuthor, CourseSummary } from '../../lib/api'
 import AuthorName from '../course-catalog/AuthorName'
+import { accessLabel } from '../course-catalog/visibility'
 import BookCover from './BookCover'
 import classes from './CoverGrid.module.css'
 
@@ -30,12 +31,15 @@ export function CoverTile({
   action?: ReactNode
   onTagClick?: (tag: string) => void
 }) {
+  // Only its author gets to see one that isn't public, or people with the link.
+  const shared = course.visibility === 'public' ? null : accessLabel(course)
+  const SharedIcon = course.visibility === 'link' ? LinkIcon : LockIcon
   return (
     <li className={classes.tile}>
       <Link
         to={`/courses/${course.id}`}
         className={classes.link}
-        aria-label={`${course.title}, ${meta}${course.visibility === 'private' ? ', private' : ''}`}
+        aria-label={`${course.title}, ${meta}${shared ? `, ${shared.toLowerCase()}` : ''}`}
         title={course.title}
       >
         <BookCover
@@ -47,9 +51,9 @@ export function CoverTile({
       <div className={classes.foot}>
         <div className={classes.about}>
           <span className="soft">{meta}</span>
-          {course.visibility === 'private' && (
+          {shared && (
             <span className="soft">
-              <LockIcon size={14} weight="fill" aria-hidden="true" /> Private
+              <SharedIcon size={14} weight="bold" aria-hidden="true" /> {shared}
             </span>
           )}
           {(author || mine) && <AuthorName author={author} isYou={mine} />}

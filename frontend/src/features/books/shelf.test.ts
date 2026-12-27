@@ -25,6 +25,7 @@ const book = (id: string, over: Partial<ShelfBook> = {}): ShelfBook => ({
   author: null,
   saved: true,
   visibility: 'public',
+  visibility_locked: false,
   cover: { art: 'letter', color: 'red' },
   completed_count: 0,
   last_read_at: null,

@@ -210,6 +210,7 @@ export function CoursesTab({ onChanged }: TabProps) {
           data={[
             { label: 'All', value: 'all' },
             { label: 'Public', value: 'public' },
+            { label: 'Link', value: 'link' },
             { label: 'Private', value: 'private' },
           ]}
         />

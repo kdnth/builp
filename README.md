@@ -33,9 +33,9 @@ Courses are paperbacks on a dark shelf, and a lesson is an open book.
 
 Every course shows who made it. Names live in the `authors` table, one row per person, created the first time they open their shelf or make a course. It starts as their first name, and they can change it from any course they made. People whose verified email is in `ADMIN_EMAILS` get a check mark next to their name. See `backend/app/authors.py`.
 
-## Private courses
+## Who can see a course
 
-A new course is private: only its author and admins can open it, and to anyone else it looks like it doesn't exist. The author or an admin can make it public, or private again. The rule lives in `backend/app/access.py`. A route that takes a course id should get its course from there, so it can't skip the check.
+A new course is private: only its author and admins can open it, and to anyone else it looks like it doesn't exist. The author can open it to anyone with the link, which keeps it out of Explore, or make it public. When an admin makes someone else's course private it's locked, and only an admin can open it up again. Its author can still read and edit it, and can appeal from its page. The appeal arrives as a report. The rules live in `backend/app/access.py`. A route that takes a course id should get its course from there, so it can't skip the check.
 
 ## Admin page
 

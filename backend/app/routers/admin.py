@@ -23,7 +23,7 @@ from app.models import (
     SavedCourse,
 )
 from app.routers.courses import author_of
-from app.routers.reports import with_jobs
+from app.routers.reports import with_context
 from app.schemas.admin import (
     AdminActivity,
     AdminCourse,
@@ -89,6 +89,8 @@ def _with_counts(db: Session, courses: list[Course]) -> list[AdminCourse]:
             title=course.title,
             author=author_of(course),
             visibility=course.visibility,
+            visibility_locked=course.visibility_locked,
+            owner_user_id=course.owner_user_id,
             created_at=course.created_at,
             written_by_ai=course.id in written,
             saved_count=saved.get(course.id, 0),
@@ -115,7 +117,7 @@ def get_activity(
         [*reports, *courses], key=lambda item: item.created_at, reverse=True
     )[:limit]
     return AdminActivity(
-        reports=with_jobs(db, [item for item in newest if isinstance(item, Report)]),
+        reports=with_context(db, [item for item in newest if isinstance(item, Report)]),
         courses=_with_counts(db, [item for item in newest if isinstance(item, Course)]),
         has_more=len(reports) + len(courses) > limit,
     )
@@ -191,6 +193,8 @@ def get_overview(db: Session = Depends(get_db)) -> AdminOverview:
         ),
         people=count(people),
         public_courses=count(courses.where(Course.visibility == "public")),
+        link_courses=count(courses.where(Course.visibility == "link")),
+        locked_courses=count(courses.where(Course.visibility_locked)),
         private_courses=count(courses.where(Course.visibility == "private")),
         new_people=by_week(people, Author.created_at),
         new_courses=by_week(courses, Course.created_at),

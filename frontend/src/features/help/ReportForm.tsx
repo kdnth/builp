@@ -1,7 +1,7 @@
 import {
   Alert,
   Button,
-  SegmentedControl,
+  NativeSelect,
   Stack,
   Text,
   Textarea,
@@ -11,11 +11,13 @@ import { WarningCircleIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { ApiError, sendReport, type ReportKind } from '../../lib/api'
 import { useAuthSession } from '../../lib/auth'
+import { courseOnPage } from './reportPlace'
 
 const PROMPTS: Record<ReportKind, string> = {
   problem: 'What were you doing, and what happened?',
   question: 'What do you want to know?',
   idea: 'What would make builp better?',
+  appeal: 'Which course is it, and what would you like to say about it?',
 }
 
 interface ReportFormProps {
@@ -25,6 +27,8 @@ interface ReportFormProps {
   /** Set when the page crashed. The person need not write anything then. */
   errorDetail?: string
   jobId?: string
+  /** A course of theirs that is locked, to ask about. */
+  appealCourseId?: string
   /** A question from the help chat, to send to a person instead. */
   initialQuestion?: string
   doneLabel: string
@@ -36,13 +40,14 @@ export default function ReportForm({
   pageDetail,
   errorDetail,
   jobId,
+  appealCourseId,
   initialQuestion,
   doneLabel,
   onDone,
 }: ReportFormProps) {
   const session = useAuthSession()
   const [kind, setKind] = useState<ReportKind>(
-    initialQuestion ? 'question' : 'problem',
+    appealCourseId ? 'appeal' : initialQuestion ? 'question' : 'problem',
   )
   const [message, setMessage] = useState(initialQuestion ?? '')
   // null until edited, so the account's email can fill in once it loads.
@@ -65,6 +70,8 @@ export default function ReportForm({
         page_detail: pageDetail ?? null,
         error_detail: errorDetail ?? null,
         job_id: jobId ?? null,
+        course_id:
+          kind === 'appeal' ? (appealCourseId ?? courseOnPage(page)) : null,
       })
       setSent(true)
     } catch (err) {
@@ -95,18 +102,25 @@ export default function ReportForm({
   return (
     <form onSubmit={handleSubmit}>
       <Stack gap="md">
-        <SegmentedControl
-          aria-label="What is this about?"
-          value={kind}
-          onChange={(value) => setKind(value as ReportKind)}
-          data={[
-            { label: 'Problem', value: 'problem' },
-            { label: 'Question', value: 'question' },
-            { label: 'Idea', value: 'idea' },
-          ]}
-        />
+        {!appealCourseId && (
+          <NativeSelect
+            label="What is this about?"
+            value={kind}
+            onChange={(e) => setKind(e.currentTarget.value as ReportKind)}
+            data={[
+              { label: 'Problem', value: 'problem' },
+              { label: 'Question', value: 'question' },
+              { label: 'Idea', value: 'idea' },
+              { label: 'Locked course', value: 'appeal' },
+            ]}
+          />
+        )}
         <Textarea
-          label={PROMPTS[kind]}
+          label={
+            appealCourseId
+              ? 'What would you like to ask, or why should we unlock it?'
+              : PROMPTS[kind]
+          }
           autosize
           minRows={4}
           maxRows={14}
