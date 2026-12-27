@@ -129,7 +129,8 @@ Default model tier maps and overrides are documented in `backend/README.md`.
 
 ## Roadmap
 
-- Code practice support for more languages, not just JavaScript
+- Code practice support for more languages than JavaScript and Python. Courses
+  about other languages have lessons and games, but no code to run
 - Code practice IDE improvements: type hints, tab indenting, custom test cases
 - More interactive activity types
 

@@ -46,6 +46,11 @@ const PLACEHOLDERS: Record<string, Placeholders> = {
     topic: 'Python dictionaries and list comprehensions',
     audience: 'Beginners who know variables, loops, and functions',
   },
+  // A programming language we can't run.
+  none: {
+    topic: 'Goroutines and channels in Go',
+    audience: 'People who know basic Go but not concurrency',
+  },
   general: {
     topic: 'How supply and demand set prices',
     audience: "Someone who's never taken economics",
@@ -236,8 +241,16 @@ export default function GenerateCoursePage() {
                 data={[
                   { label: 'JavaScript', value: 'javascript' },
                   { label: 'Python', value: 'python' },
+                  { label: 'Other', value: 'none' },
                 ]}
               />
+              {language === 'none' && (
+                <Text size="sm" className="soft">
+                  You won't be able to run code in this course, but you'll still
+                  get good lessons, with examples to read and games to practice
+                  with. Say which language you want below.
+                </Text>
+              )}
             </Stack>
           )}
           <TextInput

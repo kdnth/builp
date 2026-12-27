@@ -44,8 +44,8 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         answer=(
             "Nearly anything you can learn by reading and practicing: history, "
             "science, music theory, a new language, cooking, personal finance. "
-            'Pick "Programming" for JavaScript or Python, or "Other subject" for '
-            "everything else."
+            'Pick "Programming" for any programming language, or "Other subject" '
+            "for everything else."
         ),
         link=("Make a course", "/courses/generate"),
         starter=True,
@@ -64,10 +64,12 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
         question="Which programming languages can I learn?",
         covers="Coding languages, code exercises, running code, other languages.",
         answer=(
-            "JavaScript and Python. In those courses you can write code and run it "
-            "right on the page. You can still ask for a course about another "
-            'language under "Other subject", but you won\'t be able to run that '
-            "code here."
+            "Any of them. In JavaScript and Python courses you can write code and "
+            "run it right on the page. For another language, like Go or Rust, "
+            'pick "Programming", then "Other", and say which language you want. '
+            "You won't be able to run code in that course, but you'll get "
+            "lessons with examples to read, and games and quizzes to practice "
+            "with."
         ),
         link=("Make a course", "/courses/generate"),
     ),

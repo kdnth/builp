@@ -8,7 +8,9 @@ from app.schemas.course import CourseType
 JobStatus = Literal["pending", "running", "succeeded", "failed", "refused"]
 # "units" is no longer reported. Jobs from before the change still carry it.
 GenerationStage = Literal["screening", "outline", "units", "lessons", "assembling"]
-# "auto" lets the model decide, "none" forbids code practice entirely.
+# "auto" lets the model decide, "none" forbids code practice entirely. A
+# programming course in a language we can't run is "none", and its topic says
+# which language.
 CodePracticeChoice = Literal["javascript", "python", "none", "auto"]
 LearnerLevel = Literal["beginner", "intermediate", "advanced"]
 ReadingStyle = Literal["single", "interleaved"]
@@ -37,14 +39,15 @@ class CreateGenerationJobRequest(BaseModel):
 
     @model_validator(mode="after")
     def _defaults_per_course_type(self) -> "CreateGenerationJobRequest":
-        """A programming course needs a real language. A general course lets
-        the model decide, and reads with quick checks by default."""
+        """A programming course says whether its code runs, and in what. A
+        general course lets the model decide, and reads with quick checks by
+        default."""
         if self.course_type == "programming":
             if self.language is None:
                 self.language = "javascript"
-            elif self.language in ("none", "auto"):
+            elif self.language == "auto":
                 raise ValueError(
-                    "A programming course needs language javascript or python."
+                    "A programming course needs language javascript, python or none."
                 )
             if self.reading_style is None:
                 self.reading_style = "single"

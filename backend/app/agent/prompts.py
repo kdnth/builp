@@ -46,6 +46,14 @@ PROFILE_GUIDANCE: dict[LessonProfile, str] = {
     "examples and explain what each line does.",
 }
 
+# For a course that teaches a programming language we can't run.
+_READ_ONLY_PROGRAMMING_GUIDANCE = """This is a programming lesson, but the \
+learner cannot run code here. Show short, complete examples in fenced code \
+blocks marked with the language, explain what each line does, and say what \
+the example prints. Do not ask the learner to run or write code. Activities \
+that read code suit it well, such as a multipleChoice with the code in \
+`passage` that asks what it prints or why it fails."""
+
 READING_STYLE_PLAN: dict[ReadingStyle, str] = {
     "single": "Write the lesson as one section that holds the whole "
     "explanation, and put every activity in that one section. The learner "
@@ -82,6 +90,15 @@ def _code_practice_instruction(
             "Code practice: set code_practice_policy to "
             f"'{language}'. Lessons may include runnable {LANGUAGE_NAMES[language]} "
             "exercises."
+        )
+    if language == "none" and course_type == "programming":
+        return (
+            "Code practice: set code_practice_policy to 'none'. This course "
+            "teaches programming in the language the topic names, but the "
+            "learner cannot run code here. Plan lessons that teach by reading "
+            "and explaining code, with goals that do not need the learner to "
+            "write or run any. Name the language, and the version if it "
+            "matters, in the conventions."
         )
     if language == "none":
         return (
@@ -285,6 +302,12 @@ def _wants_code_practice(plan: CoursePlan, lesson: PlannedLesson) -> bool:
     return lesson.include_code_practice and plan.code_practice_policy != "none"
 
 
+def _profile_guidance(plan: CoursePlan, lesson: PlannedLesson) -> str:
+    if lesson.profile == "programming" and plan.code_practice_policy == "none":
+        return _READ_ONLY_PROGRAMMING_GUIDANCE
+    return PROFILE_GUIDANCE[lesson.profile]
+
+
 def lesson_content_prompt(
     *,
     plan: CoursePlan,
@@ -301,7 +324,7 @@ def lesson_content_prompt(
     human = (
         f"Write lesson {unit_index + 1}.{lesson_index + 1}: "
         f'"{lesson.title}" - {lesson.goal}\n'
-        f"{PROFILE_GUIDANCE[lesson.profile]}\n"
+        f"{_profile_guidance(plan, lesson)}\n"
         f"{code_line}"
     )
     return [_lesson_system_message(plan, reading_style), HumanMessage(content=human)]

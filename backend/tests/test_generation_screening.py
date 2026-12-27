@@ -172,9 +172,16 @@ def test_refusal_fields_are_returned_by_the_api(client, db_session):
     assert body["refusal_reason"] == "No."
 
 
-def test_programming_course_rejects_a_missing_language():
-    with pytest.raises(ValueError, match="javascript or python"):
-        CreateGenerationJobRequest(topic="t", audience="a", language="none")
+def test_programming_course_must_say_whether_its_code_runs():
+    with pytest.raises(ValueError, match="javascript, python or none"):
+        CreateGenerationJobRequest(topic="t", audience="a", language="auto")
+
+
+def test_programming_course_can_be_about_a_language_we_cannot_run():
+    request = CreateGenerationJobRequest(topic="Go", audience="a", language="none")
+    assert request.course_type == "programming"
+    assert request.language == "none"
+    assert request.reading_style == "single"
 
 
 def test_programming_course_defaults_to_javascript_and_one_long_read():
