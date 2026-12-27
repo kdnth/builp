@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.access import course_for_user
 from app.auth import AuthenticatedUser, get_current_user
 from app.database import get_db
 from app.models import Course as CourseModel
@@ -11,16 +12,6 @@ from app.routers.courses import is_course_saved_by, read_course
 from app.schemas.progress import LessonCompleteResponse, ProgressResponse
 
 router = APIRouter(prefix="/api/courses/{course_id}/progress", tags=["progress"])
-
-
-def _ensure_course_exists(db: Session, course_id: str) -> CourseModel:
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
-    return row
 
 
 def _lesson_ids(course: CourseModel) -> set[str]:
@@ -42,10 +33,10 @@ def _find_completion(
 @router.get("", response_model=ProgressResponse)
 def get_progress(
     course_id: str,
+    course: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> ProgressResponse:
-    course = _ensure_course_exists(db, course_id)
     lesson_ids = _lesson_ids(course)
     rows = db.scalars(
         select(LessonProgress).where(
@@ -68,10 +59,10 @@ def get_progress(
 def complete_lesson(
     course_id: str,
     lesson_id: str,
+    course: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> LessonCompleteResponse:
-    course = _ensure_course_exists(db, course_id)
     if not is_course_saved_by(db, course, user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

@@ -87,7 +87,15 @@ def test_finished_courses_pass_unchanged(path) -> None:
 
 def test_a_downloaded_course_can_be_changed(client, sample_course) -> None:
     created = client.post("/api/courses", json=sample_course).json()
-    for key in ("owner_user_id", "author", "tags", "saved"):
+    # What frontend/src/lib/downloadCourseJson.ts leaves out.
+    for key in (
+        "owner_user_id",
+        "author",
+        "tags",
+        "saved",
+        "visibility",
+        "can_set_visibility",
+    ):
         created.pop(key)
 
     course, errors, _ = finish(created)

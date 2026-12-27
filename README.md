@@ -33,6 +33,14 @@ Courses are paperbacks on a dark shelf, and a lesson is an open book.
 
 Every course shows who made it. Names live in the `authors` table, one row per person, created the first time they open their shelf or make a course. It starts as their first name, and they can change it from any course they made. People whose verified email is in `ADMIN_EMAILS` get a check mark next to their name. See `backend/app/authors.py`.
 
+## Private courses
+
+A new course is private: only its author and admins can open it, and to anyone else it looks like it doesn't exist. The author or an admin can make it public, or private again. The rule lives in `backend/app/access.py`. A route that takes a course id should get its course from there, so it can't skip the check.
+
+## Admin page
+
+`/admin` shows reports and new courses by day, every course with a button to change who can see it, and a few numbers. The API behind it is `backend/app/routers/admin.py`. People in `ADMIN_EMAILS` see the link in their menu.
+
 ## Writing courses with Claude
 
 `.claude/skills/builp-course` teaches Claude to write a course file. Claude Code finds it by itself when it's opened in this repo. Everyone else downloads it from the upload page: the frontend build zips that same folder (`frontend/courseSkillPlugin.ts`), so there is only one copy. Netlify can skip a build when nothing in `frontend/` changed, so after a change to only the skill, check the download and start a deploy by hand if it's old.
@@ -103,11 +111,11 @@ Password reset is available when email authentication is enabled.
 
 Anyone can write in, signed in or not, with the bug button at the top of
 every page. It records the page. A page whose address doesn't say enough adds a
-`data-report-detail` attribute (lessons do). Messages show up on `/reports`,
+`data-report-detail` attribute (lessons do). Messages show up on `/admin`,
 which refreshes itself.
 
-- `ADMIN_EMAILS` (backend): comma-separated emails that can open `/reports`
-  and whose courses show as verified. They can also make as many courses as
+- `ADMIN_EMAILS` (backend): comma-separated emails that can open `/admin`
+  and every private course, and whose courses show as verified. They can also make as many courses as
   they like on our key, so only list people whose bill you're happy to pay.
   The person signs in with that email, and it has to be verified.
 - `REPORTS_KEY` (backend, optional): lets a script or assistant use

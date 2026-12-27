@@ -9,7 +9,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CheckIcon, LockIcon } from '@phosphor-icons/react'
 import { useCourse } from '../../hooks/useCourse'
 import { useCourseProgressContext } from '../../hooks/CourseProgressContext'
@@ -28,6 +28,8 @@ import { readAction } from '../books/shelf'
 import AuthorName from './AuthorName'
 import ChangeNameModal from './ChangeNameModal'
 import DeleteCourse from './DeleteCourse'
+import CourseNotFound from './CourseNotFound'
+import CoursePrivacy from './CoursePrivacy'
 import ShareCourse from './ShareCourse'
 import UnsaveCourseModal from './UnsaveCourseModal'
 import classes from './CourseTreePage.module.css'
@@ -177,7 +179,7 @@ export default function CourseTreePage() {
   }
 
   if (notFound) {
-    return <Navigate to="/" replace />
+    return <CourseNotFound />
   }
 
   if (error) {
@@ -244,6 +246,13 @@ export default function CourseTreePage() {
               )}
             </div>
           )}
+          {course.can_set_visibility && (
+            <CoursePrivacy
+              course={course}
+              isOwner={isOwner}
+              onChanged={(visibility) => setCourse({ ...course, visibility })}
+            />
+          )}
           <p className={`soft ${classes.progress}`} data-tour="course-progress">
             {course.saved
               ? completed === 0
@@ -287,7 +296,10 @@ export default function CourseTreePage() {
                 Sign in to start reading
               </Button>
             )}
-            <ShareCourse course={course} />
+            <ShareCourse
+              course={course}
+              onPublished={() => setCourse({ ...course, visibility: 'public' })}
+            />
           </Group>
           {saveError && (
             <Text c="red.3" role="alert">

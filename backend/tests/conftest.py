@@ -4,7 +4,7 @@ from threading import Thread
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -12,6 +12,7 @@ from app.agent import llm
 from app.auth import AuthenticatedUser, get_current_user, get_current_user_optional
 from app.database import Base, get_db
 from app.main import app
+from app.models import Course
 from tests.fake_anthropic import FakeAnthropic
 
 # A single shared in-memory SQLite connection for the whole test run.
@@ -71,6 +72,19 @@ def _clean_database() -> Iterator[None]:
     Base.metadata.create_all(_engine)
     yield
     Base.metadata.drop_all(_engine)
+
+
+@pytest.fixture
+def courses_start_public() -> Iterator[None]:
+    """For tests about sharing courses, where a private one gets in the way.
+    test_visibility.py covers how they really start out."""
+
+    def _publish(_mapper: object, _connection: object, course: Course) -> None:
+        course.visibility = course.visibility or "public"
+
+    event.listen(Course, "before_insert", _publish)
+    yield
+    event.remove(Course, "before_insert", _publish)
 
 
 def _override_get_db() -> Iterator:

@@ -10,6 +10,8 @@ from app.models import Course as CourseModel
 from tests.factories import make_plan
 from tests.fake_anthropic import plan_answer
 
+pytestmark = pytest.mark.usefixtures("courses_start_public")
+
 
 @pytest.mark.parametrize(
     ("title", "art"),

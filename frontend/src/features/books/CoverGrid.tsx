@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ActionIcon, Skeleton } from '@mantine/core'
+import { LockIcon } from '@phosphor-icons/react'
 import { Link } from 'react-router-dom'
 import type { CourseAuthor, CourseSummary } from '../../lib/api'
 import AuthorName from '../course-catalog/AuthorName'
@@ -34,7 +35,7 @@ export function CoverTile({
       <Link
         to={`/courses/${course.id}`}
         className={classes.link}
-        aria-label={`${course.title}, ${meta}`}
+        aria-label={`${course.title}, ${meta}${course.visibility === 'private' ? ', private' : ''}`}
         title={course.title}
       >
         <BookCover
@@ -46,6 +47,11 @@ export function CoverTile({
       <div className={classes.foot}>
         <div className={classes.about}>
           <span className="soft">{meta}</span>
+          {course.visibility === 'private' && (
+            <span className="soft">
+              <LockIcon size={14} weight="fill" aria-hidden="true" /> Private
+            </span>
+          )}
           {(author || mine) && <AuthorName author={author} isYou={mine} />}
         </div>
         {action}

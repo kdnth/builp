@@ -92,8 +92,8 @@ export default function UploadCoursePage() {
         <Stack gap="md">
           <Title order={1}>Upload a course</Title>
           <Text className="soft">
-            Sign in to add your own course. Anyone on builp will be able to take
-            it.
+            Sign in to add your own course. Only you can see it until you make
+            it public.
           </Text>
           <Button component={Link} to="/sign-in">
             Sign in
@@ -112,8 +112,8 @@ export default function UploadCoursePage() {
           </Anchor>
           <Title order={1}>Upload a course</Title>
           <Text className="soft">
-            Add a course file you've saved or written. Anyone on builp will be
-            able to take it.
+            Add a course file you've saved or written. Only you can see it until
+            you make it public.
           </Text>
         </Stack>
 

@@ -32,6 +32,8 @@ def seed() -> None:
                     title=course.title,
                     data=course.model_dump(mode="json"),
                     owner_user_id=None,
+                    # With no owner, nobody could open a private one.
+                    visibility="public",
                 )
             )
             db.commit()

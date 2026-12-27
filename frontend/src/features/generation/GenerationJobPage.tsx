@@ -138,7 +138,7 @@ export default function GenerationJobPage() {
             )
             return
           }
-          // The course already exists in the shared catalog as soon as the
+          // The course already exists as soon as the
           // job succeeds, so there's nothing left to do here but go look
           // at it. CourseTreePage fetches it itself.
           navigate(`/courses/${latest.course_id}`)

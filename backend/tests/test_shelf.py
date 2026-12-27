@@ -13,6 +13,8 @@ from app.main import app
 from app.models import Course as CourseModel
 from app.models import DisplayedCourse, LessonProgress
 
+pytestmark = pytest.mark.usefixtures("courses_start_public")
+
 
 def _sign_in(user_id: str) -> None:
     user = AuthenticatedUser(id=user_id)

@@ -23,7 +23,7 @@ import CourseEditorPage from './features/course-editor/CourseEditorPage'
 import GenerateCoursePage from './features/generation/GenerateCoursePage'
 import GenerationJobPage from './features/generation/GenerationJobPage'
 import HelpPage from './features/help/HelpPage'
-import ReportsPage from './features/help/ReportsPage'
+import AdminPage from './features/admin/AdminPage'
 import UnitPage from './features/lesson-viewer/UnitPage'
 import { TourProvider } from './features/tour/TourContext'
 
@@ -46,7 +46,11 @@ function App() {
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
                 <Route path="/explore" element={<ExplorePage />} />
                 <Route path="/help" element={<HelpPage />} />
-                <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+                <Route
+                  path="/reports"
+                  element={<Navigate to="/admin?tab=reports" replace />}
+                />
                 <Route path="/courses/new" element={<UploadCoursePage />} />
                 <Route
                   path="/courses/generate"

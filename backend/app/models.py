@@ -49,6 +49,10 @@ class Course(Base):
     tags: Mapped[list[str]] = mapped_column(
         JSON, nullable=False, default=list, server_default="[]"
     )
+    # "public" or "private". See app/access.py.
+    visibility: Mapped[str] = mapped_column(
+        String, nullable=False, default="private", server_default="private"
+    )
     forked_from_id: Mapped[str | None] = mapped_column(
         ForeignKey("courses.id", ondelete="SET NULL"), nullable=True
     )

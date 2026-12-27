@@ -20,8 +20,8 @@ async function authorizedFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
-  // Courses are public. A failed token lookup means "not signed in" here, so
-  // it must not stop the catalog from loading.
+  // Public courses need no account. A failed token lookup means "not signed
+  // in" here, so it must not stop the catalog from loading.
   const token = await getJWTToken().catch((err: unknown) => {
     console.error('Could not get an auth token.', err)
     return null
@@ -86,6 +86,8 @@ export interface CourseAuthor {
   verified: boolean
 }
 
+export type CourseVisibility = 'public' | 'private'
+
 export interface CourseSummary {
   id: string
   title: string
@@ -97,6 +99,7 @@ export interface CourseSummary {
   /** Null until its author has signed in since names were added. */
   author: CourseAuthor | null
   saved: boolean
+  visibility: CourseVisibility
   cover: Cover
 }
 
@@ -112,6 +115,9 @@ export type CourseDetail = Course & {
   /** Null until its author has signed in since names were added. */
   author: CourseAuthor | null
   saved: boolean
+  visibility: CourseVisibility
+  /** They made it, or they're an admin. */
+  can_set_visibility: boolean
 }
 
 export async function listCourses(params?: {
@@ -197,6 +203,17 @@ export async function updateCourseCover(
     body: JSON.stringify(cover),
   })
   return parseOrThrow(response, "We couldn't save the cover.")
+}
+
+export async function setCourseVisibility(
+  courseId: string,
+  visibility: CourseVisibility,
+): Promise<CourseSummary> {
+  const response = await authorizedFetch(
+    `/api/courses/${encodeURIComponent(courseId)}/visibility`,
+    { method: 'PATCH', body: JSON.stringify({ visibility }) },
+  )
+  return parseOrThrow(response, "That didn't save.")
 }
 
 export async function deleteCourse(courseId: string): Promise<void> {
@@ -420,7 +437,8 @@ export async function askHelp(
   return parseOrThrow(response, "The help chat isn't answering right now.")
 }
 
-export async function canReadReports(): Promise<boolean> {
+/** Whether to show the Admin link. The API decides who can use the page. */
+export async function isAdmin(): Promise<boolean> {
   const response = await authorizedFetch('/api/reports/access')
   const { allowed } = await parseOrThrow<{ allowed: boolean }>(
     response,
@@ -460,4 +478,82 @@ export async function deleteReport(id: string): Promise<void> {
     method: 'DELETE',
   })
   return parseVoidOrThrow(response, "We couldn't delete that.")
+}
+
+// --- Admin ---------------------------------------------------------------
+
+export interface AdminCourse {
+  id: string
+  title: string
+  author: CourseAuthor | null
+  visibility: CourseVisibility
+  created_at: string
+  written_by_ai: boolean
+  saved_count: number
+  /** People who finished at least one lesson. */
+  reader_count: number
+}
+
+export interface AdminActivity {
+  reports: Report[]
+  courses: AdminCourse[]
+  has_more: boolean
+}
+
+export interface WeekCount {
+  this_week: number
+  last_week: number
+}
+
+export interface FailedJob {
+  id: string
+  topic: string
+  stage: string | null
+  error_type: string | null
+  error_message: string | null
+  own_key: boolean
+  created_at: string
+}
+
+export interface AdminOverview {
+  open_reports: number
+  people: number
+  public_courses: number
+  private_courses: number
+  new_people: WeekCount
+  new_courses: WeekCount
+  readers: WeekCount
+  lessons_finished: WeekCount
+  courses_written: WeekCount
+  courses_failed: WeekCount
+  topics_refused: WeekCount
+  tokens_on_our_key: WeekCount
+  recent_failures: FailedJob[]
+}
+
+export async function getAdminOverview(): Promise<AdminOverview> {
+  const response = await authorizedFetch('/api/admin/overview')
+  return parseOrThrow(response, "We couldn't load the numbers.")
+}
+
+/** The newest reports and courses, `limit` of them together. */
+export async function getAdminActivity(limit: number): Promise<AdminActivity> {
+  const response = await authorizedFetch(`/api/admin/activity?limit=${limit}`)
+  return parseOrThrow(response, "We couldn't load what's new.")
+}
+
+export async function listAllCourses(params: {
+  q: string
+  visibility: CourseVisibility | null
+  limit: number
+  offset: number
+}): Promise<{ items: AdminCourse[]; total: number }> {
+  const query = new URLSearchParams({
+    q: params.q,
+    limit: String(params.limit),
+    offset: String(params.offset),
+  })
+  if (params.visibility) query.set('visibility', params.visibility)
+  const response = await authorizedFetch(`/api/admin/courses?${query}`)
+  return parseOrThrow(response, "We couldn't load the courses.")
 }

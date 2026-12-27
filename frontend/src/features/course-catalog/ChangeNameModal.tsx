@@ -36,7 +36,7 @@ export default function ChangeNameModal({
         <Stack gap="md">
           <TextInput
             label="Name"
-            description="Everyone sees this on all the courses you make."
+            description="Everyone sees this on all your public courses."
             maxLength={40}
             value={name}
             error={error}

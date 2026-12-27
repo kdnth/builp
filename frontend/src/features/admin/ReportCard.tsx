@@ -1,34 +1,24 @@
 import {
-  Alert,
   Anchor,
   Badge,
   Button,
-  Center,
   Code,
-  Container,
   Group,
-  Loader,
   Paper,
-  SegmentedControl,
   Stack,
   Text,
   Textarea,
-  Title,
 } from '@mantine/core'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   addReportNote,
-  ApiError,
   deleteReport,
-  listReports,
   setReportStatus,
   type Report,
   type ReportStatus,
 } from '../../lib/api'
-import LoadError from '../layout/LoadError'
-
-const REFRESH_MS = 10_000
+import { errorText } from './useLive'
 
 const STATUS: Record<ReportStatus, { label: string; color: string }> = {
   new: { label: 'New', color: 'red' },
@@ -44,12 +34,7 @@ const when = (iso: string) =>
     timeStyle: 'short',
   })
 
-const errorText = (err: unknown) =>
-  err instanceof ApiError
-    ? err.message
-    : "We couldn't reach the server. Check your connection."
-
-function ReportCard({
+export default function ReportCard({
   report,
   onChanged,
 }: {
@@ -240,88 +225,5 @@ function ReportCard({
         </Group>
       </Stack>
     </Paper>
-  )
-}
-
-export default function ReportsPage() {
-  const [show, setShow] = useState<'open' | 'done'>('open')
-  const [reports, setReports] = useState<Report[] | null>(null)
-  const [openCount, setOpenCount] = useState(0)
-  const [error, setError] = useState<string | null>(null)
-  // Only the newest request may change the page, or a slow refresh could
-  // bring back a report that was just closed.
-  const latest = useRef(0)
-
-  const refresh = useCallback(async () => {
-    const request = ++latest.current
-    try {
-      const result = await listReports(show)
-      if (request !== latest.current) return
-      setReports(result.items)
-      setOpenCount(result.open_count)
-      setError(null)
-    } catch (err) {
-      if (request === latest.current) setError(errorText(err))
-    }
-  }, [show])
-
-  useEffect(() => {
-    void refresh()
-    // A hidden tab does not ask. It catches up when it is opened again.
-    const refreshIfVisible = () => {
-      if (document.visibilityState === 'visible') void refresh()
-    }
-    const timer = setInterval(refreshIfVisible, REFRESH_MS)
-    document.addEventListener('visibilitychange', refreshIfVisible)
-    return () => {
-      latest.current += 1
-      clearInterval(timer)
-      document.removeEventListener('visibilitychange', refreshIfVisible)
-    }
-  }, [refresh])
-
-  if (error && !reports) {
-    return <LoadError message={error} onRetry={() => void refresh()} />
-  }
-
-  return (
-    <Container size="sm" py="xl">
-      <Stack gap="lg">
-        <Stack gap={4}>
-          <Title order={1}>Reports</Title>
-          <Text size="sm" c="dimmed">
-            {openCount === 0 ? 'Nothing open.' : `${openCount} open.`} New ones
-            show up here on their own.
-          </Text>
-        </Stack>
-        <SegmentedControl
-          aria-label="Which reports to show"
-          value={show}
-          onChange={(value) => {
-            setReports(null)
-            setShow(value as 'open' | 'done')
-          }}
-          data={[
-            { label: 'Open', value: 'open' },
-            { label: 'Done', value: 'done' },
-          ]}
-          style={{ alignSelf: 'flex-start' }}
-        />
-        {error && <Alert color="red">{error} We'll keep trying.</Alert>}
-        {!reports && (
-          <Center py="xl">
-            <Loader />
-          </Center>
-        )}
-        {reports?.length === 0 && (
-          <Text c="dimmed">
-            {show === 'open' ? "You're all caught up." : 'Nothing here yet.'}
-          </Text>
-        )}
-        {reports?.map((report) => (
-          <ReportCard key={report.id} report={report} onChanged={refresh} />
-        ))}
-      </Stack>
-    </Container>
   )
 }

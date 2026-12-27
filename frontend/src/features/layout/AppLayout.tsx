@@ -10,7 +10,7 @@ import { useDisclosure } from '@mantine/hooks'
 import { Notifications } from '@mantine/notifications'
 import { ListIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 import { Link, Outlet, useLocation } from 'react-router-dom'
-import { canReadReports } from '../../lib/api'
+import { isAdmin } from '../../lib/api'
 import {
   authClient,
   refreshSession,
@@ -33,15 +33,14 @@ const NAV = [
   { to: '/courses/generate', label: 'Make a course' },
 ]
 
-/** Whether to show the Reports link. The API decides who can open the page. */
-function useCanReadReports() {
+function useIsAdmin() {
   const userId = useAuthSession().data?.user.id
   const [allowedUserId, setAllowedUserId] = useState<string | null>(null)
 
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    canReadReports()
+    isAdmin()
       .then((allowed) => {
         if (!cancelled && allowed) setAllowedUserId(userId)
       })
@@ -106,7 +105,7 @@ export default function AppLayout() {
   const inLesson = placeOf(pathname) === 'lesson'
   const more = [
     { to: '/help', label: 'Help' },
-    ...(useCanReadReports() ? [{ to: '/reports', label: 'Reports' }] : []),
+    ...(useIsAdmin() ? [{ to: '/admin', label: 'Admin' }] : []),
   ]
   const signIn = [
     { to: '/sign-in', label: 'Sign in' },

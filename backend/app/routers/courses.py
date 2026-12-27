@@ -7,8 +7,16 @@ from pydantic import ValidationError
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.access import (
+    can_set_visibility,
+    course_for_anyone,
+    course_for_user,
+    is_public,
+    openable_by,
+)
 from app.auth import AuthenticatedUser, get_current_user, get_current_user_optional
 from app.authors import get_current_author
+from app.config import Settings, get_settings
 from app.covers import Cover, cover_for, readable_cover
 from app.database import get_db
 from app.models import Course as CourseModel
@@ -23,6 +31,7 @@ from app.schemas.course import (
     CourseType,
     PaginatedCourses,
     UpdateTagsRequest,
+    UpdateVisibilityRequest,
     course_problems,
     ensure_unique_ids,
 )
@@ -56,7 +65,7 @@ def is_course_saved_by(db: Session, row: CourseModel, user_id: str) -> bool:
     )
 
 
-def _author(row: CourseModel) -> CourseAuthor | None:
+def author_of(row: CourseModel) -> CourseAuthor | None:
     if row.author is None or row.author.name is None:
         return None
     return CourseAuthor.model_validate(row.author)
@@ -77,8 +86,9 @@ def summarize(row: CourseModel, *, saved: bool) -> CourseSummary:
         lesson_count=sum(len(item) for item in lessons if isinstance(item, list)),
         tags=row.tags or [],
         owner_user_id=row.owner_user_id,
-        author=_author(row),
+        author=author_of(row),
         saved=saved,
+        visibility=row.visibility,
         cover=cover_for(row.id, row.title, row.data),
     )
 
@@ -105,15 +115,19 @@ def _prepare_for_storage(course: Course) -> Course:
     return ensure_unique_ids(course)
 
 
-def _detail(row: CourseModel, course: Course, *, saved: bool) -> CourseDetail:
+def _detail(
+    row: CourseModel, course: Course, *, saved: bool, can_set_visibility: bool
+) -> CourseDetail:
     return CourseDetail.model_validate(
         {
             **course.model_dump(mode="json"),
             "id": row.id,
             "tags": row.tags or [],
             "owner_user_id": row.owner_user_id,
-            "author": _author(row),
+            "author": author_of(row),
             "saved": saved,
+            "visibility": row.visibility,
+            "can_set_visibility": can_set_visibility,
             "cover": cover_for(row.id, row.title, row.data),
         }
     )
@@ -130,8 +144,15 @@ def list_courses(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: AuthenticatedUser | None = Depends(get_current_user_optional),
+    settings: Settings = Depends(get_settings),
 ) -> PaginatedCourses:
     query = select(CourseModel)
+    if current_user is not None and current_user.id in (owner_user_id, for_user_id):
+        query = query.where(openable_by(current_user, settings))
+    else:
+        # Private courses stay out of the shared catalog, even for the people
+        # who can open them. Otherwise theirs would look public.
+        query = query.where(is_public())
     if q:
         query = query.where(CourseModel.title.ilike(f"%{q}%"))
     if course_type:
@@ -176,18 +197,18 @@ def list_courses(
 
 @router.get("/{course_id}", response_model=CourseDetail)
 def get_course(
-    course_id: str,
+    row: CourseModel = Depends(course_for_anyone),
     db: Session = Depends(get_db),
     current_user: AuthenticatedUser | None = Depends(get_current_user_optional),
+    settings: Settings = Depends(get_settings),
 ) -> CourseDetail:
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
     saved = current_user is not None and is_course_saved_by(db, row, current_user.id)
-    return _detail(row, read_course(row), saved=saved)
+    return _detail(
+        row,
+        read_course(row),
+        saved=saved,
+        can_set_visibility=can_set_visibility(row, current_user, settings),
+    )
 
 
 @router.post(
@@ -220,24 +241,18 @@ def create_course(
     )
     db.add(row)
     db.commit()
-    return _detail(row, course, saved=True)
+    return _detail(row, course, saved=True, can_set_visibility=True)
 
 
 @router.put("/{course_id}", response_model=CourseDetail)
 def update_course(
-    course_id: str,
     course: Course,
+    row: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> CourseDetail:
     """Replace a course's content. Lessons keep their ids, so learners keep
     their progress."""
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
     if row.owner_user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -254,22 +269,16 @@ def update_course(
     row.course_type = course.courseType
     row.data = course.model_dump(mode="json")
     db.commit()
-    return _detail(row, course, saved=True)
+    return _detail(row, course, saved=True, can_set_visibility=True)
 
 
 @router.patch("/{course_id}/tags", response_model=CourseSummary)
 def update_course_tags(
-    course_id: str,
     payload: UpdateTagsRequest,
+    row: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> CourseSummary:
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
     if row.owner_user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -284,17 +293,11 @@ def update_course_tags(
 
 @router.patch("/{course_id}/cover", response_model=CourseSummary)
 def update_course_cover(
-    course_id: str,
     cover: Cover,
+    row: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> CourseSummary:
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
     if row.owner_user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -307,18 +310,41 @@ def update_course_cover(
     return summarize(row, saved=True)
 
 
+@router.patch("/{course_id}/visibility", response_model=CourseSummary)
+def update_course_visibility(
+    payload: UpdateVisibilityRequest,
+    row: CourseModel = Depends(course_for_user),
+    db: Session = Depends(get_db),
+    user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+) -> CourseSummary:
+    """Going private hides the course from people who saved it. Their saves and
+    progress are kept, and come back if it's public again."""
+    if not can_set_visibility(row, user, settings):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the person who made this course can change who sees it.",
+        )
+
+    row.visibility = payload.visibility
+    if payload.visibility == "private":
+        # A hidden favorite would use up a place they can't see or clear.
+        db.execute(
+            delete(DisplayedCourseModel).where(
+                DisplayedCourseModel.course_id == row.id,
+                DisplayedCourseModel.user_id != row.owner_user_id,
+            )
+        )
+    db.commit()
+    return summarize(row, saved=is_course_saved_by(db, row, user.id))
+
+
 @router.post("/{course_id}/save", status_code=status.HTTP_204_NO_CONTENT)
 def save_course(
-    course_id: str,
+    row: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> Response:
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
     if row.owner_user_id == user.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -328,27 +354,21 @@ def save_course(
     existing = db.scalar(
         select(SavedCourseModel).where(
             SavedCourseModel.user_id == user.id,
-            SavedCourseModel.course_id == course_id,
+            SavedCourseModel.course_id == row.id,
         )
     )
     if existing is None:
-        db.add(SavedCourseModel(user_id=user.id, course_id=course_id))
+        db.add(SavedCourseModel(user_id=user.id, course_id=row.id))
         db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.delete("/{course_id}/save", status_code=status.HTTP_204_NO_CONTENT)
 def unsave_course(
-    course_id: str,
+    row: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> Response:
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
     if row.owner_user_id == user.id:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -358,7 +378,7 @@ def unsave_course(
     existing = db.scalar(
         select(SavedCourseModel).where(
             SavedCourseModel.user_id == user.id,
-            SavedCourseModel.course_id == course_id,
+            SavedCourseModel.course_id == row.id,
         )
     )
     if existing is not None:
@@ -366,13 +386,13 @@ def unsave_course(
     db.execute(
         delete(DisplayedCourseModel).where(
             DisplayedCourseModel.user_id == user.id,
-            DisplayedCourseModel.course_id == course_id,
+            DisplayedCourseModel.course_id == row.id,
         )
     )
     db.execute(
         delete(LessonProgressModel).where(
             LessonProgressModel.user_id == user.id,
-            LessonProgressModel.course_id == course_id,
+            LessonProgressModel.course_id == row.id,
         )
     )
     db.commit()
@@ -381,13 +401,10 @@ def unsave_course(
 
 @router.delete("/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_course(
-    course_id: str,
+    row: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> Response:
-    row = db.get(CourseModel, course_id)
-    if row is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
     if row.owner_user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

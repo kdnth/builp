@@ -16,7 +16,8 @@ export default function UnitPage() {
   } = useCourseProgressContext()
 
   if (notFound) {
-    return <Navigate to="/" replace />
+    // The course page explains what happened.
+    return <Navigate to={`/courses/${courseId}`} replace />
   }
 
   if (error) {

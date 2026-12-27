@@ -3,6 +3,11 @@ import { Button, Group, Modal, Stack, Text, Textarea } from '@mantine/core'
 import { useClipboard } from '@mantine/hooks'
 import { ShareNetworkIcon } from '@phosphor-icons/react'
 import {
+  ApiError,
+  setCourseVisibility,
+  type CourseVisibility,
+} from '../../lib/api'
+import {
   emailLink,
   shareContent,
   textMessageLink,
@@ -19,8 +24,15 @@ function hasShareMenu(): boolean {
   )
 }
 
-export default function ShareCourse({ course }: { course: SharedCourse }) {
+export default function ShareCourse({
+  course,
+  onPublished,
+}: {
+  course: SharedCourse & { visibility: CourseVisibility }
+  onPublished: () => void
+}) {
   const [opened, setOpened] = useState(false)
+  const [publishing, setPublishing] = useState(false)
   const content = shareContent(course, window.location.origin)
 
   async function handleShare() {
@@ -48,14 +60,82 @@ export default function ShareCourse({ course }: { course: SharedCourse }) {
         variant="outline"
         color="gray.3"
         leftSection={<ShareNetworkIcon size={20} weight="bold" />}
-        onClick={() => void handleShare()}
+        onClick={() =>
+          course.visibility === 'private'
+            ? setPublishing(true)
+            : void handleShare()
+        }
       >
         Share
       </Button>
+      {publishing && (
+        <PublishModal
+          courseId={course.id}
+          onClose={() => setPublishing(false)}
+          onPublished={() => {
+            setPublishing(false)
+            onPublished()
+            void handleShare()
+          }}
+        />
+      )}
       {opened && (
         <ShareModal content={content} onClose={() => setOpened(false)} />
       )}
     </>
+  )
+}
+
+/** A link to a private course opens for nobody else, so ask before sending
+ * one. */
+function PublishModal({
+  courseId,
+  onClose,
+  onPublished,
+}: {
+  courseId: string
+  onClose: () => void
+  onPublished: () => void
+}) {
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function publish() {
+    setSaving(true)
+    setError(null)
+    try {
+      await setCourseVisibility(courseId, 'public')
+      onPublished()
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : "That didn't save. Try again.",
+      )
+      setSaving(false)
+    }
+  }
+
+  return (
+    <Modal opened onClose={onClose} title="This course is private" centered>
+      <Stack gap="md">
+        <Text size="sm">
+          The link won't work for anyone else until you make it public. Then it
+          shows up in Explore, and anyone can read it.
+        </Text>
+        {error && (
+          <Text c="red.3" role="alert">
+            {error}
+          </Text>
+        )}
+        <Group justify="flex-end" gap="sm">
+          <Button variant="outline" color="gray.3" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button loading={saving} onClick={() => void publish()}>
+            Make public and share
+          </Button>
+        </Group>
+      </Stack>
+    </Modal>
   )
 }
 

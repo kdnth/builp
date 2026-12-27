@@ -6,7 +6,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.routers import authors, courses, generation, help, progress, reports, shelf
+from app.routers import (
+    admin,
+    authors,
+    courses,
+    generation,
+    help,
+    progress,
+    reports,
+    shelf,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -44,6 +53,7 @@ app.include_router(generation.router)
 app.include_router(reports.router)
 app.include_router(shelf.router)
 app.include_router(help.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")

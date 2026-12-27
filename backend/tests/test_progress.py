@@ -1,5 +1,9 @@
 from unittest.mock import patch
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("courses_start_public")
+
 
 def test_progress_starts_empty(client, sample_course):
     course_id = client.post("/api/courses", json=sample_course).json()["id"]

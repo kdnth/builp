@@ -86,7 +86,7 @@ def _enforce_send_limit(db: Session, sender: str) -> None:
     _per_sender.record(sender)
 
 
-def _with_jobs(db: Session, reports: list[Report]) -> list[ReportOut]:
+def with_jobs(db: Session, reports: list[Report]) -> list[ReportOut]:
     job_ids = {report.job_id for report in reports if report.job_id}
     jobs = (
         {
@@ -164,7 +164,7 @@ def list_reports(
         select(func.count()).select_from(Report).where(Report.status != "done")
     )
     return ReportList(
-        items=_with_jobs(db, list(db.scalars(query))), open_count=open_count or 0
+        items=with_jobs(db, list(db.scalars(query))), open_count=open_count or 0
     )
 
 
@@ -178,7 +178,7 @@ def update_report(
     report = _get_report(db, report_id)
     report.status = payload.status
     db.commit()
-    return _with_jobs(db, [report])[0]
+    return with_jobs(db, [report])[0]
 
 
 @router.post("/{report_id}/notes", response_model=ReportOut)
@@ -191,7 +191,7 @@ def add_note(
     report = _get_report(db, report_id)
     report.notes.append(ReportNote(author=reader, body=payload.body))
     db.commit()
-    return _with_jobs(db, [report])[0]
+    return with_jobs(db, [report])[0]
 
 
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)

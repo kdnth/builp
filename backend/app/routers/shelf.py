@@ -6,8 +6,10 @@ from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.access import course_for_user, openable_by
 from app.auth import AuthenticatedUser, get_current_user
 from app.authors import get_current_author
+from app.config import Settings, get_settings
 from app.database import get_db
 from app.models import Course as CourseModel
 from app.models import DisplayedCourse, LessonProgress, SavedCourse
@@ -61,10 +63,11 @@ def _book(
 def get_shelf(
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
 ) -> ShelfResponse:
     rows = db.scalars(
         select(CourseModel)
-        .where(_my_courses(user.id))
+        .where(_my_courses(user.id), openable_by(user, settings))
         .order_by(CourseModel.created_at.desc(), CourseModel.id)
     ).all()
     displayed = {
@@ -90,15 +93,10 @@ def get_shelf(
 @router.put("/display/{course_id}", status_code=status.HTTP_204_NO_CONTENT)
 def put_on_display(
     course_id: str,
+    course: CourseModel = Depends(course_for_user),
     db: Session = Depends(get_db),
     user: AuthenticatedUser = Depends(get_current_user),
 ) -> Response:
-    course = db.get(CourseModel, course_id)
-    if course is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="We can't find that course. It may have been deleted.",
-        )
     if not is_course_saved_by(db, course, user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

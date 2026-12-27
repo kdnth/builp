@@ -340,6 +340,9 @@ class UpdateAuthorRequest(BaseModel):
     name: str = Field(max_length=200)
 
 
+CourseVisibility = Literal["public", "private"]
+
+
 class CourseSummary(BaseModel):
     id: str
     title: str
@@ -350,6 +353,7 @@ class CourseSummary(BaseModel):
     owner_user_id: str | None = None
     author: CourseAuthor | None = None
     saved: bool = False
+    visibility: CourseVisibility
     cover: Cover
 
 
@@ -360,7 +364,7 @@ class PaginatedCourses(BaseModel):
 
 class CourseDetail(Course):
     """Course content plus the DB-side metadata that was never part of the
-    JSON contract: tags and authorship. Kept separate from Course itself so
+    JSON contract: tags, authorship and privacy. Kept separate from Course itself so
     the upload/generation path (which only ever produces course content)
     doesn't need to know these fields exist."""
 
@@ -368,10 +372,17 @@ class CourseDetail(Course):
     owner_user_id: str | None = None
     author: CourseAuthor | None = None
     saved: bool = False
+    visibility: CourseVisibility
+    # Whether the person asking may change it: the author, or an admin.
+    can_set_visibility: bool = False
 
 
 class UpdateTagsRequest(BaseModel):
     tags: list[str]
+
+
+class UpdateVisibilityRequest(BaseModel):
+    visibility: CourseVisibility
 
 
 def lesson_pages(lesson: Lesson) -> list[LessonPage]:

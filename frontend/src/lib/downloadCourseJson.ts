@@ -10,8 +10,7 @@ function slugify(text: string): string {
     .replace(/--+/g, '-')
 }
 
-// Strips tags/owner_user_id/author/saved - DB-side metadata, not part of the course JSON
-// contract - so the downloaded file is exactly what UploadCoursePage accepts.
+// Strips the DB-side metadata, which is not part of the course JSON contract, so the downloaded file is exactly what UploadCoursePage accepts.
 export function downloadCourseJson(course: CourseDetail): void {
   const slug = slugify(course.title)
   const fileName = `${slug || 'download'}.json`
@@ -20,6 +19,8 @@ export function downloadCourseJson(course: CourseDetail): void {
     author: _author,
     tags: _tags,
     saved: _saved,
+    visibility: _visibility,
+    can_set_visibility: _can_set_visibility,
     ...cleanedCourse
   } = course
   const courseJsonString = JSON.stringify(cleanedCourse, null, 2)

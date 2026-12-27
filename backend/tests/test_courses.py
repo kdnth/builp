@@ -1,8 +1,12 @@
 import copy
 
+import pytest
+
 from app.auth import AuthenticatedUser, get_current_user
 from app.main import app
 from app.models import Course as CourseModel
+
+pytestmark = pytest.mark.usefixtures("courses_start_public")
 
 
 def test_list_courses_starts_empty(client):
@@ -30,6 +34,7 @@ def test_create_and_fetch_course(client, sample_course):
                 "owner_user_id": "user-1",
                 "author": None,
                 "saved": True,
+                "visibility": "public",
                 "cover": created.json()["cover"],
             }
         ],

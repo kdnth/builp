@@ -7,6 +7,8 @@ from app.config import Settings, get_settings
 from app.main import app
 from app.models import Author
 
+pytestmark = pytest.mark.usefixtures("courses_start_public")
+
 
 @pytest.fixture(autouse=True)
 def _settings(client: TestClient):

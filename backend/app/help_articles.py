@@ -185,25 +185,33 @@ HELP_ARTICLES: dict[str, HelpArticle] = {
     ),
     "who_sees_courses": HelpArticle(
         question="Who can see the courses I make?",
-        covers="Privacy of courses, private courses, who can find a course.",
-        answer=(
-            "Everyone. Any course you make shows up in Explore with your author "
-            "name on it, so leave out anything private. Your progress and favorites "
-            "are only for you."
+        covers=(
+            "Privacy of courses, making a course public or private, publishing or "
+            "hiding a course, who can find a course."
         ),
-        link=("Open Explore", "/explore"),
+        answer=(
+            "Only you, until you make it public. The people who run builp can also "
+            'open a private course. To change it, open your course and press "Make '
+            'public" or "Make private". A public course shows up in Explore with '
+            "your author name on it, and anyone can read it. If you make it private "
+            "again, people who saved it can't open it anymore. Your progress and "
+            "favorites are only for you."
+        ),
+        link=("Go to my courses", "/"),
     ),
     "share_course": HelpArticle(
         question="How do I share a course?",
         covers=(
             "Sending a course to a friend by text message, email or another app, "
-            "copying the link to a course, sharing someone else's course."
+            "copying the link to a course, sharing someone else's course, a shared "
+            "link that doesn't open."
         ),
         answer=(
             'Open the course and press "Share". We\'ll write a short message with '
             "the link in it, and you choose how to send it. You can share any "
-            "course, not just your own. Anyone can open the link, but they'll need "
-            "a free account to read the lessons."
+            "public course, not just your own. A course you made starts out "
+            "private, so make it public first. Then anyone can open the link, but "
+            "they'll need a free account to read the lessons."
         ),
     ),
     "course_authors": HelpArticle(
